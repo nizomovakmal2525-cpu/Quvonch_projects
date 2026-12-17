@@ -263,6 +263,11 @@ def diagram(kind,p,t):
 
 
 def action(kind,p,t,language="uz",word=0):
+    if kind.startswith("new_"):
+        from wonders import episodes
+        _, name, number = kind.split("_")
+        episodes[name](int(number),p,t)
+        return
     if kind.startswith("story_"):
         from stories import scene
         _, name, number = kind.split("_")
@@ -722,3 +727,6 @@ def time_story(kind,p,t,language,word):
         label(358,474,'?!',86+6*sin(t*4),GOLD)
 
 KINDS.extend(f'story_{name}_{i}' for name in ('yer','quyosh','okean','chaqmoq','chumoli') for i in range(8))
+
+KINDS.extend(f'new_{name}_{i}' for name in
+             'blackhole rings mars echo eclipse meteor gravity'.split() for i in range(6))

@@ -95,3 +95,9 @@ python make.py moon-en.json moon-preview.mp4 --recordings ../recordings/audio-mo
 If a transfer fails, use **Recover finished English recordings** with the original voice run ID. This copies finished artifacts without calling Vibi. Fetch `recordings-RECOVERY_RUN_ID` in place of `series-en-RUN_ID` for this case.
 
 The published English tracks are available on `recordings-50100871661` for speed and `recordings-50100104353` for the other six episodes.
+
+### Second English collection
+
+The [new collection](../docs/Quvonch-02-English-7.zip) covers black holes, rings, Martian sunsets, echoes, eclipses, meteors and gravity. The [first collection](../docs/Quvonch-01-English-8.zip) contains the original eight English shorts.
+
+For an offline render, extract the tracks for `blackhole`, `rings`, `mars`, `echo`, `eclipse` and `gravity` from `recordings-50102747108`. Use `series-en-50102860947` for the complete `meteor` narration. Each episode uses six numbered WAV files. Substitute the episode name for `moon` in the command above.
