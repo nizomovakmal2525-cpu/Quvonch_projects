@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quvonch • Video studiya</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101116;color:#fafaf6;font:16px system-ui}
+main{max-width:980px;margin:auto;padding:28px 5%}header,section,.row{display:flex;gap:20px;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid #33353e;padding-bottom:24px;font-weight:750;font-size:21px}
+b,a{color:#cbff69}small,p{color:#b6bac9;font-weight:400}small{font-size:13px}
+h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.055em;line-height:1.04;margin:48px 0 15px}
+form,article{background:#1c1e26;border:1px solid #31343e;border-radius:22px;padding:clamp(16px,4vw,32px);margin:28px 0}
+label{display:block;flex:1;min-width:0;font-size:14px;font-weight:600}
+input,select,button{border:1px solid #404350;background:#14151b;color:white;padding:14px;border-radius:11px;font:inherit;width:100%;margin:9px 0 19px}
+input::file-selector-button{background:#363946;border:0;border-radius:6px;padding:7px;color:white;margin-right:10px}
+button{background:#cbff69;color:#101116;font-weight:750;cursor:pointer;margin:10px 0 0}button:disabled{opacity:.65}
+input[type=checkbox]{width:auto;accent-color:#cbff69}video{width:100%;border-radius:12px;margin-bottom:12px;max-height:480px}
+section{align-items:stretch;flex-wrap:wrap}article{flex:1;min-width:210px;margin:10px 0;padding:14px}
+[role=alert]{color:#ffaf96}@media(max-width:650px){.row{display:block}header{font-size:18px}}
+</style>
+<main><header><span><b>▶</b> Quvonch Studio</span><small>9:16 &nbsp; / &nbsp; 720p</small></header>
+<h1>Bir video.<br><b>Eng qiziq lahzalar.</b></h1>
+<p>Videongiz qurilmangizda qoladi. Faylni tanlang va vertikal lavhalarni brauzerda tayyorlang.</p>
+<form id="editor">
+<div class="row"><label>Video fayl<input id="source" type="file" accept="video/*" required></label>
+<label>Subtitr · ixtiyoriy<input id="srt" type="file" accept=".srt"></label></div>
+<div class="row"><label>Platforma<select id="platform"><option>YouTube Shorts</option><option>Instagram Reels</option><option>TikTok</option></select></label>
+<label>Lavha tanlash<select id="mode"><option value="manual">Vaqt bo‘yicha</option><option value="auto">Avtomatik · SRT yoki Whisper</option></select></label></div>
+<div class="row"><label>Boshlanishi (soniya)<input type="number" id="start" min="0" value="0" step="0.1" required></label>
+<label>Davomiyligi<select id="duration"><option>15</option><option selected>30</option><option>60</option></select></label>
+<label>Lavhalar soni<input id="count" type="number" min="1" max="5" value="1" required></label></div>
+<label><input id="subs" type="checkbox" checked> Animatsiyali subtitrlar · SRT yoki avtomatik rejimda</label>
+<p><small>Avtomatik rejimda SRT bo‘lmasa, Whisper modeli yuklanadi (~80 MB). O‘zbekcha nutqni ham taniy oladi. Qisqa videolardan boshlang.</small></p>
+<button id="run">Lavhalarni yaratish →</button>
+<progress id="progress" hidden style="width:100%"></progress>
+<p id="status" role="status"></p>
+</form>
+<section id="results"></section>
+<video id="preview" playsinline controls hidden></video>
+<p><small>Eksport vaqtida sahifani ochiq saqlang. Brauzerga qarab MP4 yoki WebM yaratiladi. YouTube havolasi va Telegram uchun <a href="https://github.com/nizomovakmal2525-cpu/Quvonch_projects">server versiyasi</a>.</small></p>
+</main>
+<script type="module" src="./editor.js"></script></html>
