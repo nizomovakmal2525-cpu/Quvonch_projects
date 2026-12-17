@@ -76,6 +76,15 @@ def mix(parts, hz, frames, fps):
         start = round(at*hz)
         audio[start:start+len(track)] += track
         tone(at,.45,150,.11,-220)
+        if kind in ('tick_rain','tick_slip','tick_restart'):
+            rain = rng.normal(0,.015,len(track))
+            audio[start:start+len(track)] += rain
+        if kind in ('tick_watch','tick_final','tick_help'):
+            for sec in range(int(len(track)/hz)):
+                tone(at+sec,.092,1200+200*(sec%2),.075,-3000)
+        if kind in ('tick_pause','tick_restart','tick_party'):
+            for i,note in enumerate((523,659,784,1046)):
+                tone(at+i*.16,.83,note,.08)
         if kind in ('run','race','brake'):
             tone(at,.95,0,.09,noise=True)
         if kind in ('ball','freeze','stop'):

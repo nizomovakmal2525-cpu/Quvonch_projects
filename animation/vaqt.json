@@ -1,0 +1,15 @@
+{
+ "voice":"uz","rate":179,
+ "scenes":[
+ ["tick_watch","FAQAT 10 SONIYA","Tasavvur qiling. Soatingizda vaqtni to‘xtatadigan tugma bor. U faqat bir marta ishlaydi."],
+ ["tick_rain","TUG‘ILGAN KUN","Bugun singlingizning tug‘ilgan kuni. Dadangiz tort ko‘tarib kelyapti. Yomg‘ir esa tobora kuchaymoqda."],
+ ["tick_slip","EHTIYOT BO‘LING!","Birdan dadangizning oyog‘i sirpanib ketdi. Tort qo‘lidan uchib chiqdi!"],
+ ["tick_pause","BOSING!","Siz tugmani bosdingiz. Atrof jimjit. Hatto yomg‘ir tomchilari ham havoda qotib qoldi."],
+ ["tick_run","VAQT MUZLADI","Siz esa tomchilar orasidan yugurib o‘tdingiz. Tort yerga tegishiga bir qarich qolgan edi."],
+ ["tick_save","ULGURDINGIZ!","Tortni tutib oldingiz. Lekin bir narsani unutdingiz. Dadangiz ham yiqilyapti!"],
+ ["tick_help","3… 2… 1…","Bir qo‘lingizda tort. Ikkinchi qo‘lingiz bilan dadangizni ushladingiz. Uch. Ikki. Bir."],
+ ["tick_restart","VAQT YANA YURDI","Yomg‘ir yana yog‘a boshladi. Dadangiz hayron. Hozirgina ko‘chaning narigi tomonida eding-ku!"],
+ ["tick_party","BITTA TILAK","Kechqurun singlingiz shamni puflab, tilak bildirdi. Qaniydi, shu lahza hech tugamasa."],
+ ["tick_final","SIZ-CHI?","Siz soatingizga qarab kulib qo‘ydingiz. Sizda o‘n soniya bo‘lganida, uni qaysi lahzaga asrardingiz?"]
+ ]
+}

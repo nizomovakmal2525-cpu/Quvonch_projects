@@ -32,3 +32,9 @@ Ssenariy va sahna turini muallif tanlaydi. Diagramma qiymatlari va yakuniy tanlo
 [MP4](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/oy.mp4) · [Ssenariy](moon.json)
 
 Qayta yaratish uchun `animation` ichida `python make.py moon.json oy.mp4` buyrug‘ini bajaring. Hisobda boshlang‘ich vertikal tezlik ikkala joyda ham 3,13 m/s. Sakrash balandligi v²/(2g), bir xil sathga qaytish vaqti 2v/g. Yer uchun g = 9,81 m/s², Oy uchun 1,62 m/s². Taymer sahnasi haqiqiy vaqtni ko‘rsatadi, boshqa sahnalar nutq davomiyligiga moslashtirilgan.
+
+### 3-epizod · Faqat 10 soniya
+
+[MP4](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/vaqt.mp4) · [Ssenariy](vaqt.json)
+
+Qayta yaratish uchun `animation` ichida `python make.py vaqt.json vaqt.mp4` buyrug‘ini bajaring. Vaqt muzlagan o‘n soniya hikoyada sekinlashtirib ko‘rsatiladi.

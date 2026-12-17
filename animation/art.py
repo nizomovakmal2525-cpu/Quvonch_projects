@@ -150,6 +150,8 @@ def actor(x,y,scale,t,pose):
         if side==1:
             line([shoulder,hip],42,RED)
             line([(shoulder[0]-12,shoulder[1]),(-12,hip[1])],4,'ffbd83')
+        if pose=="carry":
+            continue
         ex,ey=shoulder[0]-side*(44*wave if moving else 26),shoulder[1]+38
         hand=(ex+(38 if moving else 0),ey+(-side*wave*34 if moving else 37))
         if pose=='brake':
@@ -237,6 +239,9 @@ def diagram(kind,p,t):
 
 
 def action(kind,p,t):
+    if kind.startswith("tick_"):
+        time_story(kind[5:],p,t)
+        return
     if kind.startswith("luna_"):
         lunar(kind[5:],p,t)
         return
@@ -513,3 +518,170 @@ def lunar(kind,p,t):
         for i in range(36):
             u=dt*(1+i%4*.16)
             circle(x+(-1)**i*(32+(60+i*3)*u),932-155*u*(1-u),3,WHITE,max(0,1-u))
+
+
+KINDS.extend('tick_'+k for k in 'watch rain slip pause run save help restart party final'.split())
+
+
+def dial(x,y,r,n,t):
+    pen.save()
+    pen.translate(x,y)
+    pen.scale(r/200,r/200)
+    box(-83,-320,166,640,'2d354d')
+    for i in (-1,1):
+        box(-68,i*249,136,4,'4d6280')
+    glow(0,0,325,BLUE,.5)
+    box(192,-26,29,52,RED)
+    for radius,col in [(208,'65768c'),(199,WHITE),(192,INK),(179,'122940')]:
+        circle(0,0,radius,col)
+    for i in range(60):
+        a=pi*i/30
+        line([(sin(a)*149,-cos(a)*149),(sin(a)*164,-cos(a)*164)],5,
+             GOLD if i<n*6 else '405971')
+    label(0,-46,'VAQT',28,BLUE)
+    label(0,41,f'00:{n:02}',79)
+    glow(0,93,44,RED,.6+.28*sin(4*t))
+    circle(0,93,19,RED)
+    pen.restore()
+
+
+def cake(x,y,s,angle=0,flame=0):
+    pen.save()
+    pen.translate(x,y)
+    pen.rotate(angle)
+    pen.scale(s,s)
+    line([(-82,0),(82,0)],10,WHITE)
+    box(-69,-61,138,56,'e56b87')
+    box(-69,-32,138,10,'ffe2b5')
+    for j in range(-60,61,20):
+        line([(j,-59),(j,-49+6*sin(j))],20,'fff4df')
+    for j in (-53,-27,27,53):
+        circle(j,-73,9,'f33955')
+        line([(j,-80),(j+4,-87)],3,'80ce9e')
+    box(-6,-108,12,44,BLUE)
+    if flame:
+        glow(0,-126,94,GOLD,.7)
+        oval(0,-123,10,17+3*sin(flame*12),GOLD)
+        circle(0,-118,6,WHITE)
+    pen.restore()
+
+
+def dad(x,y,tilt,t):
+    pen.save()
+    pen.translate(x,y)
+    pen.rotate(tilt)
+    for side in (-1,1):
+        foot=(side*42+40*tilt,-12)
+        line([(0,-134),(side*36,-79),foot],22,INK)
+        line([foot,(foot[0]+19,-10)],17,INK)
+    line([(0,-211),(0,-135)],66,'428ac2')
+    line([(-12,-210),(36,-158),(96,-166)],18,INK)
+    line([(-12,-210),(36,-158)],25,'5db1de')
+    circle(0,-280,57,GOLD)
+    circle(1,-279,55,INK)
+    for i in (0,32):
+        circle(i,-282,6,WHITE)
+        oval(i,-282,15,15,BLUE,.23)
+    line([(14,-282),(18,-282)],3,BLUE)
+    if tilt>.1:
+        circle(17,-251,8,WHITE)
+    else:
+        line([(6,-253),(16,-247),(26,-253)],4,WHITE)
+    pen.restore()
+
+
+def rain(t,frozen):
+    for i in range(125):
+        v=(i*173+t*(590+90*(i%5)))%990
+        u=(i*251-v*.18)%720
+        if frozen:
+            oval(u,v,2+i%3,4+i%4,BLUE,.63)
+            circle(u-1,v-2,1,WHITE)
+        else:
+            line([(u,v),(u-4,v+24)],2,BLUE,.52)
+
+
+def time_story(kind,p,t):
+    def ease(x):
+        q=min(1,max(0,x))
+        return q*q*(3-2*q)
+    if kind in ('watch','final'):
+        sky(t,True)
+        dial(360,630,183+23*p,10 if kind=='watch' else 0,t)
+        label(360,978,'BIR MARTA' if kind=='watch' else '00 SONIYA',28,GOLD)
+        return
+    if kind=='party':
+        gradient([(0,'180e2a'),(.6,'74304d'),(1,'251731')])
+        for i in range(11):
+            x=i*72
+            y=333+84*sin(i*pi/10)
+            glow(x,y,55,GOLD,.48)
+            circle(x,y,8,GOLD)
+        dad(126,867,0,t)
+        actor(567,855,1.18,t,'wave')
+        actor(358,840,1.03,t,'stand')
+        for i in (318,395):
+            circle(i,582,16,'ff83ac')
+        box(0,889,720,400,'2b1725')
+        box(0,889,720,14,'b76250')
+        cake(360,881,1.51,flame=t if p<.59 else 0)
+        if p>=.59:
+            for i in range(8):
+                q=(p-.59)*2.4-i*.06
+                if q>0:
+                    circle(360+q*80+sin(q*9)*14,708-132*q,5+q*11,WHITE,.4*(1-q))
+        return
+    frozen=kind in ('pause','run','save','help')
+    sky(0 if frozen else t,False)
+    street(42)
+    box(0,0,720,995,'102749',.52)
+    oval(397,935,208,18,'5898c2',.49)
+    oval(387,932,145,8,BLUE,.35)
+    if frozen:
+        glow(380,730,550,BLUE,.25)
+        start,end={'pause':(10,9),'run':(9,6),'save':(6,3),'help':(3,0)}[kind]
+        n=math.ceil(start+(end-start)*p)
+        if kind=='help':
+            n=max(0,3-int(max(0,p-.60)*8))
+        dial(360,424,85,n,t)
+    rain(.36 if frozen else t,frozen)
+    tilt=.48
+    dx=261
+    cx,cy,angle=490,863,.32
+    if kind=='rain':
+        dx=109+152*p
+        tilt=0
+        cx,cy,angle=dx+98,759+5*sin(t*6),0
+    if kind=='slip':
+        q=ease((p-.16)/.84)
+        tilt*=q
+        cx,cy,angle=359+131*(1-(1-q)**2),759-310*q*(1-q)+104*q*q,.32*q
+    if kind=='restart':
+        tilt*=1-ease(p*4)
+    dad(dx,930,tilt,t)
+    if kind=='run':
+        pen.save()
+        pen.translate(780-211*ease(p*1.5),940)
+        pen.scale(-1,1)
+        actor(0,0,1,t,'run' if p<.66 else 'tired')
+        pen.restore()
+    if kind in ('save','help','restart'):
+        q=ease(p*2.3) if kind=='save' else 1
+        x=569-74*q
+        actor(x,940,1,t,'carry')
+        cx,cy,angle=490+117*q,863-130*q,.32*(1-q)
+        line([(x+16,771),(x+41,820),(cx,cy+10)],15,INK)
+        if kind=='save':
+            line([(x-10,765),(x-30,840)],15,INK)
+        if kind in ('help','restart'):
+            reach=ease(p*3) if kind=='help' else 1
+            line([(x-10,765),(x-59,793),(436+reach*(dx+95+170*tilt-436),794-26*reach)],15,INK)
+    cake(cx,cy,.84,angle)
+    if kind=='pause':
+        glow(490,840,132,GOLD,.25+.2*sin(t*4))
+        pen.arc(490,825,111,0,2*pi*min(1,2*p))
+        paint(GOLD,.8)
+        pen.set_line_width(3)
+        pen.stroke()
+    if kind=='restart':
+        label(358,474,'?!',86+6*sin(t*4),GOLD)
