@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
+import argparse
 import subprocess
 from urllib.parse import quote
 
@@ -12,10 +12,15 @@ from animation.vibi import Vibi, BASE
 from animation.vibi_secret import api_key
 
 
-def run():
+def run(episode="time"):
     os.environ['VIBI_API_KEY'] = api_key()
     client = Vibi()
-    history = client.request(BASE+'/v1/history?page=1&page_size=30')['tasks']
+    history = []
+    for page in range(1,5):
+        data = client.request(BASE+f'/v1/history?page={page}&page_size=30')
+        history.extend(data['tasks'])
+        if not data.get('has_more'):
+            break
     voices = client.request(BASE+'/v1/default-voices?page_size=100')
     bella = next(v for v in (voices.get('voices') or voices.get('voice_list'))
                  if (v.get('name') or v.get('voice_name')) == 'Bella - Professional, Bright, Warm'
@@ -27,7 +32,7 @@ def run():
     if not re.fullmatch('[a-zA-Z0-9_-]+', client.voice):
         raise ValueError('Voice identifier')
     print('::notice::Bella selected',flush=True)
-    doc = json.loads(Path('animation/time-en.json').read_text())
+    doc = json.loads(Path(f'animation/{episode}-en.json').read_text())
     output = Path('voice-en')
     output.mkdir(exist_ok=True)
     for i,(_,_,text) in enumerate(doc['scenes'],1):
@@ -45,4 +50,6 @@ def run():
 
 
 if __name__ == '__main__':
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--episode',default='time',choices='time speed moon yer quyosh okean chaqmoq chumoli'.split())
+    run(parser.parse_args().episode)

@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "story_chaqmoq_0",
+      "HOW FAR AWAY?",
+      "Lightning lights up the sky. A few seconds later, thunder shakes the windows. Why the delay?"
+    ],
+    [
+      "story_chaqmoq_1",
+      "A BLAST OF HEAT",
+      "Lightning heats the air around it incredibly fast. The air expands suddenly, sending out a powerful pressure wave."
+    ],
+    [
+      "story_chaqmoq_2",
+      "LIGHT VS. SOUND",
+      "The flash reaches your eyes almost instantly. But the sound of thunder takes much longer to get to your ears."
+    ],
+    [
+      "story_chaqmoq_3",
+      "343 METERS",
+      "At twenty degrees Celsius, sound travels through air at roughly three hundred and forty-three meters per second."
+    ],
+    [
+      "story_chaqmoq_4",
+      "COUNT THE SECONDS",
+      "Imagine you're safely indoors. You see the flash, and six seconds later, you hear the thunder."
+    ],
+    [
+      "story_chaqmoq_5",
+      "6 ÷ 3 = 2",
+      "Divide those seconds by three. Six divided by three is two. The lightning was roughly two kilometers away."
+    ],
+    [
+      "story_chaqmoq_6",
+      "GET INSIDE FIRST",
+      "If you hear thunder outdoors, don't stop to count. Get inside a sturdy building or a fully enclosed, hard-topped vehicle."
+    ],
+    [
+      "story_chaqmoq_7",
+      "WAIT 30 MINUTES",
+      "Stay inside for at least thirty minutes after the last thunder. Even if the sky looks clear, lightning can still strike."
+    ]
+  ]
+}

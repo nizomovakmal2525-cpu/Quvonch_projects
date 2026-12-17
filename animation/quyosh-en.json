@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "story_quyosh_0",
+      "LIGHTS OUT?",
+      "What if the Sun stopped shining right now? How long would it take you to notice?"
+    ],
+    [
+      "story_quyosh_1",
+      "STILL DAYLIGHT",
+      "You look out the window. It's still bright outside. Sunlight that left minutes ago is still arriving."
+    ],
+    [
+      "story_quyosh_2",
+      "150 MILLION KM",
+      "On average, there's a gap of about a hundred and fifty million kilometers between Earth and the Sun."
+    ],
+    [
+      "story_quyosh_3",
+      "8 MINUTES, 20 SECONDS",
+      "Light travels almost three hundred thousand kilometers every second. Even at that speed, the trip takes over eight minutes."
+    ],
+    [
+      "story_quyosh_4",
+      "THE LAST RAY",
+      "And then the last sunlight reaches Earth. The blue sky goes dark. Suddenly you can see the stars at noon."
+    ],
+    [
+      "story_quyosh_5",
+      "WHAT ABOUT THE MOON?",
+      "The Moon would fade from view too. That familiar glow is sunlight bouncing off its surface."
+    ],
+    [
+      "story_quyosh_6",
+      "STILL IN ORBIT",
+      "Would Earth fly away? No. In our experiment, the Sun still has its mass, so gravity keeps us in orbit."
+    ],
+    [
+      "story_quyosh_7",
+      "A GLIMPSE OF THE PAST",
+      "Here's the strange part. Even today, the Sun we see is already about eight minutes in the past."
+    ]
+  ]
+}

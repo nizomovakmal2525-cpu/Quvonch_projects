@@ -1,0 +1,71 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "city",
+      "100 KM/H",
+      "What if you could run a hundred kilometers an hour?"
+    ],
+    [
+      "run",
+      "LATE FOR SCHOOL",
+      "You wake up late. Shoes on. Out the door. One step, then another."
+    ],
+    [
+      "race",
+      "WHO'S FASTER?",
+      "You pass your school bus. The driver does a double take."
+    ],
+    [
+      "meter",
+      "FULL SPEED",
+      "At top speed, you're covering almost twenty-eight meters every second."
+    ],
+    [
+      "track",
+      "100 METERS",
+      "Keep that pace and you'd cross a hundred meters in just three point six seconds."
+    ],
+    [
+      "ball",
+      "WATCH OUT!",
+      "Suddenly, a ball rolls into the street."
+    ],
+    [
+      "freeze",
+      "HALF A SECOND",
+      "You see it. Let's say it takes half a second to react."
+    ],
+    [
+      "distance",
+      "14 METERS",
+      "You've already traveled almost fourteen meters before you even start to brake."
+    ],
+    [
+      "brake",
+      "STOP!",
+      "You dig in your heels. Your sneakers skid across the pavement. Why can't you stop?"
+    ],
+    [
+      "energy",
+      "DOUBLE THE SPEED",
+      "Double your speed, and you've got four times the kinetic energy to lose."
+    ],
+    [
+      "stop",
+      "THAT WAS CLOSE",
+      "The ball rolls clear. You finally stop. Your sneakers are toast."
+    ],
+    [
+      "walk",
+      "THE NEXT MORNING",
+      "Tomorrow, you leave five minutes earlier. And walk."
+    ],
+    [
+      "end",
+      "YOUR CHOICE",
+      "Which power would you pick? Super speed, or the ability to stop time?"
+    ]
+  ]
+}

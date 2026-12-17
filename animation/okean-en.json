@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "story_okean_0",
+      "INTO THE DEEP",
+      "Climb inside this submarine. We're diving to one of the deepest places on Earth. Ready? Down we go."
+    ],
+    [
+      "story_okean_1",
+      "200 METERS",
+      "Two hundred meters down, sunlight is fading. There's barely enough light for most plants to grow."
+    ],
+    [
+      "story_okean_2",
+      "1,000 METERS",
+      "At a thousand meters, noon looks just like midnight. Wait. Did you see that little flash?"
+    ],
+    [
+      "story_okean_3",
+      "A LIVING LANTERN",
+      "It's an anglerfish. That glowing lure draws curious little creatures right up to its mouth."
+    ],
+    [
+      "story_okean_4",
+      "UNDER PRESSURE",
+      "Every ten meters adds roughly one atmosphere of pressure. That's why our crew sits inside a strong, round sphere."
+    ],
+    [
+      "story_okean_5",
+      "WOULD EVEREST FIT?",
+      "Drop Mount Everest into the Mariana Trench, and there'd still be about two kilometers of water above its peak."
+    ],
+    [
+      "story_okean_6",
+      "NEARLY 11 KM DOWN",
+      "We've reached the bottom. The pressure outside is over a thousand times what you feel at sea level."
+    ],
+    [
+      "story_okean_7",
+      "LIFE DOWN HERE?",
+      "Look at those tiny crustaceans crawling along the seafloor. Even here, life finds a way. What else might be hiding down there?"
+    ]
+  ]
+}

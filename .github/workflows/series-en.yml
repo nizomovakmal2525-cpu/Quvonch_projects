@@ -1,0 +1,57 @@
+name: English series - Bella
+on:
+  workflow_dispatch:
+    inputs:
+      episodes:
+        description: JSON list of episode names
+        default: '["speed","moon","yer","quyosh","okean","chaqmoq","chumoli"]'
+        required: true
+permissions:
+  contents: read
+concurrency: series-en
+jobs:
+  voice:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        episode: ${{ fromJSON(inputs.episodes) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-requests python3-dotenv
+      - name: Bella narration
+        env:
+          VIBI_API_KEY: ${{ secrets.VIBI_API_KEY }}
+          EPISODE: ${{ matrix.episode }}
+        run: /usr/bin/python3 -m animation.time_voice --episode "$EPISODE"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: audio-${{ matrix.episode }}
+          path: voice-en/*.wav
+          retention-days: 7
+  transfer:
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    needs: voice
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: audio-*
+          path: recordings
+      - run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f recordings/audio-*/*.wav
+          git commit -m 'English narration for Quvonch Studio series'
+          git push origin HEAD:refs/heads/series-en-${{ github.run_id }}

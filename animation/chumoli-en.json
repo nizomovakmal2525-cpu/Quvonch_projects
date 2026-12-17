@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "story_chumoli_0",
+      "THE SIZE OF AN ANT",
+      "You wake up in your own room. Everything looks familiar, except you're just five millimeters tall."
+    ],
+    [
+      "story_chumoli_1",
+      "FIRST OBSTACLE",
+      "There's a pencil on your desk. Yesterday you could pick it up with two fingers. Today you'll have to climb over it."
+    ],
+    [
+      "story_chumoli_2",
+      "A GIANT DROP",
+      "A single drop of water blocks your path. Surface tension holds it together like a stretchy, transparent dome."
+    ],
+    [
+      "story_chumoli_3",
+      "A NEW FRIEND",
+      "Two antennae appear in front of you. An ant checks you out, then heads straight for a breadcrumb."
+    ],
+    [
+      "story_chumoli_4",
+      "CALL FOR HELP!",
+      "Your phone is only a meter away. Easy, right? Except that's two hundred times your height."
+    ],
+    [
+      "story_chumoli_5",
+      "340 METERS",
+      "If you were a meter seventy tall, the same number of body lengths would be three hundred and forty meters."
+    ],
+    [
+      "story_chumoli_6",
+      "INCOMING CALL?",
+      "You finally reach the phone. Just as you stretch for the call button, the whole world starts shaking."
+    ],
+    [
+      "story_chumoli_7",
+      "WAKE UP!",
+      "It's your alarm. You open your eyes. On your pillow sits a single breadcrumb, and that same ant. Was it really a dream?"
+    ]
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "luna_jump",
+      "JUMP ON THE MOON",
+      "What if you jumped as high as you could on the Moon? Would you fly off into space?"
+    ],
+    [
+      "luna_earth",
+      "EARTH • 50 CM",
+      "First, try it on Earth. Let's say you can jump half a meter straight up."
+    ],
+    [
+      "luna_gravity",
+      "ONE SIXTH",
+      "Now put on your spacesuit. The Moon pulls you down with about one sixth of Earth's gravity."
+    ],
+    [
+      "luna_height",
+      "MOON • 3 METERS",
+      "Push off at exactly the same speed. This time, you soar three meters above the ground."
+    ],
+    [
+      "luna_hoop",
+      "LOOK DOWN!",
+      "See that basketball hoop? Your feet are almost level with the rim!"
+    ],
+    [
+      "luna_clock",
+      "HANG TIME",
+      "On Earth, you're back down in under a second. On the Moon, you're airborne for almost four."
+    ],
+    [
+      "luna_drop",
+      "FEATHER OR HAMMER?",
+      "Try this. Hold a feather in one hand and a hammer in the other. Drop them together."
+    ],
+    [
+      "luna_land",
+      "IT'S A TIE!",
+      "They land at the same time. There's almost no air on the Moon to slow the feather down."
+    ],
+    [
+      "luna_escape",
+      "ESCAPE SPEED",
+      "But jumping into space? You'd need a launch speed of nearly two thousand four hundred meters per second."
+    ],
+    [
+      "luna_end",
+      "YOUR FIRST MOVE",
+      "So you're coming back down. Would you try a slam dunk, or go for the high jump?"
+    ]
+  ]
+}

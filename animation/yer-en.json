@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "story_yer_0",
+      "IF EARTH STOPPED",
+      "Imagine Earth suddenly stops spinning. Your feet are on the ground. Why are you still moving?"
+    ],
+    [
+      "story_yer_1",
+      "SLAM THE BRAKES",
+      "Think about standing on a bus when the driver hits the brakes. You lurch forward. That's inertia."
+    ],
+    [
+      "story_yer_2",
+      "1,670 KM/H",
+      "At the equator, Earth's spin carries you east at about sixteen hundred and seventy kilometers an hour."
+    ],
+    [
+      "story_yer_3",
+      "DUE EAST",
+      "If the ground suddenly stopped, you'd keep moving east. So would your bike, and even the air around you."
+    ],
+    [
+      "story_yer_4",
+      "GIANT WAVES",
+      "Now imagine an entire ocean trying to keep moving. Enormous waves could sweep across the coast."
+    ],
+    [
+      "story_yer_5",
+      "WHAT ABOUT THE POLES?",
+      "Closer to the poles, you travel a smaller circle each day. Your speed drops as that circle shrinks."
+    ],
+    [
+      "story_yer_6",
+      "ONE DAY = ONE YEAR",
+      "If Earth kept orbiting the Sun without spinning, you'd wait a whole year between sunrises at the equator."
+    ],
+    [
+      "story_yer_7",
+      "SIX MONTHS OF NIGHT",
+      "Luckily, this is a thought experiment. How would you spend a night that lasted half a year?"
+    ]
+  ]
+}
