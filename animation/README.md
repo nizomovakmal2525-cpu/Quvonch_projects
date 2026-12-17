@@ -48,3 +48,17 @@ for name in yer quyosh okean chaqmoq chumoli; do
   python make.py "$name.json" "$name.mp4"
 done
 ```
+
+### Vibi.pro orqali ElevenLabs ovozi
+
+Kalitni Codex muhitidagi shaxsiy `VIBI_API_KEY` siriga yoki repozitoriy ildizidagi mahalliy `.env` fayliga yozing. Namuna `.env.example` da. Kalitni GitHub, Pages, chat yoki notebook kodiga joylamang. `animation` ichida quyidagilarni bajaring.
+
+```bash
+python -m pip install -r requirements.txt
+python vibi.py
+python make.py moon.json oy-vibi.mp4 --vibi
+```
+
+Birinchi Python skripti hisobga ulanishni tekshiradi. Oxirgi buyruq har bir sahna matnini Vibi.pro ga yuboradi va kredit ishlatadi. Standart ovoz Rachel, model eleven_v3. Model tilni o‘zi aniqlaydi. Avval qisqa matn bilan talaffuzni tekshiring. Subtitr vaqtlari taxminiy. Ovoz va vazifa raqamlari mahalliy `.vibi-cache/` ichida saqlanadi. Noma’lum holatda so‘rov avtomatik takrorlanmaydi. Vibi tarixini tekshiring. Vazifa yaratilgan bo‘lsa, uning identifikatorini xabarda ko‘rsatilgan bo‘sh .id fayliga kiriting. Yaratilmagan bo‘lsa, tegishli bo‘sh faylni olib tashlang. Boshqa ish muhitida kesh bo‘lmasa, qayta yaratish kredit sarflaydi.
+
+`--vibi` berilmasa odatdagi mahalliy ovoz ishlaydi. GitHub Pages kalitga murojaat qilmaydi.

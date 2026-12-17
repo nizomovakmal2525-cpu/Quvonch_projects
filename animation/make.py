@@ -14,14 +14,24 @@ from sound import Narrator, mix
 FPS = 24
 
 
-def render(script, output, recordings=None):
+def render(script, output, recordings=None, vibi=False):
     doc = json.loads(script.read_text(encoding='utf8'))
+    if output.exists():
+        raise FileExistsError(output)
+    if recordings and vibi:
+        raise ValueError('Select one voice source')
+    for kind, title, text in doc['scenes']:
+        if kind not in art.KINDS or not text.strip():
+            raise ValueError(f'Invalid scene: {kind}')
+    if vibi:
+        from vibi import Vibi
+        client = Vibi()
     voice = Narrator(doc['voice'], doc['rate'])
     timeline, parts, total = [], [], 0
     for i, (kind, title, text) in enumerate(doc['scenes'], 1):
-        if kind not in art.KINDS:
-            raise ValueError(f'Scene {i}: unknown scene {kind}')
         audio = recordings / f'{i:02}.wav' if recordings else None
+        if vibi:
+            audio = client.speak(text)
         samples, starts = voice.speak(text, audio)
         frames = int(len(samples)*FPS/voice.hz) + 4
         parts.append((total/FPS, kind, samples))
@@ -53,6 +63,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('script',type=Path)
     parser.add_argument('output',type=Path)
-    parser.add_argument('--recordings',type=Path)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--recordings',type=Path)
+    source.add_argument('--vibi',action='store_true',help='Paid ElevenLabs narration via Vibi')
     args = parser.parse_args()
-    render(args.script,args.output,args.recordings)
+    render(args.script,args.output,args.recordings,args.vibi)
