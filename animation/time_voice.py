@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import argparse
 import subprocess
+import time
 from urllib.parse import quote
 
 from animation.voice_sample import TEXT
@@ -40,9 +41,18 @@ def run(episode="time"):
         prior = next((v for v in history if v.get('text') == text and
                       v.get('voice_id',client.voice) == client.voice),None)
         if prior:
-            info = client.request(BASE+'/v1/history/'+quote(str(prior['id']),safe=''))
-            raw = client.request(info['result']['audio_url'],audio=True)
-        else:
+            for _ in range(30):
+                info = client.request(BASE+'/v1/history/'+quote(str(prior['id']),safe=''))
+                if info.get('status') in ('failed','error','cancelled'):
+                    prior = None
+                    break
+                if info.get('status') in ('completed','done'):
+                    raw = client.request(info['result']['audio_url'],audio=True)
+                    break
+                time.sleep(3)
+            else:
+                raise TimeoutError('::error::Previous narration still pending')
+        if not prior:
             raw = client.speak(text,language='en').read_bytes()
         subprocess.run(['ffmpeg','-v','error','-i','pipe:0','-ac','1','-ar','44100',
                         '-map_metadata','-1',str(path)],input=raw,check=True)
@@ -52,4 +62,8 @@ def run(episode="time"):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--episode',default='time',choices='time speed moon yer quyosh okean chaqmoq chumoli blackhole rings mars echo eclipse meteor gravity'.split())
-    run(parser.parse_args().episode)
+    try:
+        run(parser.parse_args().episode)
+    except Exception as exc:
+        print(f'::error::Narration stopped ({type(exc).__name__})',flush=True)
+        raise
