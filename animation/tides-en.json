@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "lab_tides_0",
+      "WHERE DID THE SEA GO?",
+      "You leave a sandcastle on a dry beach. A few hours later, waves wash it away. Blame something way above your head."
+    ],
+    [
+      "lab_tides_1",
+      "A DISTANT PULL",
+      "The Moon pulls on the entire Earth. But the side facing the Moon is a little closer, so it feels a stronger pull."
+    ],
+    [
+      "lab_tides_2",
+      "STRETCH THE PLANET",
+      "On the far side, the pull is weaker than at Earth's center. Those differences stretch the oceans in both directions."
+    ],
+    [
+      "lab_tides_3",
+      "TWO HIGH TIDES",
+      "In a simple world covered entirely in water, that gives you two tidal bulges. Earth turns beneath them."
+    ],
+    [
+      "lab_tides_4",
+      "A MOVING TARGET",
+      "The Moon moves too. On average, it takes about twenty four hours and fifty minutes for your beach to face it again."
+    ],
+    [
+      "lab_tides_5",
+      "THE SUN JOINS IN",
+      "During a new or full moon, the Sun and Moon line up with Earth. Their tidal effects work together."
+    ],
+    [
+      "lab_tides_6",
+      "SPRING TIDES",
+      "That makes high tides higher and low tides lower. We call these spring tides, and they happen in every season."
+    ],
+    [
+      "lab_tides_7",
+      "SAVE THE CASTLE",
+      "Real coastlines change the timing and height. So next time, check the local tide chart before you pick a spot for your castle."
+    ]
+  ]
+}

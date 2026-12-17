@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "lab_venus_0",
+      "A DAY LONGER THAN A YEAR?",
+      "Imagine celebrating your next birthday before your planet has even finished turning around once. Welcome to Venus."
+    ],
+    [
+      "lab_venus_1",
+      "ONE TRIP AROUND",
+      "Start a stopwatch as Venus travels around the Sun. One whole orbit takes about two hundred and twenty five Earth days."
+    ],
+    [
+      "lab_venus_2",
+      "ONE SLOW SPIN",
+      "Now track a single mark on the surface against the distant stars. One full turn takes about two hundred and forty three Earth days."
+    ],
+    [
+      "lab_venus_3",
+      "BACKWARDS",
+      "And look which way it turns. Viewed from above Earth's north pole, Earth spins counterclockwise. Venus spins clockwise."
+    ],
+    [
+      "lab_venus_4",
+      "SUNRISE IN THE WEST",
+      "If you could see through those thick clouds from the surface, the Sun would rise in the west and set in the east."
+    ],
+    [
+      "lab_venus_5",
+      "TWO DIFFERENT CLOCKS",
+      "But wait. A full spin against the stars is different from the time between one sunrise and the next."
+    ],
+    [
+      "lab_venus_6",
+      "MEET THE SUN AGAIN",
+      "Because Venus orbits one way and turns the other, the Sun returns to the same spot in about a hundred and seventeen Earth days."
+    ],
+    [
+      "lab_venus_7",
+      "PICK YOUR CLOCK",
+      "So a spin lasts longer than a year, but a solar day is shorter. Which clock would you put on your wall?"
+    ]
+  ]
+}

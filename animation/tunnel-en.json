@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "lab_tunnel_0",
+      "THROUGH THE EARTH",
+      "Imagine a tunnel straight through Earth. You jump in. Would you get stuck in the middle, or come out on the other side?"
+    ],
+    [
+      "lab_tunnel_1",
+      "THE RULES",
+      "Let's give our imaginary Earth uniform density, stop its rotation, and remove all the air and heat from the tunnel."
+    ],
+    [
+      "lab_tunnel_2",
+      "GOING DOWN",
+      "At first, gravity pulls you down just like an ordinary fall. Every second, you pick up more speed."
+    ],
+    [
+      "lab_tunnel_3",
+      "LESS AND LESS",
+      "As you go deeper, the layers outside your distance from the center cancel out. The pull gets weaker."
+    ],
+    [
+      "lab_tunnel_4",
+      "RIGHT IN THE MIDDLE",
+      "At the center, Earth pulls equally in every direction. Gravity balances out, but you're moving faster than at any other point."
+    ],
+    [
+      "lab_tunnel_5",
+      "UP THE OTHER SIDE",
+      "Your momentum carries you past the middle. Now gravity pulls backward, slowing you down as you climb toward the opposite opening."
+    ],
+    [
+      "lab_tunnel_6",
+      "FORTY TWO MINUTES",
+      "In this simplified model, you reach the other side in about forty two minutes. For one instant, your speed is zero."
+    ],
+    [
+      "lab_tunnel_7",
+      "GRAB THE EDGE",
+      "Miss your chance to grab the edge, and you fall all the way back. Congratulations. You've become a human pendulum."
+    ]
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "lab_orbit_0",
+      "WHY DON'T THEY FALL?",
+      "The space station weighs hundreds of tons. What's holding it up there? Here's the strange part. It's falling right now."
+    ],
+    [
+      "lab_orbit_1",
+      "GRAVITY IS STILL HERE",
+      "Four hundred kilometers above Earth, gravity is still about ninety percent as strong as it is on the ground."
+    ],
+    [
+      "lab_orbit_2",
+      "THROW A BALL",
+      "Imagine throwing a ball from a mountaintop on an Earth with no air. It curves down and hits the ground."
+    ],
+    [
+      "lab_orbit_3",
+      "THROW IT FASTER",
+      "Throw it faster, and it travels farther before landing. Meanwhile, the surface of our round planet curves away underneath it."
+    ],
+    [
+      "lab_orbit_4",
+      "MISS THE GROUND",
+      "Go fast enough sideways, and the ground curves away just as quickly as the ball falls. That's an orbit."
+    ],
+    [
+      "lab_orbit_5",
+      "FULL SPEED",
+      "The station races along at nearly eight kilometers every second. It can circle the entire planet in about ninety minutes."
+    ],
+    [
+      "lab_orbit_6",
+      "FLOATING TOGETHER",
+      "The astronauts, their breakfast, and the station are all falling together. Nothing needs to push up against their feet."
+    ],
+    [
+      "lab_orbit_7",
+      "SIXTEEN SUNRISES",
+      "While you spend one day down here, the crew can see roughly sixteen sunrises. Imagine how many times you'd reach for coffee."
+    ]
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "lab_snow_0",
+      "COUNT THE POINTS",
+      "Catch a snowflake on your glove. Count the branches. Why do so many have six, instead of five or seven?"
+    ],
+    [
+      "lab_snow_1",
+      "ZOOM WAY IN",
+      "High inside a cold cloud, water vapor can turn directly into solid ice on a tiny floating particle."
+    ],
+    [
+      "lab_snow_2",
+      "A HIDDEN PATTERN",
+      "Inside ordinary ice, water molecules link together in a repeating structure. Look down the right axis, and you'll see hexagonal rings."
+    ],
+    [
+      "lab_snow_3",
+      "SIX CORNERS",
+      "As more molecules join, a tiny crystal can grow into a flat plate with six sides and six corners."
+    ],
+    [
+      "lab_snow_4",
+      "A HEAD START",
+      "Those corners stick out into the surrounding air. They can collect water vapor faster than the flatter areas between them."
+    ],
+    [
+      "lab_snow_5",
+      "BRANCHING OUT",
+      "Soon, six arms reach outward. Little branches grow from those arms, and even smaller branches can grow from those."
+    ],
+    [
+      "lab_snow_6",
+      "THE SAME JOURNEY",
+      "Each arm travels through nearly the same changes in temperature and humidity. That's why the arms can look so similar."
+    ],
+    [
+      "lab_snow_7",
+      "SMALL DIFFERENCES",
+      "Look closer, though. One branch is longer. Another is missing a tip. Even nature doesn't draw a perfectly symmetrical snowflake every time."
+    ]
+  ]
+}

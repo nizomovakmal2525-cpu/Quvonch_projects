@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "lab_rainbow_0",
+      "CHASE A RAINBOW",
+      "You spot a rainbow touching the road ahead. You race toward it, but the end keeps moving. What's going on?"
+    ],
+    [
+      "lab_rainbow_1",
+      "TURN AROUND",
+      "Check where the Sun is. For a normal rainbow, sunlight comes from behind you, and rain falls in front."
+    ],
+    [
+      "lab_rainbow_2",
+      "INSIDE ONE DROP",
+      "Follow a single ray of sunlight into a raindrop. As the light enters the water, it slows down and bends."
+    ],
+    [
+      "lab_rainbow_3",
+      "SPLIT THE LIGHT",
+      "White sunlight contains many colors. Violet light bends a little more than red, so the colors begin to separate."
+    ],
+    [
+      "lab_rainbow_4",
+      "THE BOUNCE",
+      "Some light reflects off the back of the drop. On its way out, it bends again, spreading the colors farther apart."
+    ],
+    [
+      "lab_rainbow_5",
+      "THE MAGIC ANGLE",
+      "Look about forty two degrees from the direction opposite the Sun. That's where the brightest red light reaches your eyes."
+    ],
+    [
+      "lab_rainbow_6",
+      "YOUR OWN RAINBOW",
+      "Take a step sideways. A different set of raindrops now sends light to you at exactly the right angle."
+    ],
+    [
+      "lab_rainbow_7",
+      "A FULL CIRCLE",
+      "From a plane, with rain below and sunlight behind you, you might see the whole circle. Where would you chase the end now?"
+    ]
+  ]
+}

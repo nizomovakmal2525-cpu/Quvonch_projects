@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "lab_aurora_0",
+      "A GLOWING SKY",
+      "Imagine standing under a green curtain the size of a country. It's moving, but there's no wind up there to push it."
+    ],
+    [
+      "lab_aurora_1",
+      "START AT THE SUN",
+      "The story begins a hundred and fifty million kilometers away, where the Sun constantly blows charged particles into space."
+    ],
+    [
+      "lab_aurora_2",
+      "EARTH'S SHIELD",
+      "When that solar wind reaches Earth, it runs into a huge invisible barrier. Our planet has a magnetic field."
+    ],
+    [
+      "lab_aurora_3",
+      "THE LONG WAY ROUND",
+      "On the night side, the field stretches into a long tail. Energy builds up there and can suddenly be released."
+    ],
+    [
+      "lab_aurora_4",
+      "FOLLOW THE FIELD",
+      "Electrons accelerate along magnetic field lines toward the polar regions. That's where the light show really gets going."
+    ],
+    [
+      "lab_aurora_5",
+      "A FLASH OF GREEN",
+      "An electron bumps into an oxygen atom. The atom gains energy, then releases some of it as green light."
+    ],
+    [
+      "lab_aurora_6",
+      "RED AND VIOLET",
+      "Higher up, oxygen can glow deep red. Nitrogen can add streaks of blue and purple along the lower edge."
+    ],
+    [
+      "lab_aurora_7",
+      "LOOK DOWN",
+      "From the ground, you see waving curtains. From space, those curtains form a glowing oval around each magnetic pole."
+    ]
+  ]
+}
