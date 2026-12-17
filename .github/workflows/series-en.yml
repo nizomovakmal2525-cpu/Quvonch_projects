@@ -47,6 +47,7 @@ jobs:
     needs: voice
     permissions:
       contents: write
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -54,7 +55,17 @@ jobs:
         with:
           pattern: audio-*
           path: recordings
-      - run: |
+      - name: Save voice tracks
+        env:
+          SOURCE: ${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if compgen -G "recordings/*.wav" > /dev/null; then
+            name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE/artifacts" --jq '.artifacts[0].name')
+            [[ "$name" =~ ^audio-[a-z]+$ ]]
+            mkdir -p "recordings/$name"
+            mv recordings/*.wav "recordings/$name/"
+          fi
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add -f recordings/audio-*/*.wav
