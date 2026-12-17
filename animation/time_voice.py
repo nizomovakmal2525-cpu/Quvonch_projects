@@ -61,7 +61,7 @@ def run(episode="time"):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--episode',default='time',choices='time speed moon yer quyosh okean chaqmoq chumoli blackhole rings mars echo eclipse meteor gravity aurora rainbow orbit tides venus tunnel snow'.split())
+    parser.add_argument('--episode',default='time',choices='time speed moon yer quyosh okean chaqmoq chumoli blackhole rings mars echo eclipse meteor gravity aurora rainbow orbit tides venus tunnel snow popcorn iceberg windows siren volcano compass bubble'.split())
     try:
         run(parser.parse_args().episode)
     except Exception as exc:

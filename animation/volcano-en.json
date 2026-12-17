@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "how_volcano_0",
+      "TWO VOLCANOES",
+      "One volcano pours out a glowing river. Another blasts a dark cloud kilometers into the sky. What makes them behave so differently?"
+    ],
+    [
+      "how_volcano_1",
+      "BENEATH THE SURFACE",
+      "Start underground with molten rock called magma. It can contain dissolved gases, including water vapor and carbon dioxide."
+    ],
+    [
+      "how_volcano_2",
+      "UNDER PRESSURE",
+      "Deep underground, enormous pressure helps keep those gases dissolved. Think of the fizz trapped inside a sealed bottle of soda."
+    ],
+    [
+      "how_volcano_3",
+      "BUBBLES APPEAR",
+      "As magma rises, the pressure around it drops. Gas bubbles form and expand, just like bubbles when you open the bottle."
+    ],
+    [
+      "how_volcano_4",
+      "EASY ESCAPE",
+      "In runny magma, bubbles can often escape more easily. The remaining molten rock can flow across the ground as lava."
+    ],
+    [
+      "how_volcano_5",
+      "A STICKY PROBLEM",
+      "In thicker, stickier magma, gas can get trapped. Growing bubbles stretch the surrounding rock and pressure can build."
+    ],
+    [
+      "how_volcano_6",
+      "BREAKING POINT",
+      "If the magma breaks apart, expanding gas can launch tiny fragments of rock into the air. That's volcanic ash."
+    ],
+    [
+      "how_volcano_7",
+      "MORE THAN HEAT",
+      "Temperature, composition, and the amount of gas all matter. Sometimes even the same volcano can switch between these two styles of eruption."
+    ]
+  ]
+}

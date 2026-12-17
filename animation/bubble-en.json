@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "how_bubble_0",
+      "A SQUARE BUBBLE?",
+      "Dip a square wand into soapy water and blow. Out comes a round bubble. What happened to all four corners?"
+    ],
+    [
+      "how_bubble_1",
+      "A LIQUID SANDWICH",
+      "Zoom in on the bubble's skin. It's a thin layer of water sandwiched between two layers of soap molecules."
+    ],
+    [
+      "how_bubble_2",
+      "PULLING TIGHT",
+      "The film has surface tension. Imagine a stretchy sheet that keeps trying to shrink, pulling inward from every direction."
+    ],
+    [
+      "how_bubble_3",
+      "AIR PUSHES BACK",
+      "The air trapped inside pushes outward. Once the bubble floats free, it can change shape while holding almost the same volume."
+    ],
+    [
+      "how_bubble_4",
+      "A SHAPE CONTEST",
+      "Compare a cube and a sphere holding the same amount of air. Which shape needs less film to wrap around it?"
+    ],
+    [
+      "how_bubble_5",
+      "THE SPHERE WINS",
+      "The sphere wins. It has the smallest surface area of any shape enclosing that volume. Sharp corners simply don't last."
+    ],
+    [
+      "how_bubble_6",
+      "BUBBLES MEET",
+      "But watch what happens when two equal bubbles join. Where they touch, they can share a flat wall of soapy water."
+    ],
+    [
+      "how_bubble_7",
+      "FIND THE CORNERS",
+      "Pack a whole crowd of bubbles together, and suddenly you see edges and corners everywhere. The trick was giving your bubble some neighbors."
+    ]
+  ]
+}

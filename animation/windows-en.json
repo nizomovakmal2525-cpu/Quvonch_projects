@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "how_windows_0",
+      "NO SQUARE WINDOWS?",
+      "Next time you fly, look at the corners of your window. Why are they rounded when the building below has square ones?"
+    ],
+    [
+      "how_windows_1",
+      "CLIMBING HIGHER",
+      "As the plane climbs, the air outside gets thinner. Inside, the cabin keeps enough air pressure for you to breathe comfortably."
+    ],
+    [
+      "how_windows_2",
+      "PUSHING OUT",
+      "That difference in pressure pushes outward on the aircraft's skin. Picture a balloon stretching as you blow air into it."
+    ],
+    [
+      "how_windows_3",
+      "CUT A HOLE",
+      "Now imagine a sheet of material being stretched. Cut a window into it, and the forces have to travel around the opening."
+    ],
+    [
+      "how_windows_4",
+      "SHARP CORNERS",
+      "At a sharp corner, stress can become much more concentrated. That's a particularly bad place for a tiny crack to start."
+    ],
+    [
+      "how_windows_5",
+      "OVER AND OVER",
+      "Every flight repeats the cycle. The cabin pressurizes on the way up and the pressure difference shrinks on the way down."
+    ],
+    [
+      "how_windows_6",
+      "SMOOTH THE CURVE",
+      "Round off the corners, and the stress spreads more smoothly around the frame. Reinforcement around the opening helps too."
+    ],
+    [
+      "how_windows_7",
+      "HIDDEN ENGINEERING",
+      "So while you're admiring the clouds, you're looking right through a design that helps the aircraft handle thousands of flights."
+    ]
+  ]
+}

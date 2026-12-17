@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "how_iceberg_0",
+      "THE HIDDEN MOUNTAIN",
+      "You're sailing past an iceberg that looks about as tall as a house. How much ice is hiding under your boat?"
+    ],
+    [
+      "how_iceberg_1",
+      "WEIGH THE WATER",
+      "Imagine lifting a cube of seawater onto a scale. Now swap it for a block of ice exactly the same size."
+    ],
+    [
+      "how_iceberg_2",
+      "ICE IS LIGHTER",
+      "The ice weighs less. When water freezes, its molecules settle into an open crystal structure that takes up extra space."
+    ],
+    [
+      "how_iceberg_3",
+      "MAKE SOME ROOM",
+      "Lower the ice into the ocean, and it pushes seawater out of the way. The water pushes back up."
+    ],
+    [
+      "how_iceberg_4",
+      "FIND THE BALANCE",
+      "The deeper the ice sinks, the more water it displaces. Eventually the upward force balances the weight of the ice."
+    ],
+    [
+      "how_iceberg_5",
+      "ABOUT NINE TENTHS",
+      "For typical glacier ice in seawater, that balance leaves roughly ninety percent of the iceberg's volume below the surface."
+    ],
+    [
+      "how_iceberg_6",
+      "A TRICKY SHAPE",
+      "But that doesn't tell you its depth. The hidden ice might spread sideways like a giant underwater shelf."
+    ],
+    [
+      "how_iceberg_7",
+      "KEEP YOUR DISTANCE",
+      "And as it melts, the balance can change. An entire iceberg can roll over, bringing that hidden mountain into view."
+    ]
+  ]
+}

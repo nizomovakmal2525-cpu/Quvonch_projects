@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "how_siren_0",
+      "DID THE NOTE CHANGE?",
+      "An ambulance races past you. The siren sounds high as it approaches, then suddenly drops. Did the driver change the note?"
+    ],
+    [
+      "how_siren_1",
+      "ONE STEADY TONE",
+      "Let's give our imaginary ambulance a speaker that plays one steady tone. Park it, and listen from the sidewalk."
+    ],
+    [
+      "how_siren_2",
+      "RIPPLES IN AIR",
+      "The speaker sends pressure waves through the air. Picture them as circles spreading across a pond, one after another."
+    ],
+    [
+      "how_siren_3",
+      "ON THE MOVE",
+      "Now the ambulance moves forward. Each new circle starts a little closer to you than the circle before it."
+    ],
+    [
+      "how_siren_4",
+      "SQUEEZED TOGETHER",
+      "Ahead of the ambulance, the waves bunch together. More wave crests reach your ears every second, so you hear a higher pitch."
+    ],
+    [
+      "how_siren_5",
+      "STRETCHED APART",
+      "Once it passes, each new wave starts farther away. The crests arrive less often, and the pitch sounds lower."
+    ],
+    [
+      "how_siren_6",
+      "INSIDE THE CAB",
+      "Ride along with the speaker, though, and you hear the original note. The distance between you and the speaker stays the same."
+    ],
+    [
+      "how_siren_7",
+      "THE DOPPLER EFFECT",
+      "That's the Doppler effect. Astronomers use a similar shift in light to tell whether a star is moving toward us or away."
+    ]
+  ]
+}

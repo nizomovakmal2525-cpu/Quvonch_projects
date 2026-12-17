@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "how_compass_0",
+      "LOST IN THE WOODS",
+      "Your phone is dead. Clouds hide the Sun. You pull out a compass, and somehow that little needle knows which way to turn."
+    ],
+    [
+      "how_compass_1",
+      "A TINY MAGNET",
+      "Inside the compass is a small magnet balanced so it can spin freely. But what's turning it out here in the forest?"
+    ],
+    [
+      "how_compass_2",
+      "DEEP INSIDE EARTH",
+      "Travel down past the crust and the rocky mantle. You'll reach Earth's outer core, a moving ocean of mostly liquid iron."
+    ],
+    [
+      "how_compass_3",
+      "A PLANETARY GENERATOR",
+      "That liquid conducts electricity. Its motion, organized in part by Earth's rotation, helps generate a magnetic field around our planet."
+    ],
+    [
+      "how_compass_4",
+      "TURN THE NEEDLE",
+      "Back in your hand, that field twists the needle until it lines up with the local magnetic field in the horizontal plane."
+    ],
+    [
+      "how_compass_5",
+      "TWO NORTHS",
+      "Here's the catch. The direction your compass calls north can differ from true north, the direction toward Earth's geographic North Pole."
+    ],
+    [
+      "how_compass_6",
+      "CHECK YOUR MAP",
+      "The angle between them is called magnetic declination. It changes with your location and even shifts slowly over time."
+    ],
+    [
+      "how_compass_7",
+      "WATCH THE METAL",
+      "Bring a strong magnet close, and the needle follows that instead. So keep magnetic objects away when you're finding your way home."
+    ]
+  ]
+}

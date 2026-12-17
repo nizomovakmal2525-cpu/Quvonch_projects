@@ -1,0 +1,46 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "how_popcorn_0",
+      "THE GREAT ESCAPE",
+      "Put a handful of hard yellow kernels in a pot. A few minutes later, fluffy white clouds are trying to escape."
+    ],
+    [
+      "how_popcorn_1",
+      "INSIDE A KERNEL",
+      "What's hiding inside each one? Cut through a kernel and you'll find a tough outer shell wrapped around a starchy center."
+    ],
+    [
+      "how_popcorn_2",
+      "THE SECRET INGREDIENT",
+      "Mixed into that starch is a tiny amount of water. That's the ingredient that makes the whole trick work."
+    ],
+    [
+      "how_popcorn_3",
+      "TURN UP THE HEAT",
+      "As the kernel heats up, some water turns into steam. The shell holds it in, and pressure builds inside."
+    ],
+    [
+      "how_popcorn_4",
+      "A TINY PRESSURE COOKER",
+      "Inside that little pressure cooker, heat and moisture soften the starch until it behaves like a thick, stretchy paste."
+    ],
+    [
+      "how_popcorn_5",
+      "POP!",
+      "Suddenly the shell cracks. The pressure drops, hot water flashes into steam, and the starch expands in a fraction of a second."
+    ],
+    [
+      "how_popcorn_6",
+      "FROZEN IN PLACE",
+      "As the foam cools, it sets into a crunchy shape. Those little pockets of air explain why popcorn feels so light."
+    ],
+    [
+      "how_popcorn_7",
+      "THE LAST KERNEL",
+      "And that stubborn kernel at the bottom? A tiny leak in its shell may have let the steam escape too soon."
+    ]
+  ]
+}
