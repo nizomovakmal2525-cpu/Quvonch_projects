@@ -65,7 +65,31 @@ def font(size):
     pen.set_font_size(size)
 
 
+ENGLISH_LABELS = {
+    'HARAKAT ENERGIYASI':'KINETIC ENERGY',
+    'TEZLIK   /   VAQT':'SPEED   /   TIME',
+    'OYDAN CHIQISH TEZLIGI':'LUNAR ESCAPE SPEED',
+    'YER':'EARTH', 'OY':'MOON', 'TORTISH KUCHI':'GRAVITY',
+    'AYLANISH':'SPINNING', 'TO‘XTADI':'STOPPED', 'EKVATOR':'EQUATOR',
+    'INERSIYA':'INERTIA', 'AKS ETGAN NUR':'REFLECTED LIGHT',
+    'SONIYA':'SECONDS', 'DAQIQA':'MINUTES', 'VAQT':'TIME',
+    'YORUG‘LIK':'LIGHT', 'TOVUSH':'SOUND', 'QALAM':'PENCIL',
+    'NUR OLDIN KELADI':'LIGHT ARRIVES FIRST',
+}
+english_diagram = False
+
+
+def english_label(text):
+    if text in ENGLISH_LABELS:
+        return ENGLISH_LABELS[text]
+    return (text.replace(' KM/SOAT',' KM/H').replace(' KUN',' DAYS')
+            .replace(' DAQIQA',' MINUTES').replace(' MLN KM',' MILLION KM')
+            .replace(',', '.').replace('300 000', '300,000').replace('1 000', '1,000'))
+
+
 def label(x,y,text,size,col=WHITE,width=650):
+    if english_diagram:
+        text=english_label(text)
     font(size)
     length=pen.text_extents(text)[4]
     if length>width:
@@ -311,7 +335,8 @@ def captions(words,index):
 
 
 def draw(surface,kind,title,words,index,p,t,language="uz"):
-    global pen
+    global pen, english_diagram
+    english_diagram=language.startswith("en")
     pen=ca.Context(surface)
     pen.set_line_cap(ca.LINE_CAP_ROUND)
     pen.set_line_join(ca.LINE_JOIN_ROUND)
@@ -326,6 +351,7 @@ def draw(surface,kind,title,words,index,p,t,language="uz"):
         pen.restore()
     else:
         action(kind,p,t,language,index)
+    english_diagram=False
     vignette=ca.RadialGradient(360,645,230,360,645,755)
     vignette.add_color_stop_rgba(0,0,0,0,0)
     vignette.add_color_stop_rgba(1,0,0,0,.62)

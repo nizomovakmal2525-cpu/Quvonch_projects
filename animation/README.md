@@ -67,7 +67,7 @@ Birinchi Python skripti hisobga ulanishni tekshiradi. Oxirgi buyruq har bir sahn
 
 [Video](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/time-en.mp4) · [Storyboard](time-en.json)
 
-The English cut uses Bella from ElevenLabs v3 via Vibi. The manual Ten seconds workflow prepares numbered WAV tracks. Existing matching tasks from the latest 30 history items are reused. New requests consume credits. The tracks are stored in the time-en artifact and on a dedicated Git branch named after the run.
+The English cut uses Bella from ElevenLabs v3 via Vibi. The manual Ten seconds workflow prepares numbered WAV tracks. Existing matching tasks from the latest 120 history items are reused. New requests consume credits. The tracks are stored in the time-en artifact and on a dedicated Git branch named after the run.
 
 To render without new TTS charges, run the following in the animation directory with the extracted recordings.
 
@@ -76,3 +76,22 @@ python make.py time-en.json video-en.mp4 --recordings /path/to/voice-en
 ```
 
 For recorded English speech, word highlights use estimated speech durations adjusted to nearby quiet intervals.
+
+### English series
+
+[Watch all eight episodes](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/#english)
+
+The manual English series workflow uses the same Bella voice. Its default list covers speed, moon, yer, quyosh, okean, chaqmoq and chumoli. To narrate just one episode, enter `["moon"]` in the episodes input. New speech uses Vibi credits.
+
+To reuse an existing run, extract its recordings from the corresponding Git branch. Run these commands from the repository root, replacing RUN_ID with the run number shown in the Actions URL.
+
+```bash
+git fetch origin series-en-RUN_ID
+git archive FETCH_HEAD recordings | tar -x
+cd animation
+python make.py moon-en.json moon-preview.mp4 --recordings ../recordings/audio-moon
+```
+
+If a transfer fails, use **Recover finished English recordings** with the original voice run ID. This copies finished artifacts without calling Vibi. Fetch `recordings-RECOVERY_RUN_ID` in place of `series-en-RUN_ID` for this case.
+
+The published English tracks are available on `recordings-50100871661` for speed and `recordings-50100104353` for the other six episodes.
