@@ -8,11 +8,11 @@ permissions:
   contents: read
 jobs:
   sample:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Check Vibi connection without synthesis')
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Verify Vibi account via normalized secret')
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check account and history
@@ -33,6 +33,9 @@ jobs:
           /usr/bin/python3 - <<'PY'
           import shutil
           from animation.vibi import Vibi, BASE
+          import os
+          from animation.vibi_secret import api_key
+          os.environ["VIBI_API_KEY"] = api_key()
           client = Vibi()
           client.request(BASE + '/v1/auth/me')
           print('Vibi authentication OK', flush=True)

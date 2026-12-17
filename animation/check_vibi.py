@@ -1,9 +1,9 @@
 """Read-only check for the fixed voice sample. Do not log account data."""
-import os
+from vibi_secret import api_key
 import requests
 
 TEXT='Assalomu alaykum! Quvonch studiyasiga xush kelibsiz.'
-key=os.getenv('VIBI_API_KEY','').strip()
+key=api_key()
 
 def check(path):
     try:
@@ -15,12 +15,6 @@ def check(path):
         print('::warning::'+type(exc).__name__)
     return {}
 
-if not key:
-    print('::error::VIBI_API_KEY missing')
-    raise SystemExit(1)
-if key.startswith('VIBI_API_KEY='):
-    print('::warning::Variable assignment found in secret')
-    key=key.split('=',1)[1].strip()
 if not check('auth/me'):
     raise SystemExit(1)
 history=check('history?page=1&page_size=20')
