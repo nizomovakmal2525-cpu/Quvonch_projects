@@ -35,6 +35,12 @@ class Vibi:
             response = requests.request('GET' if body is None else 'POST', url, json=body,
                                         headers=headers, timeout=60, allow_redirects=False)
             if not 200 <= response.status_code < 300:
+                if body and os.getenv('GITHUB_ACTIONS'):
+                    for label in ('voice','language','uzbek','model','invalid','minimum','credit',
+                                  'balance','insufficient','required','support','length','permission',
+                                  'provider','plan','subscription','short','character','disabled','limit'):
+                        if label in response.text.lower():
+                            print('::notice::Request error category '+label)
                 raise RuntimeError(f'Vibi HTTP {response.status_code}')
             if audio:
                 if not response.content or 'json' in response.headers.get('Content-Type',''):
@@ -45,7 +51,7 @@ class Vibi:
             raise RuntimeError('Vibi bilan aloqa uzildi. Qayta yuborishdan oldin tarixni tekshiring.') from None
 
     def speak(self, text):
-        body = dict(provider='elevenlabs', model_id=self.model, text=text)
+        body = dict(provider='elevenlabs', model_id=self.model, text=text, language_code='uz')
         digest = hashlib.sha256(json.dumps([self.voice, body],sort_keys=True).encode()).hexdigest()
         self.cache.mkdir(mode=0o700, exist_ok=True)
         audio = self.cache/(digest+'.audio')
