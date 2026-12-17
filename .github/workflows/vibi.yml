@@ -1,4 +1,4 @@
-name: Vibi Uzbek voice test
+name: Vibi English voice test
 on:
   workflow_dispatch:
 permissions:
@@ -22,11 +22,11 @@ jobs:
         run: /usr/bin/python3 -m animation.voice_sample
       - name: Verify audio
         run: |
-          ffmpeg -v error -xerror -i sample.audio -vn -c:a libmp3lame -b:a 128k quvonch-uz.mp3
-          ffprobe -v error -show_entries stream=codec_name,duration quvonch-uz.mp3
+          ffmpeg -v error -xerror -i sample.audio -vn -c:a libmp3lame -b:a 128k quvonch-en.mp3
+          ffprobe -v error -show_entries stream=codec_name,duration quvonch-en.mp3
       - uses: actions/upload-artifact@v4
         with:
-          name: quvonch-uz
-          path: quvonch-uz.mp3
+          name: quvonch-en
+          path: quvonch-en.mp3
           retention-days: 7
           if-no-files-found: error

@@ -6,7 +6,7 @@ from urllib.parse import quote
 from animation.vibi_secret import api_key
 from animation.vibi import Vibi, BASE
 
-TEXT = 'Assalomu alaykum! Quvonch studiyasiga xush kelibsiz.'
+TEXT = 'Welcome to Quvonch Studio! What if you could stop time for ten seconds?'
 
 
 def main():
@@ -34,17 +34,7 @@ def main():
             break
     else:
         raise SystemExit('::error::No default voice')
-    models = client.request(BASE+'/v1/models')
-    selected = next(m for m in models if m['model_id']==client.model)
-    languages = selected.get('languages') or client.request(BASE+'/v1/languages')
-    import json
-    data = json.dumps(languages).lower()
-    for code in ('uz','uzb','auto','tr','tur','en','eng'):
-        if '"'+code+'"' in data:
-            print('::notice::Available '+code)
-    code = next((lang for lang in ('uzb','auto','tr','tur') if '"'+lang+'"' in data), 'tr')
-    print('::notice::Submitting sample with '+code)
-    audio = client.speak(TEXT,language=code)
+    audio = client.speak(TEXT,language='en')
     shutil.copyfile(audio,'sample.audio')
 
 
