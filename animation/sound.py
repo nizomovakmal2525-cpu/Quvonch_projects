@@ -94,6 +94,14 @@ def mix(parts, hz, frames, fps):
         start = round(at*hz)
         audio[start:start+len(track)] += track
         tone(at,.45,150,.11,-220)
+        if kind == 'how_siren_0':
+            # A quiet passing tone follows the ambulance as it crosses the listener.
+            phase_time = np.arange(len(track))/hz
+            crossing = len(track)/hz * .79
+            elapsed = phase_time - crossing
+            pitch = 520 - 55*np.tanh(elapsed/.1)
+            envelope = .062*np.exp(-3*elapsed**2)
+            audio[start:start+len(track)] += envelope*np.sin(2*np.pi*np.cumsum(pitch)/hz)
         if kind in ('tick_rain','tick_slip','tick_restart'):
             rain = rng.normal(0,.015,len(track))
             audio[start:start+len(track)] += rain

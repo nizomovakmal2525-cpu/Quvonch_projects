@@ -113,3 +113,7 @@ ffprobe -v error -show_entries format=duration aurora-preview.mp4
 ```
 
 The fitting step changes narration tempo only when the estimated total falls outside 51.5–57.8 seconds. This leaves room for frame rounding. Check the final MP4 duration before archiving.
+
+### Fourth English collection
+
+[Download seven shorts about everyday physics and Earth science](../docs/Quvonch-04-English-7.zip). The episode names are `popcorn`, `iceberg`, `windows`, `siren`, `volcano`, `compass` and `bubble`. Fetch `series-en-50108708643` to reuse the recorded tracks. Follow the timing and render steps for the third collection, replacing `aurora` with the desired episode name.

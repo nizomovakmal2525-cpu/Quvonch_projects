@@ -263,6 +263,11 @@ def diagram(kind,p,t):
 
 
 def action(kind,p,t,language="uz",word=0):
+    if kind.startswith("how_"):
+        from how import episodes
+        _, name, number = kind.split("_")
+        episodes[name](int(number),p,t)
+        return
     if kind.startswith("lab_"):
         from lab import episodes
         _, name, number = kind.split("_")
@@ -738,3 +743,6 @@ KINDS.extend(f'new_{name}_{i}' for name in
 
 KINDS.extend(f'lab_{name}_{i}' for name in
              'aurora rainbow orbit tides venus tunnel snow'.split() for i in range(8))
+
+KINDS.extend(f'how_{name}_{i}' for name in
+             'popcorn iceberg windows siren volcano compass bubble'.split() for i in range(8))
