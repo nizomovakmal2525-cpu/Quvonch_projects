@@ -238,14 +238,14 @@ def diagram(kind,p,t):
         label(360,929,f'{distance*u:.1f} M'.replace('.',','),46,GOLD)
 
 
-def action(kind,p,t):
+def action(kind,p,t,language="uz",word=0):
     if kind.startswith("story_"):
         from stories import scene
         _, name, number = kind.split("_")
         scene(name,int(number),p,t)
         return
     if kind.startswith("tick_"):
-        time_story(kind[5:],p,t)
+        time_story(kind[5:],p,t,language,word)
         return
     if kind.startswith("luna_"):
         lunar(kind[5:],p,t)
@@ -310,7 +310,7 @@ def captions(words,index):
         x+=width+14
 
 
-def draw(surface,kind,title,words,index,p,t):
+def draw(surface,kind,title,words,index,p,t,language="uz"):
     global pen
     pen=ca.Context(surface)
     pen.set_line_cap(ca.LINE_CAP_ROUND)
@@ -322,10 +322,10 @@ def draw(surface,kind,title,words,index,p,t):
         pen.translate(360,738)
         pen.scale(z,z)
         pen.translate(-360,-738)
-        action(kind,p,t)
+        action(kind,p,t,language,index)
         pen.restore()
     else:
-        action(kind,p,t)
+        action(kind,p,t,language,index)
     vignette=ca.RadialGradient(360,645,230,360,645,755)
     vignette.add_color_stop_rgba(0,0,0,0,0)
     vignette.add_color_stop_rgba(1,0,0,0,.62)
@@ -528,7 +528,7 @@ def lunar(kind,p,t):
 KINDS.extend('tick_'+k for k in 'watch rain slip pause run save help restart party final'.split())
 
 
-def dial(x,y,r,n,t):
+def dial(x,y,r,n,t,english=False):
     pen.save()
     pen.translate(x,y)
     pen.scale(r/200,r/200)
@@ -543,7 +543,7 @@ def dial(x,y,r,n,t):
         a=pi*i/30
         line([(sin(a)*149,-cos(a)*149),(sin(a)*164,-cos(a)*164)],5,
              GOLD if i<n*6 else '405971')
-    label(0,-46,'VAQT',28,BLUE)
+    label(0,-46,'TIME' if english else 'VAQT',28,BLUE)
     label(0,41,f'00:{n:02}',79)
     glow(0,93,44,RED,.6+.28*sin(4*t))
     circle(0,93,19,RED)
@@ -606,14 +606,16 @@ def rain(t,frozen):
             line([(u,v),(u-4,v+24)],2,BLUE,.52)
 
 
-def time_story(kind,p,t):
+def time_story(kind,p,t,language,word):
+    english=language.startswith("en")
     def ease(x):
         q=min(1,max(0,x))
         return q*q*(3-2*q)
     if kind in ('watch','final'):
         sky(t,True)
-        dial(360,630,183+23*p,10 if kind=='watch' else 0,t)
-        label(360,978,'BIR MARTA' if kind=='watch' else '00 SONIYA',28,GOLD)
+        dial(360,630,183+23*p,10 if kind=='watch' else 0,t,english)
+        labels=('ONE CHANCE','TIME UP') if english else ('BIR MARTA','00 SONIYA')
+        label(360,978,labels[kind=='final'],28,GOLD)
         return
     if kind=='party':
         gradient([(0,'180e2a'),(.6,'74304d'),(1,'251731')])
@@ -648,7 +650,9 @@ def time_story(kind,p,t):
         n=math.ceil(start+(end-start)*p)
         if kind=='help':
             n=max(0,3-int(max(0,p-.60)*8))
-        dial(360,424,85,n,t)
+            if english:
+                n=min(3,17-word) if p<.987 else 0
+        dial(360,424,85,n,t,english)
     rain(.36 if frozen else t,frozen)
     tilt=.48
     dx=261

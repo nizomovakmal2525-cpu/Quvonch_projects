@@ -62,3 +62,17 @@ python make.py moon.json oy-vibi.mp4 --vibi
 Birinchi Python skripti hisobga ulanishni tekshiradi. Oxirgi buyruq har bir sahna matnini Vibi.pro ga yuboradi va kredit ishlatadi. Standart ovoz Rachel, model eleven_v3. Model tilni o‘zi aniqlaydi. Avval qisqa matn bilan talaffuzni tekshiring. Subtitr vaqtlari taxminiy. Ovoz va vazifa raqamlari mahalliy `.vibi-cache/` ichida saqlanadi. Noma’lum holatda so‘rov avtomatik takrorlanmaydi. Vibi tarixini tekshiring. Vazifa yaratilgan bo‘lsa, uning identifikatorini xabarda ko‘rsatilgan bo‘sh .id fayliga kiriting. Yaratilmagan bo‘lsa, tegishli bo‘sh faylni olib tashlang. Boshqa ish muhitida kesh bo‘lmasa, qayta yaratish kredit sarflaydi.
 
 `--vibi` berilmasa odatdagi mahalliy ovoz ishlaydi. GitHub Pages kalitga murojaat qilmaydi.
+
+### Ten Seconds · English
+
+[Video](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/time-en.mp4) · [Storyboard](time-en.json)
+
+The English cut uses Bella from ElevenLabs v3 via Vibi. The manual Ten seconds workflow prepares numbered WAV tracks. Existing matching tasks from the latest 30 history items are reused. New requests consume credits. The tracks are stored in the time-en artifact and on a dedicated Git branch named after the run.
+
+To render without new TTS charges, run the following in the animation directory with the extracted recordings.
+
+```bash
+python make.py time-en.json video-en.mp4 --recordings /path/to/voice-en
+```
+
+For recorded English speech, word highlights use estimated speech durations adjusted to nearby quiet intervals.

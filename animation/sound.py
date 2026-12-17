@@ -15,6 +15,7 @@ class Event(c.Structure):
 
 class Narrator:
     def __init__(self, voice, rate):
+        self.english = voice.startswith("en")
         self.lib = lib = loader.load_library()
         self.hz = lib.espeak_Initialize(2, 0, str(Path(loader.get_data_path()).parent).encode(), 0)
         if self.hz <= 0 or lib.espeak_SetVoiceByName(voice.encode()):
@@ -43,6 +44,23 @@ class Narrator:
             raw = subprocess.check_output(['ffmpeg','-v','error','-i',str(audio),'-ac','1',
                                            '-ar',str(self.hz),'-f','s16le','-'])
             starts = [w.start()/len(text)*len(raw)/(2*self.hz) for w in words]
+            if self.english:
+                # Use the local synthesizer only as a duration guide. Keep the recorded voice.
+                guide, offsets = self.speak(text)
+                wave = np.abs(np.frombuffer(raw, dtype='<i2').astype(float))
+                active = np.flatnonzero(wave > wave.max()*.035)
+                if len(active):
+                    left, right = active[0], active[-1]
+                    starts = (left + offsets*self.hz/len(guide)*(right-left))/self.hz
+                    # Move approximate word changes toward nearby pauses.
+                    hop = self.hz//100
+                    levels = wave[:len(wave)//hop*hop].reshape(-1,hop).mean(axis=1)
+                    for i in range(1,len(starts)):
+                        center = starts[i]*self.hz/hop
+                        candidates = np.arange(max(0,int(center)-13),min(len(levels),int(center)+14))
+                        if len(candidates):
+                            cost = levels[candidates]/max(1,levels.mean()) + ((candidates-center)/13)**2
+                            starts[i] = max(starts[i-1]+.04,candidates[cost.argmin()]*hop/self.hz)
         else:
             self.parts, self.times = [], []
             data = text.replace('‘',"'").encode()

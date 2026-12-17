@@ -31,7 +31,7 @@ def render(script, output, recordings=None, vibi=False):
     for i, (kind, title, text) in enumerate(doc['scenes'], 1):
         audio = recordings / f'{i:02}.wav' if recordings else None
         if vibi:
-            audio = client.speak(text)
+            audio = client.speak(text, language=doc["voice"].split("-")[0])
         samples, starts = voice.speak(text, audio)
         frames = int(len(samples)*FPS/voice.hz) + 4
         parts.append((total/FPS, kind, samples))
@@ -53,7 +53,7 @@ def render(script, output, recordings=None, vibi=False):
                 for j in range(frames):
                     t = j/FPS
                     index = max(0,bisect_right(starts,t)-1)
-                    art.draw(surface,kind,title,words,index,j/(frames-1),t)
+                    art.draw(surface,kind,title,words,index,j/(frames-1),t,doc["voice"])
                     encoder.stdin.write(surface.get_data())
         if encoder.returncode:
             raise RuntimeError('FFmpeg failed')
