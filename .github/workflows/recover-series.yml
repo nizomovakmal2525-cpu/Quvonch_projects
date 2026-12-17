@@ -1,0 +1,35 @@
+name: Recover finished English recordings
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: English series run ID
+        required: true
+permissions:
+  actions: read
+  contents: write
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify the source run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.run_id }}
+        run: |
+          [[ "$SOURCE" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE" --jq '.path')" = .github/workflows/series-en.yml
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: audio-*
+          path: recordings
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+      - run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f recordings/audio-*/*.wav
+          git commit -m 'Recover completed English recordings'
+          git push origin HEAD:refs/heads/recordings-${{ github.run_id }}
