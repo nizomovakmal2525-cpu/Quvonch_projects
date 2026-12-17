@@ -1,0 +1,36 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "new_rings_0",
+      "RINGS AROUND EARTH",
+      "What if Earth had rings like Saturn? Your view would depend on where you lived."
+    ],
+    [
+      "new_rings_1",
+      "THE RECIPE",
+      "Imagine billions of rocky fragments, from tiny grains to boulders, all circling above the equator."
+    ],
+    [
+      "new_rings_2",
+      "THE FAST LANE",
+      "Watch the inside lane. The closer a rock is to Earth, the faster it has to orbit."
+    ],
+    [
+      "new_rings_3",
+      "AT THE EQUATOR",
+      "Stand right on the equator, and you'd see the rings edge on. A thin line cuts across the sky."
+    ],
+    [
+      "new_rings_4",
+      "FARTHER NORTH",
+      "Travel north, and that line opens into a giant arch over the southern horizon."
+    ],
+    [
+      "new_rings_5",
+      "A BITE OF DARKNESS",
+      "At night, Earth's shadow could carve a dark gap in the rings. Imagine watching that gap slide across the sky."
+    ]
+  ]
+}

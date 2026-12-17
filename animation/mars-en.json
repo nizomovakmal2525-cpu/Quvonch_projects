@@ -1,0 +1,36 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "new_mars_0",
+      "A MARTIAN SUNSET",
+      "Guess what color the sunset is on the red planet. Here's a hint. It isn't red."
+    ],
+    [
+      "new_mars_1",
+      "DUST EVERYWHERE",
+      "During the day, tiny grains of dust floating in the Martian atmosphere give the sky a dusty orange glow."
+    ],
+    [
+      "new_mars_2",
+      "A SMALLER SUN",
+      "Look up. From Mars, the Sun appears about two thirds as wide as it does from Earth."
+    ],
+    [
+      "new_mars_3",
+      "A LONGER PATH",
+      "As the Sun sinks, its light passes through more of that dusty atmosphere before reaching your eyes."
+    ],
+    [
+      "new_mars_4",
+      "A BLUE HALO",
+      "Martian dust scatters blue light strongly in the forward direction. That concentrates blue light near the setting Sun."
+    ],
+    [
+      "new_mars_5",
+      "TWO WORLDS",
+      "On Earth, you watch a golden sunset under a blue sky. On Mars, the colors practically trade places."
+    ]
+  ]
+}

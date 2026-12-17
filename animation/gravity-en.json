@@ -1,0 +1,36 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "new_gravity_0",
+      "DOUBLE GRAVITY",
+      "You wake up tomorrow and gravity is twice as strong. Can you even get out of bed?"
+    ],
+    [
+      "new_gravity_1",
+      "SAME MASS",
+      "Your body still contains exactly the same amount of matter. But the floor now has to push up twice as hard."
+    ],
+    [
+      "new_gravity_2",
+      "HEAVY LIFTING",
+      "That five kilogram backpack pulls on your shoulders like a ten kilogram pack did yesterday. Good luck climbing stairs."
+    ],
+    [
+      "new_gravity_3",
+      "HALF THE HEIGHT",
+      "Try a jump. Even if you manage the same takeoff speed, you only reach half your usual height."
+    ],
+    [
+      "new_gravity_4",
+      "WATCH THE DROP",
+      "Drop a ball from the same height, and it hits the ground in about seventy percent of the usual time."
+    ],
+    [
+      "new_gravity_5",
+      "THE REAL CHALLENGE",
+      "Even pumping blood up to your brain takes more pressure. Suddenly, lying down sounds like a pretty good plan."
+    ]
+  ]
+}

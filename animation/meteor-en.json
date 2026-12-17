@@ -1,0 +1,36 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "new_meteor_0",
+      "CATCH A STAR?",
+      "That streak across the night sky looks like a falling star. The real thing could fit in your pocket."
+    ],
+    [
+      "new_meteor_1",
+      "SPACE CRUMBS",
+      "A comet swings past the Sun, leaving a trail of dust and tiny pieces of rock behind it."
+    ],
+    [
+      "new_meteor_2",
+      "CROSSING PATHS",
+      "Every year, Earth can pass through the same trail. That's why some meteor showers return right on schedule."
+    ],
+    [
+      "new_meteor_3",
+      "A FIERY ENTRANCE",
+      "One little grain slams into our atmosphere at tens of kilometers per second. Air piles up in front of it."
+    ],
+    [
+      "new_meteor_4",
+      "A TRAIL OF LIGHT",
+      "The air heats up. Material boils off the grain. Excited atoms along its path give off that brilliant streak of light."
+    ],
+    [
+      "new_meteor_5",
+      "LOOK UP",
+      "Most tiny grains vanish high above the ground. So when you wish on a shooting star, you might be wishing on comet dust."
+    ]
+  ]
+}

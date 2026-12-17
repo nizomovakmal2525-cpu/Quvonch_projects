@@ -1,0 +1,36 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "new_blackhole_0",
+      "A BLACK HOLE?",
+      "Imagine the Sun turned into a black hole overnight. Would Earth get sucked right in?"
+    ],
+    [
+      "new_blackhole_1",
+      "SAME MASS",
+      "Here's the twist. Our imaginary black hole weighs exactly as much as the Sun."
+    ],
+    [
+      "new_blackhole_2",
+      "JUST SIX KILOMETERS",
+      "Its event horizon would be about six kilometers across. You could run that distance in a city."
+    ],
+    [
+      "new_blackhole_3",
+      "SAME ORBIT",
+      "From Earth's distance, the pull of gravity stays the same. Our planet keeps following its orbit."
+    ],
+    [
+      "new_blackhole_4",
+      "THE LAST SUNBEAM",
+      "For about eight more minutes, sunlight already on its way would keep the sky bright."
+    ],
+    [
+      "new_blackhole_5",
+      "DEEP FREEZE",
+      "Then daylight disappears. The planet starts cooling. Turns out, we needed the Sun's light as much as its gravity."
+    ]
+  ]
+}

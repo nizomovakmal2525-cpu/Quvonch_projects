@@ -1,0 +1,36 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "new_eclipse_0",
+      "A COSMIC COINCIDENCE",
+      "How can our little Moon hide the entire Sun? Try a trick with your thumb and a distant building."
+    ],
+    [
+      "new_eclipse_1",
+      "PERSPECTIVE",
+      "Hold your thumb close to your eye. It can cover a whole tower because the tower is so far away."
+    ],
+    [
+      "new_eclipse_2",
+      "FOUR HUNDRED TIMES",
+      "The Sun is roughly four hundred times wider than the Moon. But it's also about four hundred times farther away."
+    ],
+    [
+      "new_eclipse_3",
+      "A MOVING SHADOW",
+      "When everything lines up, the Moon casts a small, dark shadow that races across Earth's surface."
+    ],
+    [
+      "new_eclipse_4",
+      "THE CROWN",
+      "Inside that shadow, day turns to twilight. For a few precious moments, the Sun's faint outer atmosphere becomes visible."
+    ],
+    [
+      "new_eclipse_5",
+      "A RING OF FIRE",
+      "Sometimes the Moon is too far away to cover the Sun. A bright ring remains. Always use proper eclipse viewers for the bright phases."
+    ]
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "voice": "en-us",
+  "rate": 164,
+  "scenes": [
+    [
+      "new_echo_0",
+      "WHO SAID THAT?",
+      "You shout into a canyon. Two seconds later, somebody shouts back. How far away are they?"
+    ],
+    [
+      "new_echo_1",
+      "A MOVING RIPPLE",
+      "Your voice squeezes the air into waves. At room temperature, they travel about three hundred forty three meters every second."
+    ],
+    [
+      "new_echo_2",
+      "THE BOUNCE",
+      "The waves hit a cliff across the canyon. Part of the sound bounces straight back toward you."
+    ],
+    [
+      "new_echo_3",
+      "TWO SECONDS",
+      "In two seconds, that sound travels six hundred eighty six meters. So is that how far away the cliff is?"
+    ],
+    [
+      "new_echo_4",
+      "HALVE IT",
+      "Wait. Your voice made a round trip. Divide by two, and the cliff is just three hundred forty three meters away."
+    ],
+    [
+      "new_echo_5",
+      "YOUR TURN",
+      "Now the echo takes four seconds. How far is the cliff? Six hundred eighty six meters. You just measured distance with your voice."
+    ]
+  ]
+}
