@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   sample:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Verify Vibi account via normalized secret')
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Check voice availability and sample status')
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
