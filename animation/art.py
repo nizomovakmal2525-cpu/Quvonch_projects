@@ -263,6 +263,11 @@ def diagram(kind,p,t):
 
 
 def action(kind,p,t,language="uz",word=0):
+    if kind.startswith("lab_"):
+        from lab import episodes
+        _, name, number = kind.split("_")
+        episodes[name](int(number),p,t)
+        return
     if kind.startswith("new_"):
         from wonders import episodes
         _, name, number = kind.split("_")
@@ -730,3 +735,6 @@ KINDS.extend(f'story_{name}_{i}' for name in ('yer','quyosh','okean','chaqmoq','
 
 KINDS.extend(f'new_{name}_{i}' for name in
              'blackhole rings mars echo eclipse meteor gravity'.split() for i in range(6))
+
+KINDS.extend(f'lab_{name}_{i}' for name in
+             'aurora rainbow orbit tides venus tunnel snow'.split() for i in range(8))

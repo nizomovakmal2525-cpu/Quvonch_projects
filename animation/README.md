@@ -101,3 +101,15 @@ The published English tracks are available on `recordings-50100871661` for speed
 The [new collection](../docs/Quvonch-02-English-7.zip) covers black holes, rings, Martian sunsets, echoes, eclipses, meteors and gravity. The [first collection](../docs/Quvonch-01-English-8.zip) contains the original eight English shorts.
 
 For an offline render, extract the tracks for `blackhole`, `rings`, `mars`, `echo`, `eclipse` and `gravity` from `recordings-50102747108`. Use `series-en-50102860947` for the complete `meteor` narration. Each episode uses six numbered WAV files. Substitute the episode name for `moon` in the command above.
+
+### Third English collection
+
+[Download seven 50–59 second shorts](../docs/Quvonch-03-English-7.zip). The episode names are `aurora`, `rainbow`, `orbit`, `tides`, `venus`, `tunnel` and `snow`. Reuse the tracks from `series-en-50104344179` as shown above. To reproduce the timing from the animation directory, run
+
+```bash
+python fit_episode.py ../recordings/audio-aurora /tmp/fit-aurora
+python make.py aurora-en.json aurora-preview.mp4 --recordings /tmp/fit-aurora
+ffprobe -v error -show_entries format=duration aurora-preview.mp4
+```
+
+The fitting step changes narration tempo only when the estimated total falls outside 51.5–57.8 seconds. This leaves room for frame rounding. Check the final MP4 duration before archiving.
