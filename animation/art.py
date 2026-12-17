@@ -239,6 +239,11 @@ def diagram(kind,p,t):
 
 
 def action(kind,p,t):
+    if kind.startswith("story_"):
+        from stories import scene
+        _, name, number = kind.split("_")
+        scene(name,int(number),p,t)
+        return
     if kind.startswith("tick_"):
         time_story(kind[5:],p,t)
         return
@@ -685,3 +690,5 @@ def time_story(kind,p,t):
         pen.stroke()
     if kind=='restart':
         label(358,474,'?!',86+6*sin(t*4),GOLD)
+
+KINDS.extend(f'story_{name}_{i}' for name in ('yer','quyosh','okean','chaqmoq','chumoli') for i in range(8))

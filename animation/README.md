@@ -38,3 +38,13 @@ Qayta yaratish uchun `animation` ichida `python make.py moon.json oy.mp4` buyrug
 [MP4](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/vaqt.mp4) · [Ssenariy](vaqt.json)
 
 Qayta yaratish uchun `animation` ichida `python make.py vaqt.json vaqt.mp4` buyrug‘ini bajaring. Vaqt muzlagan o‘n soniya hikoyada sekinlashtirib ko‘rsatiladi.
+
+### 4–8-epizodlar
+
+Yer aylanishi, Quyosh nuri, okean tubi, chaqmoq va chumolilar haqida beshta hikoya. Sahna chizmalari `stories.py` faylida. Qayta yaratish uchun yangi natija nomlari bilan ishga tushiring.
+
+```bash
+for name in yer quyosh okean chaqmoq chumoli; do
+  python make.py "$name.json" "$name.mp4"
+done
+```
