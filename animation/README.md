@@ -26,3 +26,9 @@ Boshqa epizod uchun speed.json nusxasini tahrirlang. Har bir qator shakli `["run
 | end | Xayrlashish va tanlov |
 
 Ssenariy va sahna turini muallif tanlaydi. Diagramma qiymatlari va yakuniy tanlov matni `art.py` ichida belgilangan. Yangi harakatlar uchun KINDS va action funksiyasini kengaytiring. O‘zbekcha sintez tajribaviy. O‘z ovozingiz uchun sahna tartibida 01.wav, 02.wav va hokazo yozuvlarni bir papkaga joylab, `python make.py speed.json ovozli.mp4 --recordings yozuvlar` buyrug‘ini bajaring. Bu rejimda so‘z vaqtlari matn uzunligi bo‘yicha taxmin qilinadi.
+
+### 2-epizod · Oyda sakrasangiz
+
+[MP4](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/oy.mp4) · [Ssenariy](moon.json)
+
+Qayta yaratish uchun `animation` ichida `python make.py moon.json oy.mp4` buyrug‘ini bajaring. Hisobda boshlang‘ich vertikal tezlik ikkala joyda ham 3,13 m/s. Sakrash balandligi v²/(2g), bir xil sathga qaytish vaqti 2v/g. Yer uchun g = 9,81 m/s², Oy uchun 1,62 m/s². Taymer sahnasi haqiqiy vaqtni ko‘rsatadi, boshqa sahnalar nutq davomiyligiga moslashtirilgan.

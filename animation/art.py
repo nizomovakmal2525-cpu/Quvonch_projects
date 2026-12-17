@@ -237,6 +237,9 @@ def diagram(kind,p,t):
 
 
 def action(kind,p,t):
+    if kind.startswith("luna_"):
+        lunar(kind[5:],p,t)
+        return
     if kind in ('meter','energy','track','distance'):
         sky(t,True)
         diagram(kind,p,t)
@@ -302,7 +305,7 @@ def draw(surface,kind,title,words,index,p,t):
     pen=ca.Context(surface)
     pen.set_line_cap(ca.LINE_CAP_ROUND)
     pen.set_line_join(ca.LINE_JOIN_ROUND)
-    if kind in ('freeze','stop','race','ball'):
+    if kind in ('freeze','stop','race','ball','luna_end','luna_drop'):
         # Zoom toward the important action, leaving captions in screen space.
         z = 1 + (.31 if kind=='freeze' else .13) * (1-(1-p)**3)
         pen.save()
@@ -323,3 +326,190 @@ def draw(surface,kind,title,words,index,p,t):
     captions(words,index)
     if t<.13:
         box(0,0,720,1280,'ffe0b1',.19*(1-t/.13))
+
+
+KINDS.extend('luna_'+name for name in 'jump earth gravity height hoop clock drop land escape end'.split())
+
+
+def oval(x,y,w,h,color,alpha=1):
+    pen.save()
+    pen.translate(x,y)
+    pen.scale(w,h)
+    circle(0,0,1,color,alpha)
+    pen.restore()
+
+
+def planet(x,y,r,t,moon=False):
+    glow(x,y,r*1.65,WHITE if moon else BLUE,.42)
+    circle(x,y,r+2,WHITE)
+    pen.save()
+    pen.arc(x,y,r,0,2*pi)
+    pen.clip()
+    circle(x,y,r,'aab2cb' if moon else '3289da')
+    pen.translate(x,y)
+    pen.scale(r,r)
+    rng=random.Random(17)
+    if moon:
+        for _ in range(18):
+            circle(rng.uniform(-1,1),rng.uniform(-1,1),rng.uniform(.04,.18),'7483a1',.62)
+    else:
+        pen.rotate(-.35)
+        for i in range(26):
+            u=(rng.random()*2.6+.07*t)%2.6-1.3
+            oval(u,rng.uniform(-1,1),.27,.10,'76dbbe' if i<14 else WHITE,.79)
+    circle(.55,.54,1.14,'10122b',.58)
+    pen.restore()
+
+
+def landscape(t,kind):
+    gradient([(0,'060922'),(.55,'182954'),(.7,'875e93'),(1,'1e2041')])
+    rng=random.Random(88)
+    for i in range(143):
+        circle(rng.randrange(720),rng.randrange(804),rng.uniform(.5,2.4),WHITE,.61+.32*sin(i+2*t))
+    if kind not in ('drop','land','clock','hoop'):
+        planet(553,425,75,t)
+    elif kind=='hoop':
+        planet(100,461,55,t)
+    elif kind in ('drop','land'):
+        planet(360,428,64,t)
+    for i,col in enumerate(('544e7b','777598','a3a1c1')):
+        y=740+i*48
+        for x in range(-30,800,42):
+            top=y-rng.randrange(20,127)
+            line([(x,top),(x+9,top+3)],4,'efd4ef')
+            pen.move_to(x-135,y)
+            pen.line_to(x,top)
+            pen.line_to(x+103,y)
+            paint(col)
+            pen.fill()
+            pen.move_to(x,top)
+            pen.line_to(x+103,y)
+            pen.line_to(x-14,y)
+            paint('343658',.56)
+            pen.fill()
+        box(0,y,720,1280-y,col)
+    box(0,846,720,434,'656785')
+    for i in range(42):
+        x,y=rng.randrange(720),rng.randrange(847,1220)
+        r=rng.randrange(5,52)
+        oval(x,y+3,r,r*.19,'a2a0b9')
+        oval(x,y,r,r*.19,'3a3e61')
+    box(0,997,720,283,INK,.59)
+
+
+def astronaut(x,y,s,j,t,wave=False):
+    pen.save()
+    pen.translate(x,y)
+    pen.scale(s,s)
+    box(-43,-154,80,86,'667899')
+    for side in (-1,1):
+        knee=(side*(20+16*j),-44)
+        ankle=(side*(22+10*j),-10)
+        line([(side*15,-88),knee,ankle],26,'e2e7ef')
+        line([ankle,(ankle[0]+side*12,-10)],18,INK)
+        line([(side*29,-144),(side*56,-113-41*j),
+              (side*73,-91-j*111-(18*sin(t*8) if wave and side==1 else 0))],23,WHITE)
+        circle(side*73,-91-j*111-(18*sin(t*8) if wave and side==1 else 0),13,RED)
+    line([(0,-146),(0,-99)],65,WHITE)
+    box(-31,-117,62,13,RED)
+    box(-19,-149,38,24,INK)
+    box(-14,-143,15,5,BLUE)
+    circle(11,-140,3,GOLD)
+    circle(0,-195,59,WHITE)
+    oval(0,-194,52,46,'f5924a')
+    oval(1,-191,48,42,INK)
+    oval(-26,-215,12,5,'899bc2')
+    for side in (-1,1):
+        circle(side*17,-191,5,WHITE)
+    line([(-7,-178),(0,-174),(7,-178)],3,WHITE)
+    pen.restore()
+
+
+def leap(time,g=1.62):
+    # Equal take-off velocity, chosen for a 0.50 m terrestrial jump.
+    return max(0,math.sqrt(9.81)*time-.5*g*time*time) if time>0 else 0
+
+
+def lunar(kind,p,t):
+    if kind in ('gravity','escape'):
+        sky(t,True)
+        if kind=='gravity':
+            for x,name,num,m in [(185,'YER','9,81',False),(535,'OY','1,62',True)]:
+                planet(x,538,114,t,m)
+                label(x,374,name,39)
+                y=693+(195 if not m else 32)*min(1,p*3)
+                line([(x,686),(x,y)],7,GOLD)
+                line([(x-14,y-12),(x,y),(x+14,y-12)],6,GOLD)
+                label(x,969,num+' m/s²',38,BLUE)
+        else:
+            planet(360,775,161,t,True)
+            glow(360,600,70,GOLD,.5)
+            q=min(1,p*1.35)
+            for i in range(17):
+                circle(360,590-i*13*q,3,GOLD)
+            y=590-222*q
+            line([(342,y+21),(360,y),(378,y+21)],6,GOLD)
+            label(360,973,'OYDAN CHIQISH TEZLIGI',29,BLUE)
+        return
+    if kind=='earth':
+        sky(t,False)
+        street(0)
+        actor(338,932-134*leap((p-.24)*1.4,9.81),1.15,t,'stand')
+        line([(436,932),(436,865)],5,GOLD)
+        label(538,907,'0,5 m',37)
+        return
+    landscape(t,kind)
+    if kind in ('drop','land'):
+        astronaut(360,930,.86,0,t)
+        dt=max(0,t-1.27) if kind=='land' else 0
+        y=min(896,483+207*dt*dt)+(8*sin(t*3) if kind=='drop' else 0)
+        for x in (148,572):
+            oval(x,937,52,8,INK,.5)
+            if x==148:
+                line([(x-18,y+38),(x+24,y-50)],6,GOLD)
+                for i in range(12):
+                    line([(x-12+i*3,y+23-i*6),(x-41+i*4,y+9-i*6)],6,WHITE)
+                    line([(x-12+i*3,y+23-i*6),(x+23+i*2,y+18-i*6)],6,WHITE)
+            else:
+                line([(x,y+32),(x,y-49)],14,'e99551')
+                box(x-45,y-64,90,33,'bdd8ee')
+                box(x-45,y-64,90,7,WHITE)
+            if y>=896:
+                glow(x,934,90,GOLD,.66)
+        return
+    if kind=='clock':
+        dt=max(0,t-1.2)
+        for x,g,name in [(175,9.81,'YER'),(535,1.62,'OY')]:
+            label(x,381,name,39)
+            label(x,444,f'{min(dt,2*math.sqrt(9.81)/g):.2f} s'.replace('.',','),43,GOLD)
+            oval(x,935,82,11,INK,.53)
+            h=leap(dt,g)
+            astronaut(x,935-h*94,.59,min(1,h*2),t)
+        return
+    x=288 if kind=='hoop' else 350
+    if kind=='hoop':
+        box(586,442,14,488,'3a4157')
+        box(570,435,24,154,WHITE)
+        for i in range(6):
+            line([(422+i*27,529),(442+i*19,595)],3,WHITE)
+        line([(415,524),(574,524)],10,RED)
+    if kind=='height':
+        for i in range(4):
+            y=933-i*134
+            line([(108,y),(145,y)],4,GOLD)
+            label(69,y+9,str(i)+'m',27)
+        box(126,531,3,402,GOLD)
+    dt=(p-.11)*4.82
+    h=leap(dt) if kind!='end' else 0
+    oval(x,934,103-14*h,14,INK,.66-.13*h)
+    astronaut(x,933-h*134,.86 if kind!='end' else 1.55,
+              min(1,h*1.4) if kind!='end' else .99,t,kind=='end')
+    if kind=='end':
+        box(95,555,7,370,WHITE)
+        for i in range(126):
+            box(102+i,556+6*sin(i/23),1.2,85,RED)
+        label(163,615,'Q',38)
+    if 0<dt<.92:
+        for i in range(36):
+            u=dt*(1+i%4*.16)
+            circle(x+(-1)**i*(32+(60+i*3)*u),932-155*u*(1-u),3,WHITE,max(0,1-u))

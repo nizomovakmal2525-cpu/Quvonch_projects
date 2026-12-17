@@ -1,0 +1,15 @@
+{
+ "voice":"uz","rate":171,
+ "scenes":[
+ ["luna_jump","OYDA SAKRASANGIZ…","Oyda bor kuchingiz bilan sakrasangiz, kosmosga uchib ketasizmi?"],
+ ["luna_earth","YERDA • 50 SM","Avval Yerda sinaymiz. Deylik, siz yarim metr balandlikka sakradingiz."],
+ ["luna_gravity","6 BARAVAR","Oy yuzasida tortish kuchi Yerdagidan taxminan olti baravar kuchsiz."],
+ ["luna_height","OYDA • 3 METR","Endi xuddi shu tezlik bilan yuqoriga sakrang. Bu safar uch metrga ko‘tarilasiz."],
+ ["luna_hoop","SAVATGA QARANG!","Tasavvur qiling, oyoqlaringiz basketbol savati bilan deyarli teng balandlikda!"],
+ ["luna_clock","HAVODA QANCHA?","Yerda bir soniya ham o‘tmay qaytib tushardingiz. Oyda esa deyarli to‘rt soniya havoda qolasiz."],
+ ["luna_drop","PATMI YOKI BOLG‘A?","Yana bir tajriba. Bir qo‘lingizda pat, ikkinchisida bolg‘a. Ikkalasini bir vaqtda qo‘yib yuboring."],
+ ["luna_land","BIR VAQTDA!","Ikkalasi bir vaqtda tushadi. Chunki Oyda havoning qarshiligi deyarli yo‘q."],
+ ["luna_escape","2,38 KM/S","Lekin sakrab Oydan chiqib ketolmaysiz. Buning uchun soniyasiga qariyb ikki ming to‘rt yuz metr tezlik kerak."],
+ ["luna_end","SIZ NIMA QILARDINGIZ?","Demak, qaytib tushasiz. Siz Oyda birinchi bo‘lib nima qilardingiz? Basketbol o‘ynarmidingiz yoki balandlikka sakrarmidingiz?"]
+ ]
+}
