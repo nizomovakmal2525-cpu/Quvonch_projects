@@ -1,54 +1,30 @@
 name: Vibi Uzbek voice test
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/vibi.yml']
 permissions:
   contents: read
 jobs:
   sample:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Check voice availability and sample status')
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Check account and history
-        if: github.event_name == 'push'
-        env:
-          VIBI_API_KEY: ${{ secrets.VIBI_API_KEY }}
-        run: python3 animation/check_vibi.py
       - name: Install audio tools
-        if: github.event_name == 'workflow_dispatch'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg python3-requests python3-dotenv
       - name: Verify account and synthesize one sentence
-        if: github.event_name == 'workflow_dispatch'
         env:
           VIBI_API_KEY: ${{ secrets.VIBI_API_KEY }}
-        run: |
-          /usr/bin/python3 - <<'PY'
-          import shutil
-          from animation.vibi import Vibi, BASE
-          import os
-          from animation.vibi_secret import api_key
-          os.environ["VIBI_API_KEY"] = api_key()
-          client = Vibi()
-          client.request(BASE + '/v1/auth/me')
-          print('Vibi authentication OK', flush=True)
-          audio = client.speak('Assalomu alaykum! Quvonch studiyasiga xush kelibsiz.')
-          shutil.copyfile(audio, 'sample.audio')
-          PY
+        run: /usr/bin/python3 -m animation.voice_sample
       - name: Verify audio
-        if: github.event_name == 'workflow_dispatch'
         run: |
           ffmpeg -v error -xerror -i sample.audio -vn -c:a libmp3lame -b:a 128k quvonch-uz.mp3
           ffprobe -v error -show_entries stream=codec_name,duration quvonch-uz.mp3
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
         with:
           name: quvonch-uz
           path: quvonch-uz.mp3
