@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quvonch • Video studiya</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101116;color:#fafaf6;font:16px system-ui}
+main{max-width:980px;margin:auto;padding:28px 5%}header,section,.row{display:flex;gap:20px;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid #33353e;padding-bottom:24px;font-weight:750;font-size:21px}
+b,a{color:#cbff69}small,p{color:#b6bac9;font-weight:400}small{font-size:13px}
+h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.055em;line-height:1.04;margin:48px 0 15px}
+form,article{background:#1c1e26;border:1px solid #31343e;border-radius:22px;padding:clamp(16px,4vw,32px);margin:28px 0}
+label{display:block;flex:1;min-width:0;font-size:14px;font-weight:600}
+input,select,button{border:1px solid #404350;background:#14151b;color:white;padding:14px;border-radius:11px;font:inherit;width:100%;margin:9px 0 19px}
+input::file-selector-button{background:#363946;border:0;border-radius:6px;padding:7px;color:white;margin-right:10px}
+button{background:#cbff69;color:#101116;font-weight:750;cursor:pointer;margin:10px 0 0}button:disabled{opacity:.65}
+input[type=checkbox]{width:auto;accent-color:#cbff69}video{width:100%;border-radius:12px;margin-bottom:12px;max-height:480px}
+section{align-items:stretch;flex-wrap:wrap}article{flex:1;min-width:210px;margin:10px 0;padding:14px}
+[role=alert]{color:#ffaf96}@media(max-width:650px){.row{display:block}header{font-size:18px}}
+</style>
+<main><header><span><b>▶</b> Quvonch Studio</span><small>9:16 &nbsp; / &nbsp; MP4</small></header>
+{% if files %}
+<h2>Tayyor lavhalar</h2><section>{% for file in files %}
+{% set link=url_for('clip',job=job,name=file.name) %}
+<article><video controls playsinline src="{{link}}"></video><a download href="{{link}}">↓ Lavha {{loop.index}} · Yuklab olish</a></article>
+{% endfor %}</section>
+{% else %}
+<h1>Bir video.<br><b>Eng qiziq lahzalar.</b></h1>
+<p>Videoni yuklang yoki YouTube havolasini kiriting. Lavhalarni studiya tanlaydi.</p>
+{% endif %}
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+<form enctype="multipart/form-data" method="post">
+<label>YouTube havolasi<input type="url" name="url" placeholder="https://youtu.be/…"></label>
+<div class="row"><label>Yoki video fayl · 1 GB gacha<input type="file" name="video" accept="video/*"></label>
+<label>Tayyor subtitr · ixtiyoriy<input type="file" name="srt" accept=".srt"></label></div>
+<div class="row"><label>Platforma<select name="platform">{% for p in platforms %}<option>{{p}}</option>{% endfor %}</select></label>
+<label>Nutq tili<select name="language"><option value="uz">O‘zbekcha</option><option value="auto">Avtomatik</option><option value="ru">Ruscha</option><option value="en">Inglizcha</option></select></label></div>
+<div class="row"><label>Lavhalar soni (ko‘pi bilan)<input name="count" type="number" min="1" max="5" value="3" required></label>
+<label>Maksimal davomiylik<select name="seconds">{% for s in [15,30,60] %}<option value="{{s}}" {% if s==30 %}selected{% endif %}>{{s}} soniya</option>{% endfor %}</select></label></div>
+<label><input type="checkbox" checked name="subtitles"> Animatsiyali subtitrlar</label>
+<button>Lavhalarni yaratish →</button></form>
+<small>SRT berilmasa, nutqni Whisper taniydi. Birinchi ishga tushirishda model yuklanadi.</small></main>
+<script>
+const form=document.querySelector('form'), button=form.querySelector('button');
+form.onsubmit=async e=>{
+ e.preventDefault();
+ button.disabled=true;
+ button.textContent='Video tayyorlanmoqda…';
+ try{
+ const response=await fetch('/',{method:'POST',headers:{'X-Studio':'1'},body:new FormData(form)});
+ const html=await response.text();
+ document.open();document.write(html);document.close();window.scrollTo(0,0);
+ }catch{button.disabled=false;button.textContent='Aloqa uzildi. Qayta urinish'}
+}
+</script></html>

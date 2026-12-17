@@ -1,0 +1,5 @@
+-r requirements.txt
+Flask>=3.1,<4
+yt-dlp>=2025.1
+faster-whisper>=1.1,<2
+python-telegram-bot>=22,<23
