@@ -1,0 +1,48 @@
+"""Render each English scene once, matching the voice used in the sample."""
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from urllib.parse import quote
+
+from animation.voice_sample import TEXT
+from animation.vibi import Vibi, BASE
+from animation.vibi_secret import api_key
+
+
+def run():
+    os.environ['VIBI_API_KEY'] = api_key()
+    client = Vibi()
+    history = client.request(BASE+'/v1/history?page=1&page_size=30')['tasks']
+    voices = client.request(BASE+'/v1/default-voices?page_size=100')
+    bella = next(v for v in (voices.get('voices') or voices.get('voice_list'))
+                 if (v.get('name') or v.get('voice_name')) == 'Bella - Professional, Bright, Warm'
+                 or re.fullmatch(r'Bella - Professional.*Bright.*Warm.*', v.get('name') or v.get('voice_name') or ''))
+    client.voice = bella.get('voice_id') or bella['id']
+    sample = next((v for v in history if v.get('text') == TEXT), {})
+    if sample.get('voice_id') and sample['voice_id'] != client.voice:
+        client.voice = sample['voice_id']
+    if not re.fullmatch('[a-zA-Z0-9_-]+', client.voice):
+        raise ValueError('Voice identifier')
+    print('::notice::Bella selected',flush=True)
+    doc = json.loads(Path('animation/time-en.json').read_text())
+    output = Path('voice-en')
+    output.mkdir(exist_ok=True)
+    for i,(_,_,text) in enumerate(doc['scenes'],1):
+        path = output / f'{i:02}.wav'
+        prior = next((v for v in history if v.get('text') == text and
+                      v.get('voice_id',client.voice) == client.voice),None)
+        if prior:
+            info = client.request(BASE+'/v1/history/'+quote(str(prior['id']),safe=''))
+            raw = client.request(info['result']['audio_url'],audio=True)
+        else:
+            raw = client.speak(text,language='en').read_bytes()
+        subprocess.run(['ffmpeg','-v','error','-i','pipe:0','-ac','1','-ar','44100',
+                        '-map_metadata','-1',str(path)],input=raw,check=True)
+        print(f'::notice::Scene {i} ready',flush=True)
+
+
+if __name__ == '__main__':
+    run()

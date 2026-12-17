@@ -1,0 +1,44 @@
+name: Ten seconds - Bella narration
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: time-en
+jobs:
+  voice:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-requests python3-dotenv
+      - name: Bella narration
+        env:
+          VIBI_API_KEY: ${{ secrets.VIBI_API_KEY }}
+        run: /usr/bin/python3 -m animation.time_voice
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: time-en
+          path: voice-en/*.wav
+          retention-days: 7
+  transfer:
+    needs: voice
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: time-en
+          path: voice-en
+      - run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f voice-en/*.wav
+          git commit -m 'English voice tracks for Ten Seconds'
+          git push origin HEAD:refs/heads/time-en-${{ github.run_id }}

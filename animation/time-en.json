@@ -1,0 +1,15 @@
+{
+  "voice":"en-us","rate":164,
+  "scenes":[
+    ["tick_watch","TEN SECONDS","What if you could freeze time for ten seconds? One button. One chance."],
+    ["tick_rain","THE BIRTHDAY CAKE","It's your little sister's birthday. Across the street, Dad's carrying her cake through the pouring rain."],
+    ["tick_slip","WATCH OUT!","His shoe hits a puddle. He slips. The cake goes flying!"],
+    ["tick_pause","CLICK.","You hit the button. Silence. Every single raindrop hangs in midair."],
+    ["tick_run","BETWEEN THE DROPS","You dodge the drops and sprint across the street. The cake's inches from the pavement."],
+    ["tick_save","GOT IT!","You catch it. Even the candle's still standing! Then you look up. Dad's falling too."],
+    ["tick_help","HOLD ON!","You balance the cake in one hand and grab his arm with the other. Three. Two. One."],
+    ["tick_restart","BACK IN MOTION","The rain comes crashing down. Dad blinks. Wait, weren't you just across the street?"],
+    ["tick_party","ONE WISH","That night, your sister blows out her candle. She whispers, I wish this moment could last forever."],
+    ["tick_final","YOUR TURN","You glance at your watch and smile. If you had ten seconds, what moment would you save?"]
+  ]
+}
