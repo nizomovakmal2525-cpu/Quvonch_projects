@@ -1,4 +1,5 @@
 # Quvonch_projects
+[2D animatsiya generatori](animation/README.md) · [Tayyor rolik](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/tezlik.mp4)
 
 ## Quvonch Studio
 

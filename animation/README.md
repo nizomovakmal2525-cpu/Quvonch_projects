@@ -1,0 +1,28 @@
+# Quvonch • «Agar…» 2D generatori
+
+[Rolikni ko‘rish](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/tezlik.mp4) · [Google Colab’da tahrirlash](https://colab.research.google.com/github/nizomovakmal2525-cpu/Quvonch_projects/blob/main/animation/studio.ipynb)
+
+Ssenariy bo‘yicha ishlaydi. Video yoki API kaliti kerak emas. Har sahna davomiyligi ovozga qarab hisoblanadi. eSpeak NG o‘zbekcha sintez qiladi, Cairo har bir kadrni chizadi, FFmpeg musiqa va ovozni H.264/AAC MP4 bilan birlashtiradi. Namunadagi shahar, qahramon, musiqa va effektlar kodda yaratilgan.
+
+### Linux, Python 3.12
+
+FFmpeg (libx264), libcairo2 va DejaVu Sans kerak. Repozitoriy ildizidan ishga tushiring.
+
+```bash
+cd animation
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python make.py speed.json natija.mp4
+```
+
+Boshqa epizod uchun speed.json nusxasini tahrirlang. Har bir qator shakli `["run", "BIRINCHI QADAM", "Bir zumda ko‘cha oxiriga yetdingiz."]`. Natija fayliga yangi nom tanlang.
+
+| Tur | Tasvir |
+|---|---|
+| city, run, race, walk | Tun, yugurish, avtobus bilan poyga, yurish |
+| ball, freeze, brake, stop | Koptok, hayrat, tormozlash, to‘xtash |
+| meter, track, distance, energy | 100 km/soat, 100 m, 0,5 s masofa va energiya |
+| end | Xayrlashish va tanlov |
+
+Ssenariy va sahna turini muallif tanlaydi. Diagramma qiymatlari va yakuniy tanlov matni `art.py` ichida belgilangan. Yangi harakatlar uchun KINDS va action funksiyasini kengaytiring. O‘zbekcha sintez tajribaviy. O‘z ovozingiz uchun sahna tartibida 01.wav, 02.wav va hokazo yozuvlarni bir papkaga joylab, `python make.py speed.json ovozli.mp4 --recordings yozuvlar` buyrug‘ini bajaring. Bu rejimda so‘z vaqtlari matn uzunligi bo‘yicha taxmin qilinadi.

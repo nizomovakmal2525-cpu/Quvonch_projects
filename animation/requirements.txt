@@ -1,0 +1,4 @@
+cairocffi>=1.7,<2
+numpy>=1.26,<3
+Pillow>=10
+espeakng-loader==0.2.4

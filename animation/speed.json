@@ -1,0 +1,18 @@
+{
+  "voice":"uz", "rate":175,
+  "scenes":[
+    ["city","100 KM/SOAT","Tasavvur qiling. Siz soatiga yuz kilometr tezlikda yugura olasiz."],
+    ["run","BIRINCHI QADAM","Ertalab maktabga kech qoldingiz. Bir qadam, yana bir qadam."],
+    ["race","KIM TEZROQ?","Bir zumda avtobusni quvib o‘tdingiz. Haydovchi ko‘zlariga ishonmaydi."],
+    ["meter","100 KM/SOAT","Bu tezlikda har soniyada deyarli yigirma sakkiz metr yo‘l bosasiz."],
+    ["track","100 METR","Demak, shu tezlikni saqlasangiz, yuz metrga atigi uch butun o‘ndan olti soniya ketadi."],
+    ["ball","BIRDAN…","Ammo burilishda yo‘lga koptok dumalab chiqdi."],
+    ["freeze","0,5 SONIYA","Siz uni ko‘rdingiz. Lekin tanangiz javob berishi uchun yarim soniya kerak deylik."],
+    ["distance","13,9 METR","Shu qisqa vaqtda ham deyarli o‘n to‘rt metr oldinga ketasiz."],
+    ["brake","TO‘XTA!","Endi to‘xtash kerak. Oyoqlaringiz yerga tiraladi. Asfalt ustida sirpana boshlaysiz."],
+    ["energy","2× TEZLIK","Nega? Tezlik ikki marta oshsa, harakat energiyasi to‘rt marta ortadi."],
+    ["stop","XAYRIYAT!","Xayriyat, koptok yo‘ldan o‘tib ketdi. Siz nihoyat to‘xtadingiz."],
+    ["walk","ERTASI KUNI","Ertasi kuni esa uydan besh daqiqa ertaroq chiqdingiz. Va piyoda ketdingiz."],
+    ["end","SIZ QAYSINI TANLAYSIZ?","Siz qaysi birini tanlardingiz? Cheksiz tezliknimi, yoki vaqtni to‘xtatishnimi?"]
+  ]
+}
