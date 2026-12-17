@@ -34,8 +34,17 @@ def main():
             break
     else:
         raise SystemExit('::error::No default voice')
-    print('::notice::Submitting sample')
-    audio = client.speak(TEXT)
+    models = client.request(BASE+'/v1/models')
+    selected = next(m for m in models if m['model_id']==client.model)
+    languages = selected.get('languages') or client.request(BASE+'/v1/languages')
+    import json
+    data = json.dumps(languages).lower()
+    for code in ('uz','uzb','auto','tr','tur','en','eng'):
+        if '"'+code+'"' in data:
+            print('::notice::Available '+code)
+    code = next((lang for lang in ('uzb','auto','tr','tur') if '"'+lang+'"' in data), 'tr')
+    print('::notice::Submitting sample with '+code)
+    audio = client.speak(TEXT,language=code)
     shutil.copyfile(audio,'sample.audio')
 
 

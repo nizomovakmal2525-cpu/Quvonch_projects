@@ -50,8 +50,8 @@ class Vibi:
         except requests.RequestException:
             raise RuntimeError('Vibi bilan aloqa uzildi. Qayta yuborishdan oldin tarixni tekshiring.') from None
 
-    def speak(self, text):
-        body = dict(provider='elevenlabs', model_id=self.model, text=text, language_code='uz')
+    def speak(self, text, language='uz'):
+        body = dict(provider='elevenlabs', model_id=self.model, text=text, language_code=language)
         digest = hashlib.sha256(json.dumps([self.voice, body],sort_keys=True).encode()).hexdigest()
         self.cache.mkdir(mode=0o700, exist_ok=True)
         audio = self.cache/(digest+'.audio')
