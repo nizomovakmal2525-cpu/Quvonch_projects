@@ -66,7 +66,7 @@ def background(num,j,hue):
                         if rng.random()>.5:
                             box(x+8+w*17,y+10+19*k,8,9,GOLD,.36)
         box(0,901,720,22,INK)
-    elif 15<=num<=21 or 29<=num<=35:
+    elif 15<=num<=21 or 29<=num<=35 or 52<=num<=57:
         hills(0,774,['356577','19374d','0e1934'])
     else:
         for r in (147,215,284):
@@ -95,6 +95,8 @@ def draw_scene(n,j,t,p,icons,color):
     q=t*.8
     x=360+33*sin(q)
     y=551+15*sin(t*1.5)
+    if n>=51:
+        return frontier(n,j,t,p,icons,color)
     if n<=7:
         if n==1:
             actor(119+p*480,897,.99,t,'walk' if j!=2 else 'run')
@@ -508,8 +510,291 @@ def later(n,j,t,p,icons,color):
         sprite(icon,x,542,135,.09*cos(t))
         label(360,867,['ONE WORD','CAMERA','FAMILY','WHO IS MISSING?','20 YEARS LATER'][j],32,INK)
 
+def frontier(n,j,t,p,icons,color):
+    phase=t*2
+    w=sin(phase)
+    k=icons[j]
+    def ripple(x,y,r,c):
+        for i in range(4):
+            f=(i*.25+t*.55)%1
+            arc(x,y,5+r*f,0,tau,4,c,.84*(1-f))
+    def card(s):
+        box(106,855,508,72,'0a1129',.92)
+        label(360,903,s,36,color,476)
+    def particles(x,y,r,c,count=22):
+        for i in range(count):
+            ang=i*2.4+t*.45
+            d=r*(.6+i/count*.4)
+            circle(x+d*cos(ang),y+d*sin(ang),3+i%5,c,.45+.35*sin(i+t))
+    if n==51:
+        sea(420,t,9)
+        for i in range(26):
+            circle(32+(131*i)%650,790-(43*i+34*t)%340,2+i%6,WHITE,.36)
+        box(0,746,720,116,'b68e63')
+        oval(398,750,173,34,'debc87')
+        sprite('🐟',407,774,86,.09*w)
+        ripple(408,752,190,MINT)
+        sprite('🦈',380+170*cos(t*.59),580+31*w,220,.12*w)
+        if j: sprite(k,139,674,78+7*w)
+        card(['UNDER THE SAND','TINY VOLTAGES','JELLY FILLED CANALS','A LIVING DETECTOR','CLOSE RANGE'][j])
+    elif n==52:
+        if j in (1,2,3):
+            # A small axolotl with branching gills and a developing limb.
+            oval(360,644,83,118,'eb87a0')
+            for side in [-1,1]:
+                for h in [-1,0,1]:
+                    x=360+side*135
+                    line([(x,529+27*h),(x+side*73,529+83*h)],18,'ef638b')
+                    for i in range(3):
+                        xx=x+side*(32+i*15)
+                        yy=529+(51+i*11)*h
+                        line([(xx,yy),(xx+side*10,yy-17)],7,'ffadbc')
+                for y in (634,722):
+                    u=.12+.88*p if side==1 and y==634 else 1
+                    x=360+side*(51+87*u)
+                    line([(360+side*48,y),(x,y+37*u)],25,'ffafc3')
+                    for d in (-1,0,1):
+                        line([(x,y+37*u),(x+side*20*u,y+(42+16*d)*u)],9,'ffafc3')
+            oval(360,525,151,94,'ffc0cf')
+            for x in (289,431):
+                circle(x,518,16,INK)
+                circle(x-5,514,5,WHITE)
+            arc(360,539,27,.4,pi-.4,6,INK)
+            particles(491,669,53,MINT)
+            if j>=2:sprite(k,151,706,96,.15*w)
+        else:
+            sprite(k,360,599+14*w,265)
+            particles(360,599,216,MINT)
+        card(['ONE MISSING DIGIT','AXOLOTL','NEW CELLS','POSITION SIGNALS','JUST THE TIP'][j])
+    elif n==53:
+        box(0,661,720,180,'764849')
+        for i in range(4):
+            line([(x,697+i*30+(11-i*2)*sin(x*.045-phase*3)) for x in range(0,730,5)],4,GOLD,.84-i*.15)
+        sprite('🐘',533+19*w,569+6*w,192)
+        actor(161,660,.78,t,'stand')
+        for i in range(3):
+            arc(499,621,40+((i*105+85*t)%315),pi*.97,pi*1.22,5,MINT,.6)
+        sprite('🚚' if j==4 else k,620-520*p if j==4 else 308,565+13*w,138 if j==4 else 81)
+        card(['A SILENT ROAD','LOW FREQUENCY','SOIL VIBRATIONS','SENSITIVE FEET','TRAFFIC NOISE'][j])
+    elif n==54:
+        box(50,740,620,26,'d4966c')
+        for x in (100,580):box(x,766,32,85,'905151')
+        f=(t*.39)%1
+        if j in (0,3):
+            sprite('✋',331,424+229*sin(pi*f)**2,180,-.5)
+            jump=max(0,sin(pi*(f-.24)/.76))
+            sprite('🪰',330+228*jump,684-230*jump,119,w*.23)
+        elif j==4:
+            sprite('🏓',150,640,144,w*.44)
+            sprite('🏓',558,644,144,pi+w*.44)
+            circle(360+175*sin(t*4),676-126*abs(cos(t*4)),22,WHITE)
+        else:
+            for i in range(9):circle(104+i*64,464,21,GOLD,.58+.37*sin(i+phase*2))
+            sprite(k,360+61*w,610,184)
+        card(['FAST ESCAPE','LIGHT PULSES','RAPID CHANGES','TAKEOFF','REACTION TIME'][j])
+    elif n==55:
+        oval(359,752,287,75,'3caade')
+        for i in range(6):
+            f=(i/6+.26*t)%1
+            if j>2:f=1-f
+            sprite('💧',176+i*74,773-f*175,41)
+        sprite('🐸',361,561+14*w,218)
+        if j: sprite(k,555,474+20*w,107)
+        for i in range(4):
+            x=166+i*127
+            arrow(x,710 if j<3 else 636,0,-66 if j<3 else 66,MINT)
+        card(['A DAMP TOWEL','WATER IN','ACROSS A MEMBRANE','DRY AIR','WATER OUT'][j])
+    elif n==56:
+        if j==4:
+            line([(581,804),(581,441),(499,441)],16,INK)
+            glow(499,476,265,GOLD,.85)
+            sprite('💡',499,470,87)
+        for i in range(9):
+            x=102+(i*137)%515+33*cos(t+i)
+            y=602+146*sin(1.36*i+t*.74)
+            lum=(.5+.5*cos(phase*2+i))**3
+            glow(x,y,87,MINT,lum)
+            for side in (-1,1):oval(x+side*12,y-17,9,12+5*sin(t*27),WHITE,.62)
+            oval(x,y-9,9,16,INK)
+            circle(x,y,10,'e6ff67',.28+.72*lum)
+        sprite(k,352+18*w,580,124,.12*w)
+        card(['NO BATTERIES','LITTLE HEAT','LUCIFERIN','FLASH AND REPLY','CITY LIGHTS'][j])
+    elif n==57:
+        box(47,403,626,30,'ffd09c')
+        if j in (0,4):
+            a.pen.save()
+            a.pen.translate(564-408*p,435)
+            a.pen.rotate(pi)
+            actor(0,0,1.02,t,'walk')
+            a.pen.restore()
+            sprite('🦎',144+434*p,784,126,w*.15)
+        else:
+            for i in range(11):
+                x=113+i*49
+                y=440+(max(0,1-i/10-p)*207 if j==3 else 7+3*w)
+                line([(x,699),(x+12,y+46)],11,'80cfb2')
+                for b in [-1,0,1]:
+                    line([(x+12,y+51),(x+10+b*15,y)],5,MINT)
+                    circle(x+10+b*15,y,6,GOLD)
+            box(92,691,545,39,'80cfb2')
+            sprite(k,360,785,84,.1*w)
+        card(['NO GLUE','MILLIONS OF TIPS','TINY FORCES','PEEL TO RELEASE','HUMAN WEIGHT'][j])
+    elif n==58:
+        moon=j!=1
+        if moon:
+            planet(536,467,62,t)
+            oval(360,901,643,137,'9296ae')
+            for i in range(7):oval(92+i*84,815-32*sin(i*.53),20,6,'697696')
+        else:
+            hills(t,770,['407b87','316468','29534e'])
+        f=(t%3)/2.3
+        for i,x in enumerate((205,501)):
+            fraction=min(1,f*(1 if moon else (.84 if not i else 2.4)))
+            y=432+277*(fraction**2 if moon or i else fraction)
+            sprite(['🪶','🔨'][i],x+(30*w if not moon and not i else 0),y,110,.13*w)
+            if fraction>=1:oval(x,765,37,6,GOLD)
+        if j==3:sprite('🚀',353,567,103)
+        card(['PLACE YOUR BET','EARTH • AIR DRAG','SAME ACCELERATION','APOLLO 15 • 1971','A PERFECT TIE'][j])
+    elif n==59:
+        if j in (1,2,3):
+            planet(360,628,179,t*3)
+            for i in range(2):
+                y=628-149*i
+                r=183-i*85
+                line([(360-r,y),(360+r,y)],4,WHITE,.74)
+                sprite('✈',360+r*(1-2*(t*.26%1)),y-19,76,pi*1.25)
+        else:
+            sun(452,668+(max(0,p-.5)*222 if j==4 else 0),79,t)
+            sea(693,t,7)
+            sprite('✈',366+97*cos(t*.58),495+12*w,157,-2.32 if j==0 else .7)
+        card(['FROZEN SUNSET','1,700 KM/H','SHORTER CIRCLES','840 KM/H • WEST','TURN EAST'][j])
+    elif n==60:
+        arc(360,588,210,0,tau,24,'7987ac')
+        arc(360,588,196,0,tau,8,WHITE)
+        planet(360,655,113,t)
+        if j in (0,2,3):
+            sprite('😢' if j==0 else '👁',341,574,202)
+            x=406+(201*p if j==3 else 0)
+            y=625+10*w-(97*p if j==3 else 0)
+            circle(x,y,21+31*p,BLUE,.85)
+            circle(x-9,y-13,7,WHITE)
+        else:
+            sprite(k,360+175*cos(t*.58),585+168*sin(t*.58),94,.2*t)
+            sprite('💧',351+175*cos(t*.58-.64),585+161*sin(t*.58-.64),52)
+        card(['NO TEAR TRACK','ORBITAL FREE FALL','WATER CLINGS','A FLOATING TEAR','GRAB A TOWEL'][j])
+    elif n==61:
+        if j==1:
+            for i,x in enumerate((219,499)):
+                box(x-75,483,150,205,WHITE,.15)
+                box(x-70,498,140,184,[BLUE,GOLD][i],.68)
+                label(x,755,['100%','69%'][i],45)
+                sprite(['💧','🪐'][i],x,585,113,w*.11)
+        else:
+            y=540+37*w
+            if j in (0,4):
+                sprite('🛁',360,731,296)
+                y=498+140*min(p*2,1)+12*w
+            sprite('🪐',360,y,267+.8*j,.15*sin(t))
+            if j==2:particles(360,578,205,GOLD,41)
+            if j==3:
+                for i in range(8):
+                    angle=i*tau/8
+                    arrow(360+210*cos(angle),569+210*sin(angle),-62*cos(angle),-62*sin(angle),BLUE)
+            if j==4:sprite('🦆',513+21*w,719,86)
+        card(['A GIANT TUB','EQUAL VOLUMES','H + HE','COMPRESSION','NO SOLID SHELL'][j])
+    elif n==62:
+        a.pen.save()
+        a.pen.rectangle(0,350,720,503)
+        a.pen.clip()
+        hills(t,781,['435d81','283857','182146'])
+        actor(284,822,.46,t,'stand')
+        v=[1.54,.5,1,1.72,1.72][j]
+        x=97+(t*.21%1)*535
+        for i in range(10):
+            r=(i*23+t*83)%230
+            arc(x-r*v,555,r+1,0,tau,3,BLUE,.78*(1-r/276))
+        if v>1:
+            for d in (-1,1):
+                line([(x,555),(x-340,555+d*340/math.sqrt(v*v-1))],5,GOLD,.83)
+        sprite('✈',x-11,553,113,.78)
+        if j==4 and x>440:sprite('💥',293,642,83+11*w)
+        a.pen.restore()
+        card(['A DELAYED BANG','BELOW MACH 1','MACH 1','SHOCK FRONT','BOOM • BOOM'][j])
+    elif n==63:
+        if j<3:
+            box(69,403,582,404,'166057')
+            for i in range(11):box(89+i*54,424,3,363,WHITE,.44)
+            for y in (421,787):box(89,y,543,4,WHITE)
+            sprite('🏀',145,601,99,w*.21)
+            x=224+255*min(1,p*2)
+            line([(194,604),(x,604)],3,GOLD)
+            circle(x,604,6,BLUE)
+            if j:
+                line([(x,604),(470,521)],3,MINT)
+                circle(470,509,92,INK)
+                planet(470,509,43,t)
+                if j==2:planet(470+71*cos(t),509+71*sin(t),11,0,True)
+        else:
+            sprite('🏀',114,595,76,w*.3)
+            line([(160,595),(549,595)],3,WHITE,.6)
+            sprite(k,574,595,99)
+            sprite('🚶' if j==3 else '✈',183+p*321,549,68,0 if j==3 else .73)
+        card(['A SMALLER SUN','EARTH • 26 M','MOON • 7 CM','NEPTUNE • 780 M','NEXT STAR • 7,000 KM'][j])
+    elif n==64:
+        if j in (0,3):
+            sun(147 if j==0 else 335,480 if j==0 else 674,81,t)
+            hills(t,691,['bf7563','7f4760','452855'])
+            if j==0:
+                line([(397,701),(193,745)],16,INK)
+                line([(397,701),(397,530)],12,WHITE)
+                sprite('⏱',547,476,95,.16*w)
+            else:sprite('🏠',493,686,161)
+        else:
+            sun(66,593,78,t)
+            planet(424,594,163,0)
+            a.pen.move_to(424,431)
+            a.pen.arc(424,594,163,-pi/2,pi/2)
+            a.paint('090c20',.86)
+            a.pen.fill()
+            for i in range(6):arrow(145,503+36*i,94,0,GOLD)
+            if j==2:sprite('❄',506,600,95,.33*t)
+            if j==4:
+                for i in range(10):
+                    f=(i/10+t*.2)%1
+                    circle(424+159*cos(f*tau),594+73*sin(f*tau),8,MINT)
+        card(['A STILL SHADOW','ONE SPIN PER ORBIT','PERMANENT NIGHT','FOREVER AT DUSK','MOVING HEAT'][j])
+    elif n==65:
+        box(49,367,622,459,'36233f')
+        for i in range(8):
+            for m in range(6):box(54+i*77,372+m*75,74,72,'59395d')
+        box(288,378,347,388,'d9a87c')
+        box(300,391,323,361,'253960')
+        line([(314,528),(422,407)],12,WHITE,.14)
+        line([(335,550),(464,408)],5,WHITE,.18)
+        actor(170,823,.89,t,'stand')
+        if j<4:
+            actor(478,738,.83,t,'stand')
+            sprite('✋',545,541+25*w,62,.3*w)
+        else:sprite('👧',464,606+7*w,151)
+        if j==1:
+            box(313,559,101,9,GOLD)
+            sprite('🔑',359,526,56)
+        elif j==2:
+            sprite('🔑',417-139*p,553+226*p*p,87,t)
+        elif j>=3:
+            a.pen.save()
+            a.pen.translate(267,680+11*w)
+            a.pen.rotate(-.13)
+            box(-82,-113,164,226,'fff4df')
+            if j==3:
+                box(-69,-101,138,164,'635577')
+                sprite('👧',0,-12,112)
+            else:
+                for i,v in enumerate(['NOW','HIDE','THE KEY']):label(0,-39+i*46,v,29,INK,146)
+            a.pen.restore()
+        card(['OUT OF SYNC','THE MISSING SHELF','A BRASS KEY','DECADES AGO','YOUR HANDWRITING'][j])
 questions=(ROOT/'questions.txt').read_text().splitlines()
 if __name__=='__main__':
     num=sys.argv[1]
-    row=(ROOT/f'{5+(int(num)-1)//7}.txt').read_text().splitlines()[(int(num)-1)%7]
+    row,=[line for path in ROOT.glob('[0-9]*.txt') for line in path.read_text().splitlines() if line.startswith(num+'|')]
     render(row,Path('/tmp/atlas/tracks'),Path('/tmp/atlas/out'))

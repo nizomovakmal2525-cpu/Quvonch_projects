@@ -47,7 +47,7 @@ def publish(number):
         name=num+'-'+re.sub('[^a-z0-9]+','-',terms[0].lower()).strip('-')
         rows.append([name+'.mp4',en,description,tags,uz,probe(path)])
         tracks.append(path)
-    assert len(rows)==(1 if number==12 else 7)
+    assert len(rows)==(1 if number in (12,15) else 7)
     with zipfile.ZipFile(docs/(base+'.zip'),'w') as z:
         for (file,en,desc,tags,uz,d),track in zip(rows,tracks):
             z.write(track,file)
