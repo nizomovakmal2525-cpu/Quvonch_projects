@@ -30,7 +30,13 @@
       if(!index[id])throw Error('missing');
       const buf=await (await get('vault/'+id+'.bin?v='+index[id],'default')).arrayBuffer();
       const aes=await cryptoAPI.unwrapKey('raw',buf.slice(0,384),pk,'RSA-OAEP','AES-GCM',false,['decrypt']);
-      return cryptoAPI.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:utf.encode(name)},aes,buf.slice(396));
+      const data=await cryptoAPI.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:utf.encode(name)},aes,buf.slice(396));
+      if(name.endsWith('.zip') && decode(data.slice(0,5))==='QZIP1'){
+        const pieces=JSON.parse(decode(data.slice(5)));
+        const files=await Promise.all(pieces.map((part,i)=>i%2?read(part):b64(part)));
+        return new Blob(files,{type:'application/zip'});
+      }
+      return data;
     }
     const cache=new Map();
     async function catalog(){

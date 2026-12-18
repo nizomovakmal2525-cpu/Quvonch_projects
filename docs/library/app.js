@@ -185,7 +185,7 @@ function select(v,scroll=true){
     }
     active=v;
     showDetails(v);
-    history.replaceState(null,'','#'+encodeURIComponent(v.src));
+    history.replaceState(null,'',location.pathname+'#'+encodeURIComponent(v.src));
   }
   $('place').textContent=(pos+1)+' / '+visible.length;
   $('prev').disabled=pos===0;
@@ -315,7 +315,14 @@ async function refresh(manual=false){
     $('pack').replaceChildren(new Option('Barchasi',''));
     for(const n of new Set(catalog.map(v=>v.pack))) $('pack').add(new Option(n?pad(n)+'-to‘plam':'Alohida',n));
     $('pack').value=pack;
-    if(first && uploaded.has(deepLink()))section='uploaded';
+    if(first){
+      const requested=new URLSearchParams(location.search).get('pack');
+      if(requested && catalog.some(v=>String(v.pack)===requested) && !deepLink()){
+        $('pack').value=requested;
+        if(!catalog.some(v=>String(v.pack)===requested && !uploaded.has(v.src)))section='uploaded';
+      }
+      if(uploaded.has(deepLink()))section='uploaded';
+    }
     list(first?deepLink():active?.src);
     previous=text;
     if(!first)toast(added?added+' ta yangi video qo‘shildi':'Kutubxona yangilandi');

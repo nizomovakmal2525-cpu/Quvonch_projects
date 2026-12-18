@@ -148,3 +148,11 @@ ZIP uchun `.studio/Quvonch-NN-What-If.zip` ichida MP4 va YouTube.csv bo‘lsin. 
 `python animation/library.py` FFmpeg bilan muqova tayyorlaydi va yangi fayllarni ochiq kalit bilan shifrlaydi.
 `make.py` va `atlas/pack.py` buni avtomatik bajaradi. Yangi shifrlangan fayllarni `docs/vault/` bilan birga yuboring.
 Birinchi marta sozlangan `docs/account.json` faylini almashtirmang. Unda videolarni ochish uchun zarur bo‘lgan shifrlangan kalit bor.
+
+### Bella narration and protected archives
+
+The voice workflow accepts a JSON list of pack numbers. Pass `only=check` to request a private usage receipt without creating audio. Before starting new recordings, ensure that the private RSA key in your local, ignored `.studio/narration.key` corresponds to `animation/atlas/audio.pem`. On a new machine without that key, generate a new RSA-3072 pair and commit only the public PEM before requesting new audio. Retain existing private keys for old transfers.
+
+Download `tracks/*.sealed` from the run's atlas branch. Decrypt the first 384 bytes with RSA OAEP SHA256. The result is the AES-256-GCM key. Use the next 12 bytes as the nonce and the original MP3 filename as authenticated data. Keep plaintext files outside the repository or under `.studio/`.
+
+Starting with pack 16 the QZIP1 format stores the ZIP header, metadata and directory interleaved with references to encrypted videos. The browser reassembles the original download without storing a second copy of every video on Pages.

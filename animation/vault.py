@@ -1,5 +1,5 @@
 """Seal library additions offline with the public key. No login secret needed to publish."""
-import os, json, base64, hashlib, getpass
+import os, json, base64, hashlib, getpass, zipfile, struct, io
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 from cryptography.hazmat.primitives import hashes, serialization as ser
@@ -36,6 +36,28 @@ def seal(data,name,public):
     key=os.urandom(32)
     return public.encrypt(key,oaep)+nonce+AESGCM(key).encrypt(nonce,data,name.encode())
 
+def compact_archive(name, data, sources):
+    """Keep all ZIP headers, TXT, CSV and offsets intact. Reuse the sealed MP4 files."""
+    pieces=[]
+    offset=0
+    with zipfile.ZipFile(io.BytesIO(data)) as bundle:
+        for entry in sorted(bundle.infolist(),key=lambda item:item.header_offset):
+            if not entry.filename.endswith('.mp4'):
+                continue
+            if entry.compress_type!=zipfile.ZIP_STORED:
+                return data
+            src=sources[(name,entry.filename)]
+            n,extra=struct.unpack_from('<HH',data,entry.header_offset+26)
+            start=entry.header_offset+30+n+extra
+            end=start+entry.file_size
+            if data[start:end]!=(SOURCE/src).read_bytes():
+                raise ValueError(src)
+            pieces.extend([b64(data[offset:start]),src])
+            offset=end
+    pieces.append(b64(data[offset:]))
+    return b'QZIP1'+json.dumps(pieces).encode()
+
+
 def publish(rows):
     VAULT.mkdir(exist_ok=True)
     public=ser.load_pem_public_key(json.loads(ACCOUNT.read_text())['public'].encode())
@@ -53,11 +75,15 @@ def publish(rows):
         temp.replace(path)
         index[ident]=digest
     # A separate encrypted catalog per batch allows appending without decrypting older entries.
+    sources={(r['archive'],Path(r['src']).name):r['src'] for r in rows}
     for row in rows:
         for field in ('src','poster','archive'):
             name=row.get(field)
             if name and name not in processed:
-                put(name,(SOURCE/name).read_bytes())
+                data=(SOURCE/name).read_bytes()
+                if field=='archive' and row['pack']>=16:
+                    data=compact_archive(name,data,sources)
+                put(name,data)
                 processed.add(name)
     batches={}
     for row in rows:

@@ -56,7 +56,7 @@ def background(num,j,hue):
     glow(360,552,349,BLUE,.16)
     for _ in range(99):
         circle(rng.randrange(720),rng.randrange(950),rng.uniform(.6,2.1),WHITE,rng.uniform(.12,.62))
-    if num<=7 or 36<=num<=42:
+    if num<=7 or 36<=num<=42 or 66<=num<=72:
         for layer,c in enumerate(['303454','181a36']):
             for x in range(-7,730,68):
                 y=rng.randint(658,756)+55*layer
@@ -95,6 +95,8 @@ def draw_scene(n,j,t,p,icons,color):
     q=t*.8
     x=360+33*sin(q)
     y=551+15*sin(t*1.5)
+    if n>=66:
+        return volume(n,j,t,p,icons,color)
     if n>=51:
         return frontier(n,j,t,p,icons,color)
     if n<=7:
@@ -793,6 +795,685 @@ def frontier(n,j,t,p,icons,color):
                 for i,v in enumerate(['NOW','HIDE','THE KEY']):label(0,-39+i*46,v,29,INK,146)
             a.pen.restore()
         card(['OUT OF SYNC','THE MISSING SHELF','A BRASS KEY','DECADES AGO','YOUR HANDWRITING'][j])
+def volume(n,j,t,p,icons,color):
+    icon=icons[j]
+    u=sin(2*t)
+    y=561+17*u
+    def panel(x,y,w,h,shade='17223e'):
+        box(x-6,y-6,w+12,h+12,color)
+        box(x,y,w,h,shade)
+    def badge(text):
+        box(76,848,568,74,'090f24',.94)
+        label(360,897,text,36,color,530)
+    def orbit(x,y,r,symbols):
+        for i,sym in enumerate(symbols):
+            q=t*.55+tau*i/len(symbols)
+            sprite(sym,x+r*cos(q),y+r*.78*sin(q),61,.14*sin(q))
+    def rings(x,y,r):
+        for i in range(4):
+            f=(i*.25+t*.38)%1
+            arc(x,y,r*f+2,0,tau,4,color,.84*(1-f))
+    def rain(start,end):
+        for k in range(26):
+            x=start+(k*71)%(end-start)
+            h=398+(k*49+328*t)%375
+            line([(x,h),(x-6,h+18)],3,BLUE,.7)
+    if n==66:
+        # Denim pocket opens onto a miniature room.
+        panel(122,412,476,318,'553e5e')
+        for i in range(6):box(130,680+8*i,459,5,'bd7b62')
+        box(338,443,125,115,'f4d7af')
+        box(350,452,102,95,'342344')
+        sprite('🛋',244,629,176)
+        sprite('🔑',485,616,68,.23*u)
+        if j>=2:
+            for i,s in enumerate('📱🥪📚📦🎒'):sprite(s,308+i*51,678-i*11,67,.25*sin(t+i))
+        if j==4:sprite('🚗',186+p*318,666,88)
+        else:sprite(icon,198+195*p,457+127*p+13*u,88,.16*u)
+        line([(90,714),(213,814),(506,814),(630,714)],24,'4777bb')
+        for i in range(23):box(146+i*19,741,11,4,WHITE,.9)
+        badge(['LOST KEYS','ZERO EXTRA WEIGHT','NO MORE ROOM','SIX METERS AWAY','ANOTHER POCKET'][j])
+    elif n==67:
+        panel(85,416,550,292,'30235b')
+        for i in range(18):
+            circle(106+30*i,393,6,GOLD,.61+.36*sin(i+4*t))
+        rings(360,560,159)
+        sprite(icon,360+131*sin(t*.65),y,158,.15*u)
+        if j==2:sprite('🛒',202+215*p,643,93)
+        for i in range(5):
+            actor(112+i*124,830,.41+.06*(i%2),t+i,'stand')
+        sprite('🍿',570,773,53)
+        badge(['NOW SHOWING','SOLD OUT','EMPTY THEATER','PAUSE THE TAPE','YOU ARE AWAKE'][j])
+    elif n==68:
+        for i in range(2):
+            actor(164+i*392,812,.86,t+i,'stand')
+            sprite('💬',180+i*362,473+9*sin(t+i),115 if i==j//3 else 68)
+        box(264,689,196,19,'d38560')
+        for x in (285,425):box(x,708,13,111,'683e4e')
+        sprite('🎂' if j>1 else '☕',360,639,99)
+        f=(t*.5)%1
+        circle(360,491,63+6*u,BLUE)
+        arc(360,493,38,-pi*.65,tau*.65,8,WHITE)
+        arrow(340,447,27,21,WHITE)
+        if j>=2:
+            for i in range(3):sprite('🎈',99+i*52,437+26*sin(t+i),61)
+        if j in (1,4):circle(360,490,93*f,MINT,.43*(1-f))
+        badge(['ONE SENTENCE','UNDO','LOOK AROUND','SHE KNEW','HER TURN'][j])
+    elif n==69:
+        panel(337,381,274,429,'24557c')
+        actor(193,789,.96,t,'stand')
+        actor(461,791,.93,t,'stand')
+        rain(344,609)
+        if j==4:rain(73,329)
+        sprite('☂',473,487+8*u,161,.13*u)
+        if j>=2:sprite(icon,211,501,117,.15*u)
+        if j==4:sprite('💧',170,405+254*(t%1),54)
+        badge(['TOMORROW','NEW PREDICTION','3 : 15 PM','A FREE GIFT','UPSTAIRS'][j])
+    elif n==70:
+        actor(359,802,1.24,t,'stand')
+        for i in range(4):
+            x=119+i*159
+            h=646+34*sin(5*t+i*2)
+            line([(360,574),(x,592),(x,h)],13,INK)
+            sprite('✋',x,h,73,.2*sin(t+i))
+        if j==2:
+            for i,s in enumerate('📱🍞🧈📷'):sprite(s,115+i*163,755,80,.1*u)
+        else:
+            for i in range(15):
+                x=97+i*35
+                box(x,726,32,84,color if sin(i+t*6)>.8 else WHITE)
+                if i%7 not in (2,6):box(x+25,726,17,46,INK)
+            for i in range(4):sprite('🎵',130+i*151,454+38*sin(i+t),54)
+        badge(['FOUR HANDS','ONE PIANO','MIXED SIGNALS','PRACTICE','YOUR OWN DUET'][j])
+    elif n==71:
+        panel(92,395,536,410,'2a5258')
+        for i in range(8):
+            box(103+67*i,396,8,409,'4a7a7b')
+            box(93,413+i*54,534,7,'4a7a7b')
+        for i in range(5):
+            x=147+i*103
+            h=597+104*sin(i*2.2)
+            if i<4:line([(x,h),(x+103,597+104*sin((i+1)*2.2))],6,GOLD)
+            sprite(icons[i],x,h,65+22*(j==i))
+        f=p*3.99
+        i=int(f)
+        sprite('📍',147+103*f,543+104*((1-f+i)*sin(i*2.2)+(f-i)*sin((i+1)*2.2)),69+6*u)
+        badge(['FIRST ROUTE','OLD SCHOOL','A DETOUR','BURIED BOX','THE RED LINE'][j])
+    elif n==72:
+        panel(269,395,310,418,'4d3453')
+        box(300,424,246,196,INK)
+        sprite(icon,420,y-45,144,.16*u)
+        box(333,664,184,24,INK)
+        for i in range(4):
+            f=(i/4+t*.49)%1
+            sprite('💵',417-139*f,679+112*f,56,.55*f)
+        actor(160,817,.89,t,'stand')
+        badge(['ONE MEMORY','$1,000','THE COOKIE STORY','TUESDAY','$2,000'][j])
+    elif n<=79:
+        sea(410,t,8)
+        # Animated columns of scattered light, bubbles and seabed.
+        for i in range(5):
+            line([(91+i*139,433),(20+i*139+33*u,822)],61,BLUE,.065)
+        for i in range(24):
+            h=855-(i*43+t*38)%412
+            arc(43+(i*117)%632+11*sin(t+i),h,3+i%7,0,tau,2,WHITE,.36)
+        if n==73:
+            sprite('🐋',419-112*p,677+14*u,277,-.06*u)
+            rings(265,657,151)
+            line([(x,497+sin(x*.08-5*t)*(28+18*sin(x*.04+t))) for x in range(68,650,4)],4,MINT)
+            if j:sprite(icon,553,575,109,.08*u)
+            if j==4:
+                line([(x,497+47*sin(x*1.8-6*t)) for x in range(68,650,3)],4,CORAL)
+            badge(['WHO IS SINGING?','LOW NOTES','4× FASTER','PLAY IT FASTER','ENGINE NOISE'][j])
+        elif n==74:
+            oval(357,792,344,90,'995965')
+            oval(357,785,263,52,'23beb9')
+            oval(357,788,248,43,'0f596e')
+            for i in range(7):sprite('🐚',159+69*i,813+14*sin(i),40+i%3*5)
+            oval(260+96*p,y,129,60,GOLD)
+            box(225+96*p,y-87,74,48,GOLD)
+            for i in range(3):circle(196+96*p+i*59,y,17,INK)
+            line([(295+96*p,y+53),(295+96*p,670+111*p)],4,WHITE)
+            sprite(icon,295+96*p,677+111*p,76,.1*u)
+            badge(['A SECOND SHORE','CROSS THE LINE','SALTY LAYERS','LOW OXYGEN','LIVING EDGE'][j])
+        elif n==75:
+            for i in range(28):
+                x=77+i*21
+                h=668+70*sin(.018*x+t)
+                glow(x,h,53,'14ffff',.32+.31*sin(i*.6-t*4))
+                circle(x,h,4,MINT)
+            for i in range(12):
+                f=(t*.23+i*.07)%1
+                circle(100+440*f,715+43*sin(t+f*5),6,BLUE,1-f)
+            sprite(icon,116+489*p,603+53*sin(t),124,.25*u)
+            badge(['BLUE FOOTPRINTS','SWIRL THE WATER','PLANKTON','A TINY FLASH','FOLLOW THE LIGHT'][j])
+        elif n==76:
+            light=.63+.26*sin(t)
+            glow(371,439,317,WHITE,light)
+            sprite('🦑',348+50*u,574,142,.1*u)
+            if j>=2:
+                for x in range(4):
+                    glow(306+x*27+50*u,624,96,MINT,light)
+            sprite('🐟',465-215*p,772,126,.06*u)
+            if j:sprite(icon,148,512,91)
+            badge(['LOOK UP','SILHOUETTE','BUILT IN LIGHTS','FIND THE BALANCE','CLOUD COVER'][j])
+        elif n==77:
+            box(0,777,720,90,'b58a59')
+            for i in range(1 if j<2 else 4):
+                x=153+i*111+(97*p if j==4 else 0)
+                r=71+i*9
+                sprite('🦀',x,751+5*sin(i+6*t),r)
+                sprite('🐚',x,704+9*sin(t+i),r*.94,.15*u)
+            if j<4:sprite('🐚',545,y,142+9*u,.3*u)
+            sprite(icon,271,524+12*u,92)
+            badge(['TIME TO MOVE','SOFT BODY','TOO BIG','LINE UP','ONE SIZE UP'][j])
+        elif n==78:
+            for i in range(9):sprite('❄',60+76*i,465+13*sin(i+t),53)
+            sprite('🐟',389-80*p,642+11*u,240,.08*u)
+            for i in range(12):
+                f=i*tau/12+t*1.4
+                circle(365+180*cos(f),644+127*sin(f),8,MINT)
+            if j:sprite(icon,513,y,99+8*u)
+            badge(['PALE BLOOD','HEMOGLOBIN','DISSOLVED OXYGEN','BIGGER PUMP','WARMER WATER'][j])
+        else:
+            for i in range(12):
+                h=91+(i*139)%261
+                if j==1:h*=.4+.6*p
+                if j==3:h*=1-.74*p
+                x=29+i*61
+                for m in range(int(h/21)):
+                    xx=x+m*1.3*sin(t+i+m*.15)
+                    oval(xx+7*(-1)**m,858-m*21,12,19,'46c493' if m%2 else '118978')
+                circle(x+9*sin(t+i),858-h,11,GOLD)
+            if j>=3:
+                for i in range(6):
+                    x=100+i*94
+                    for m in range(16):line([(x,796),(x+31*cos(m),796+31*sin(m))],3,INK)
+                    circle(x,796,19,'462848')
+            if j==3:
+                for m in range(28):
+                    q=m*tau/28+.12*u
+                    line([(350,547),(350+76*cos(q),547+76*sin(q))],5,'cd91ed')
+                circle(350,547,45,'572f76')
+            else:sprite(icon,392+108*u,535,142,.18*u)
+            badge(['MARK THE TIP','50 CM PER DAY','FLOATS','HUNGRY URCHINS','OTTERS'][j])
+    elif n==80:
+        x=300+153*p
+        oval(357,776,273,101,'635770')
+        for i in range(11):oval(152+i*39,747+32*sin(i*3),27,19,'443d5b')
+        h=628-202*abs(sin(t*.98))
+        panel(x-38,h-36,76,72,'d49242')
+        for side in [-1,1]:
+            line([(x+19*side,h+15),(x+71*side,h+56)],7,WHITE)
+            box(x+82*side-21,h+48,42,8,GOLD)
+        sprite(icon,142,y,97,.13*u)
+        badge(['TOUCHDOWN','WEAK GRAVITY','PHILAE • 2014','BOUNCE','LOW POWER'][j])
+    elif n==81:
+        planet(534,478,84,t)
+        oval(354,800,477,220,'9090ac')
+        for i in range(7):
+            if p*10>i:
+                x=108+i*79
+                oval(x,743+32*(-1)**i,19,37,'545571',max(.1,1-p if j==4 else .87))
+                for m in range(4):box(x-13,723+32*(-1)**i+m*11,26,4,'9599b1')
+        sprite(icon,243,y-45,135,-.12*u)
+        if j>=3:
+            for i in range(14):circle(72+42*i,451+(t*200+i*47)%339,4,GOLD)
+        badge(['ONE MILLION YEARS','WIND AND WAVES','NO LUNAR RAIN','TINY IMPACTS','DUST MIXING'][j])
+    elif n==82:
+        planet(403,583+(91*sin(t*.64) if j==3 else 0)-p*111*(j==4),126,t)
+        a.pen.save()
+        a.pen.rectangle(0,350,720,496)
+        a.pen.clip()
+        planet(360,1191,504,0,True)
+        a.pen.restore()
+        sprite('📷',199+247*p*(j==4),707,106,.09*u)
+        if j==4:sprite('🚀',120+p*473,529-106*sin(pi*p),93,.5)
+        badge(['WAIT FOR IT','NEAR SIDE','ONE TURN','A LITTLE WOBBLE','MOVING CAMERA'][j])
+    elif n==83:
+        sea(582,t,4)
+        box(0,455,720,157,'b3ecff')
+        for i in range(12):
+            oval(i*68,601,53,17+i%4*8,'a4d3fa')
+        h=461+153*p if j==1 else 658+90*p
+        box(334,449,51,h-449,'1b4667')
+        line([(360,418),(360,h)],4,GOLD)
+        sprite('📡',360,413,84)
+        sprite('🤖',360,h,97,.11*u)
+        if j>=2:sprite(icon,501,742+24*u,106)
+        particlesX=180+30*u
+        for i in range(18):circle(particlesX+15*cos(i),810-(i*14+t*23)%169,4,MINT,.55)
+        badge(['EUROPA','ICE TUNNEL','THE CABLE','TIDAL HEAT','A CLUE?'][j])
+    elif n==84:
+        planet(363,650,135,t,j!=1)
+        actor(310,525,.38,t,'stand')
+        angle=t*1.5-pi/2
+        if j in (3,4):
+            arc(362,650,192,0,tau,3,color,.46)
+            x,h=362+192*cos(angle),650+192*sin(angle)
+            if j==4:sprite('🪨',525,703,113)
+        else:x,h=281+313*p,501-88*sin(pi*p)+174*p*(j==1)
+        sprite('⚾',x,h,54,t*3)
+        badge(['HOME RUN','ESCAPE SPEED','GONE FOREVER','BALL IN ORBIT','ROUGH TERRAIN'][j])
+    elif n==85:
+        for i in range(2):
+            q=t*.57+pi*i
+            sun(286+88*cos(q),552+61*sin(q)+245*p*(j==4),56-i*13,t)
+        glow(573,487,84,GOLD,.66)
+        circle(573,487,12,WHITE)
+        hills(t,735,['b3656b','673852','312344'])
+        line([(363,606),(363,764)],11,WHITE)
+        for i in range(3):line([(363,764),(308+143*i+20*u,828)],9,INK,.76)
+        badge(['THREE LIGHTS','BINARY PAIR','DISTANT STAR','FIND THE SHADOWS','SUNSET'][j])
+    elif n==86:
+        glow(357,572,178,BLUE,.72)
+        for side in [-1,1]:
+            q=t*2.4+pi*(side<0)
+            line([(356,573),(356+236*cos(q),573+171*sin(q))],21,MINT,.6)
+        circle(357,572,59,WHITE)
+        arc(357,572,74,0,tau,6,BLUE)
+        line([(x,792-57*max(0,sin(x*.064-t*6))**15) for x in range(90,631,2)],4,color)
+        sprite(icon,137,446,89,.2*u)
+        badge(['CLICK CLICK','SPIN UP','LIGHTHOUSE','PULSE TRAIN','COSMIC BUZZ'][j])
+    elif n==87:
+        # Trace incident and dispersed rays through the facets.
+        a.pen.save()
+        a.pen.translate(360,600)
+        a.pen.rotate(.13*u)
+        gems=[(-177,-47),(-99,-145),(101,-145),(177,-47),(0,174),(-177,-47)]
+        a.pen.move_to(*gems[0])
+        for point in gems:a.pen.line_to(*point)
+        a.paint('74dcff',.28)
+        a.pen.fill()
+        line(gems,6,WHITE)
+        for x in (-88,88):
+            line([(0,174),(x,-47),(0,-145)],4,BLUE)
+            line([(x,-47),(x*2,-47)],4,WHITE)
+        line([(-175,-47),(177,-47)],4,WHITE)
+        line([(-304,-52),(-131,-101),(40,101),(126,-73)],7,CORAL if j==4 else WHITE)
+        for i,c in enumerate([CORAL,'ff944f',GOLD,MINT,BLUE,'b786fe'][:1 if j==4 else 6]):
+            line([(126,-73),(291,-187+i*34+15*u)],7,c)
+        a.pen.restore()
+        badge(['HIDDEN COLORS','BENDING LIGHT','DIFFERENT PATHS','DIAMOND FIRE','ONLY RED'][j])
+    elif n==88:
+        for i,x in enumerate([224,494]):
+            for h in range(12):
+                oval(x,441+29*h,86,23,'ce8250')
+                oval(x,441+29*h,74,18,'663650')
+            speed=3 if not i or j==4 else .34
+            f=(t*.28)%1
+            h=419+380*min(1,(f/.32)**2 if speed==3 else f)
+            sprite('🪙' if i==0 else '🧲',x,h,83)
+            if i:
+                for q in range(3):
+                    ang=q*tau/3+t*5
+                    circle(x+78*cos(ang),h+20*sin(ang),8,MINT)
+        badge(['THE RACE','COPPER','INDUCED CURRENT','MAGNETIC BRAKE','A BROKEN LOOP'][j])
+    elif n==89:
+        arc(554,592,77,-pi/2,pi/2,34,WHITE)
+        circle(345,603,210,WHITE)
+        circle(345,603,192,'aa5736')
+        for i in range(21):
+            r=(88+74*sin(i*7)**2)*(1-.86*p if j>=2 else 1)
+            ang=t*(2.3 if j<2 else 1.2)+i*7
+            oval(345+r*cos(ang),603+r*sin(ang),11,6,'473521')
+        for i in range(4):
+            ang=i*pi/2+t
+            arc(345,603,169,ang,ang+.83,4,GOLD)
+            if j>=2:arrow(345+136*cos(ang),603+136*sin(ang),-55*cos(ang),-55*sin(ang),MINT)
+        if j==0:sprite('🥄',319+131*cos(t*2),571+112*sin(t*2),117,t)
+        badge(['TEA LEAVES','HIGHER PRESSURE','SLOWER BOTTOM','INWARD FLOW','CENTER PILE'][j])
+    elif n==90:
+        panel(143,423,434,367,'326280')
+        line([(172,519),(241,450)],13,WHITE,.4)
+        for i in range(7):
+            points=[(336,604)]
+            for m in range(1,1+int((2 if j<2 else 10)*min(1,p*1.6))):
+                ang=tau*i/7+.26*sin(m*8+i)
+                x,h=points[-1]
+                points.append((x+17*cos(ang),h+17*sin(ang)))
+                if m in (3,7):line([points[-1],(x+32*cos(ang+.7),h+32*sin(ang+.7))],3,WHITE)
+            if len(points)>1:line(points,4,WHITE)
+        if j==3:
+            for i in range(6):
+                arrow(80,460+i*59,52,0,GOLD)
+                arrow(642,460+i*59,-52,0,GOLD)
+        if j==1:sprite('🔍',354+42*u,591,186)
+        badge(['TWO PANES','SHARP TIP','MOVING CRACK','COMPRESSION','STORED ENERGY'][j])
+    elif n==91:
+        line([(35,775),(680,775)],9,WHITE)
+        if j==1:
+            x=360+45*u
+            line([(x,714),(360-65*u,441)],13,GOLD)
+            sprite('✋',x,757,89)
+        else:
+            a.pen.save()
+            a.pen.translate(345+58*sin(t),673)
+            a.pen.rotate(.055*u)
+            for x in [-142,142]:
+                circle(x,0,95,INK)
+                circle(x,0,83,'39567f')
+                for i in range(12):
+                    ang=i*tau/12+t*(4-j*.41)
+                    line([(x,0),(x+82*cos(ang),82*sin(ang))],3,WHITE,.7)
+            line([(-142,0),(-64,-126),(85,-126),(0,0),(-142,0)],14,color)
+            line([(0,0),(-79,-165)],14,color)
+            line([(142,0),(70,-181),(115,-181)],14,GOLD)
+            line([(-112,-166),(-56,-166)],13,INK)
+            a.pen.restore()
+        badge(['NO RIDER','CATCH THE BROOM','STEER INTO THE LEAN','SPINNING WHEELS','SLOWING DOWN'][j])
+    elif n==92:
+        for x,h,level in [(112,645,172-79*p),(440,747,27+79*p)]:
+            line([(x,h-174),(x,h+36),(x+158,h+36),(x+158,h-174)],9,WHITE)
+            box(x+5,h+31-level,148,level,BLUE,.62)
+        points=[(191,661),(191,409),(513,409),(513,750-(241-79*p)*p*(j==4))]
+        line(points,23,WHITE)
+        line(points,15,'278cbb')
+        for i in range(17):
+            z=((t*.27*(1-.5*p*(j==4)))+i/17)%1*3
+            idx=int(z)
+            f=z-idx
+            x,h=points[idx]
+            dx,dy=points[idx+1]
+            circle(x+f*(dx-x),h+f*(dy-h),6,MINT)
+        badge(['OVER THE TOP','LOWER OUTLET','FLOW','PRESSURE LIMIT','EQUAL LEVELS'][j])
+    elif n==93:
+        glow(360,594,258,GOLD,.5)
+        circle(360,594,197,INK)
+        for i in range(9):
+            r=188-((t*51+i*21)%182)
+            arc(360,594,r,0,tau,4,GOLD,.35)
+        if j in (1,2,3):
+            for i in range(12):
+                q=i*tau/12
+                arrow(360+184*cos(q),594+184*sin(q),-101*cos(q),-101*sin(q),MINT)
+        glow(360,594,78,WHITE,.8+.15*u)
+        circle(360,594,15+3*u,WHITE)
+        badge(['BRIGHT CENTER','WAVE BEHAVIOR','CIRCULAR EDGE','IN PHASE','POISSON SPOT'][j])
+    elif n<=100:
+        def cloud(x,h,r):
+            for i in range(5):
+                circle(x+(i-2)*r*.75,h-r*.46*sin(i*pi/4),r*(.67+.17*sin(i)),WHITE,.92)
+            oval(x,h+8,r*1.85,r*.5,WHITE)
+        if n in (94,95,96,98,100):
+            hills(t,737,['49788c','294d69','1a3051'])
+            cloud(255+42*u,492,65)
+            cloud(475+21*u,446,48)
+        if n==94:
+            box(0,761,720,83,'8a5548')
+            for i in range(14):
+                f=(i/14+t*.59)%1
+                x=96+i*18
+                line([(x,542+208*f),(x,553+208*f)],4,BLUE)
+                arc(x+193*f,761-117*f,3+f*10,0,tau,3,MINT,1-f)
+            actor(534,797,.85,t,'stand')
+            sprite(icon,432,y,83,.08*u)
+            badge(['RAIN NEARBY','DRY GROUND','TINY BUBBLES','AIRBORNE DROPS','GEOSMIN'][j])
+        elif n==95:
+            sea(767,t,8)
+            for i in range(4):
+                x=463+i*72
+                line([(x-95,773),(x,600-i*25),(x+92,773)],16,'8294ae')
+            for i in range(30):
+                f=(i/30+t*.21)%1
+                x=82+542*f
+                h=745-225*sin(pi*f)+10*sin(i)
+                circle(x,h,7,BLUE)
+            sprite(icon,198+287*p,612+28*u,99)
+            badge(['ABOVE THE PACIFIC','EVAPORATION','LONG CORRIDOR','RISING AIR','RESERVOIR OR FLOOD'][j])
+        elif n==96:
+            box(0,790,720,55,WHITE)
+            sprite('🏠',405,713,177)
+            for i in range(66):
+                circle(29+((67*i+t*19)%651),507+(i*67+t*67)%288,3+i%5,WHITE)
+            if t%3<.61:
+                glow(237,585,182,WHITE,.6)
+                line([(294,519),(199,613),(240,610),(157,725)],10,GOLD)
+            if j>0:sprite(icon,540,y,89,.14*u)
+            badge(['A WHITE FLASH','RISING AIR','CHARGE SEPARATION','BOOM','SOFTER SOUND'][j])
+        elif n==97:
+            for m in range(6):
+                arc(360,752,256-m*14,pi,2*pi,14,[CORAL,'ff9a62',GOLD,MINT,BLUE,'b585ea'][m])
+            hills(t,768,['35665b','214952','152643'])
+            actor(120+406*p,805,.55,t,'walk')
+            actor(587,796,.51,t,'stand')
+            sprite(icon,365+10*u,645,106)
+            if j==2:
+                line([(340,790),(538,603)],4,WHITE)
+                label(342,766,'42°',42)
+            badge(['THE END?','SUN BEHIND YOU','RED EDGE','NEW DROPLETS','YOUR VIEWPOINT'][j])
+        elif n==98:
+            for i in range(3):
+                line([(22+i*210,807),(149+i*210,552+88*i),(250+i*210,804)],52,'5f7485')
+            for i in range(24):
+                f=(t*.16+i/24)%1
+                x=63+476*f
+                h=555+226*f*f
+                circle(x,h+18*sin(i),41,WHITE,(1-f**3)*.55)
+            if j>=3:sun(560,540,56,t)
+            badge(['A WHITE RIVER','COOL AIR','SPILLING OVER','COMPRESSION','INVISIBLE VAPOR'][j])
+        elif n==99:
+            hills(t,753,['966376','54375f','252443'])
+            sun(360,622,64,t)
+            for side in (-1,1):
+                x=360+217*side
+                glow(x,622,113,GOLD,.75+.1*u)
+                for i,c in enumerate([CORAL,GOLD,WHITE,BLUE]):
+                    oval(x+side*(i*8-12),622,7,37-i*4,c,.74)
+            if j==4:arc(360,622,217,pi,2*pi,6,WHITE,.6)
+            if j in (1,2):sprite(icon,358,448,90,.38*u)
+            if j==3:label(360,467,'22°',47,GOLD)
+            badge(['THREE SUNS?','FLAT CRYSTALS','BENDING LIGHT','RED INSIDE','SUN DOGS'][j])
+        else:
+            for i in range(10):
+                f=(i*.1+t*.45)%1
+                circle(122+i*52,536+260*(1-f if j==1 else f),7,WHITE)
+            r=79+69*p
+            h=641+21*u
+            for i in range(8):circle(361,h,r-i*9,WHITE if i%2 else '9ac4db')
+            if j in (0,2):
+                for i in range(22):circle(361+(r-23)*cos(i),h+(r-23)*sin(i),4,BLUE)
+            if j: sprite(icon,565,553,82)
+            badge(['INSIDE A HAILSTONE','STORM LIFT','TRAPPED AIR','CLEAR ICE','FROZEN HISTORY'][j])
+    elif 101<=n<=107:
+        hills(t,763,['43717b','295257','15243f'])
+        if n==101:
+            box(0,581,720,257,'d39b61')
+            for i in range(6):
+                x=58+95*i
+                line([(x,663),(x+64,771)],14,'a56947',.68)
+            coords=[(109+i*5,612+49*sin(i*.14-3*t)+28*sin(t+i*.07)) for i in range(94)]
+            line(coords,26,'764236')
+            for x,h in coords[::5]:circle(x,h,11,'ffd485')
+            x,h=coords[-1]
+            oval(x,h,27,19,'d98940')
+            circle(x+6,h-5,5,INK)
+            sprite(icon,337+79*u,457,107,.13*u)
+            badge(['MYSTERY TRACKS','POINTS OF CONTACT','TWO WAVES','STEEPER SLOPE','ROBOT SNAKE'][j])
+        elif n==102:
+            line([(102,759),(657,710)],38,'965943')
+            oval(352,657,188,93,'73c766')
+            circle(358,590,114,'84df78')
+            for side in [-1,1]:
+                x=358+side*98
+                tx=349+(210*side if j<3 else 32)+58*sin(t+side*(j<3))
+                ty=442+29*cos(t*2.1+side)
+                circle(x,588,55,'5aa852')
+                circle(x,588,39,WHITE)
+                ang=math.atan2(ty-588,tx-x)
+                circle(x+22*cos(ang),588+22*sin(ang),17,INK)
+                if j<3 or side==1:sprite('🪰',tx,ty,71)
+                if j==4:line([(353,664),(353+(tx-353)*abs(u)**6,664+(ty-664)*abs(u)**6)],12,'fd7f9c')
+            arc(355,623,49,.5,pi-.5,7,INK)
+            badge(['TWO TARGETS','SWIVEL EYES','SEPARATE TRACKS','ONE TARGET','LUNCH'][j])
+        elif n==103:
+            for x in [0,509]:box(x,636,211,184,'93634b')
+            for i in range(7 if j else 3):
+                x=205+i*49
+                sprite('🐜',x,647+39*sin(i*pi/6)+4*u,69,-.1)
+            for i in range(4):
+                f=(.12*t+i/4)%1
+                x=32+f*(640 if j else 144)
+                h=600+41*max(0,sin(pi*(x-202)/309)) if 202<x<511 else 600
+                sprite('🐜',x,h,68,.1*sin(13*t))
+                sprite('🍃',x+9,h-54,50,.14*u)
+            sprite(icon,350,442,95)
+            badge(['THE GAP','HOLD TIGHT','MOVING PATH','FEWER WORKERS','TEAMWORK'][j])
+        elif n==104:
+            for i in range(17):sprite('🍂',51+38*i,775+19*sin(i),94,i*.83)
+            if j<4:
+                for i in range(25):circle(36+(89*i)%640,382+(t*56+i*41)%355,4,WHITE)
+            sprite('🐸',353,633-133*abs(u)*(j==4),201)
+            if j<4:
+                for i in range(6):
+                    sprite('❄',356+136*cos(i*pi/3),619+115*sin(i*pi/3),69,.08*u)
+                circle(356,620,115,BLUE,.21)
+            if j in (3,4):sprite('💓',553,480,84+9*sin(5*t))
+            badge(['UNDER THE LEAVES','WINTER','OUTSIDE CELLS','GLUCOSE','SPRING THAW'][j])
+        elif n==105:
+            box(79,424,562,381,'0d1d3d')
+            for i in range(12):box(91+46*i,424,2,380,WHITE,.1)
+            for i in range(8):box(79,441+46*i,562,2,WHITE,.1)
+            x=511+58*u
+            if j==4:
+                for i in range(4):
+                    glow(216+105*i,677,110,CORAL,.88)
+                    sprite('🪨',216+105*i,677,73)
+            glow(x,565,131,'ff6b38',.94 if j else .22)
+            sprite('🐭',x,565,97)
+            sprite('🐍',183,687,143,.11*u)
+            if j>=1:
+                line([(218,616),(x,565)],4,CORAL,.6)
+                arc(x,565,77,0,tau,4,GOLD)
+            badge(['DARK ROOM','INFRARED','HEAT DETECTORS','WARM TARGET','HOT ROCKS'][j])
+        elif n==106:
+            line([(560,602),(555,811)],14,'589f61')
+            sprite('🌺',541,591,149,.09*u)
+            x=386-193*(p if j>=3 else .17*abs(u))
+            h=599+12*u
+            oval(x,h,74,44,MINT)
+            circle(x+39,h-32,36,'51a9a8')
+            circle(x+51,h-39,7,INK)
+            line([(x+65,h-28),(x+131,h-20)],6,GOLD)
+            for side in [-1,1]:
+                a.pen.save()
+                a.pen.translate(x-9,h)
+                a.pen.rotate(.77+side*.34+.7*sin(t*23))
+                oval(-66,0,89,22,'7ad1fb',.76)
+                a.pen.restore()
+            if j in (1,2):
+                line([(330+123*sin(r*.07),444+37*sin(r*.14)) for r in range(91)],4,GOLD)
+                circle(330+123*sin(t*4),444+37*sin(t*8),8,WHITE)
+            badge(['BACKING OUT','FIGURE EIGHT','TWO STROKES','REVERSE GEAR','NECTAR POWER'][j])
+        elif n==107:
+            oval(360,737,251,79,'a86339')
+            for i in range(3):
+                x=191+165*i
+                if j>1:rings(x,606,108)
+                sprite('🐣' if j>=3 and p>.25*i else '🥚',x,637+8*sin(t*4+i),144,.08*sin(i+t*9))
+            for i in range(24):
+                line([(100+i*19,744+11*sin(i)),(151+i*19,770+13*sin(i))],8,'da975b')
+            sprite(icon,354,y-110,97,.16*u)
+            badge(['A NOISY NEST','AIR POCKET','TINY CALLS','HATCH TOGETHER','READY TO GO'][j])
+    elif n==108:
+        sea(536,t,7)
+        line([(128,546),(172,393),(211,546)],11,WHITE)
+        for i in range(3):arc(172,393,50+i*41,-.15,1.11,6,color,.54+.38*sin(t*3-i))
+        panel(346,647,161,152,'325082')
+        sprite('📱',427,722,115,.1*u)
+        for i in range(13):circle(146+39*i,567+38*sin(i*.7-t),6,BLUE)
+        if j>1:sprite(icon,186+46*u,708,101,-.11*u)
+        if j>=3:rings(222,682,128)
+        badge(['NO BARS','RADIO WAVES','SALT WATER','ACOUSTIC MODEM','MESSAGE SENT'][j])
+    elif n==109:
+        circle(360,598,187,INK)
+        circle(360,598,159,'394c72')
+        arc(360,598,159,0,tau,6,WHITE)
+        for i in range(12):
+            angle=i*pi/6+(t*2 if j==0 else int(t*8)*(pi/6+[0,-.12,0,-.035,.078][j]))
+            line([(360,598),(360+153*cos(angle),598+153*sin(angle))],14,color)
+        circle(360,598,32,WHITE)
+        circle(360,598,19,INK)
+        for i in range(8):box(136+i*57,810,46,14,color if i==int(t*8)%8 else WHITE,.9)
+        badge(['BACKWARD?','12 SPOKES','ONE STEP PER FRAME','A LITTLE SHORT','FRAME RATE'][j])
+    elif n==110:
+        if j<3:
+            panel(56,430,608,339)
+            for m,c in enumerate((BLUE,CORAL,WHITE)):
+                wave=[]
+                for x in range(62,659,3):
+                    d=209*cos(t*1.35)
+                    values=[math.exp(-((x-360-d)/58)**2),-math.exp(-((x-360+d)/58)**2)]
+                    wave.append((x,590-117*(sum(values) if m==2 else values[m])))
+                line(wave,6 if m==2 else 3,c,.98 if m==2 else .52)
+        else:
+            sprite('🎧',364,573,246)
+            for i in [-1,1]:
+                line([(x,762+34*i*sin(.07*x+4*t)) for x in range(94,626,3)],4,BLUE if i==1 else GOLD)
+            line([(97,762),(624,762)],4,WHITE)
+        badge(['A FLAT ROPE','KEEP WATCHING','ADD THE WAVES','OPPOSITE PRESSURE','TIMING MATTERS'][j])
+    elif n==111:
+        a.pen.save()
+        a.pen.rectangle(0,350,720,496)
+        a.pen.clip()
+        planet(364,904,226,0)
+        a.pen.restore()
+        for i in range(3):
+            x=153+207*i+35*sin(t+i)
+            h=516-63*(i==1)
+            sprite('🛰',x,h,101,.09*u)
+            if j in (1,2,4):
+                line([(x,h+23),(356,684)],3,MINT,.66)
+                f=(t*1.5)%1
+                circle(x+(356-x)*f,h+(684-h)*f,7,GOLD)
+        sprite('🚗',356+106*u*(j==3),648,96)
+        if j in (0,3):
+            arc(357,683,125,pi,tau,29,INK)
+            arc(357,683,125,pi,tau,5,WHITE)
+        badge(['TUNNEL','SIGNAL TIME','CLOCK ERROR','ESTIMATED PATH','POSITION FIX'][j])
+    elif n==112:
+        panel(73,442,570,341,'30385b')
+        circle(360,610,151,'808a9a')
+        sprite('🍕',355,603,226,t*.9 if j>2 else 0)
+        for i in range(4):
+            for m in range(3):
+                lum=.35+.23*cos(t*3+i*pi+m*pi)
+                glow(170+i*126,506+m*108,83,CORAL if (i+m)%2 else BLUE,lum)
+        if j==1:
+            for s in [-1,1]:
+                line([(x,614+44*sin(x*.041+s*t*2)) for x in range(92,631,4)],4,MINT,.8)
+        if j in (0,2):
+            sprite('🔥',489,532,64+7*u)
+            sprite('❄',233,681,77)
+        badge(['HOT AND COLD','BOUNCING WAVES','WATER MOLECULES','ROTATION','REST TIME'][j])
+    elif n==113:
+        panel(112,403,495,408,'975735')
+        circle(322,609,186,INK)
+        for i in range(20):arc(322,609,59+i*6,0,tau,1,WHITE,.24)
+        circle(322,609,57,CORAL)
+        angle=t*(2.75 if j<4 else 2.75-1.2*p)
+        circle(322+38*cos(angle),609+38*sin(angle),8,GOLD)
+        circle(321,609,7,WHITE)
+        line([(561,467),(540,657),(476-53*p,714)],14,WHITE)
+        circle(561,467,22,INK)
+        for i in range(3):sprite('🎵',168+i*145,477-86*((t*.47+i*.31)%1),52,.12*u)
+        badge(['NO ELECTRICITY','SPIRAL GROOVE','THE NEEDLE','MOVING AIR','LOWER PITCH'][j])
+    elif n==114:
+        for i in range(4):
+            a.pen.save()
+            a.pen.translate(358,549)
+            a.pen.rotate(i*pi/2+t*3.1)
+            oval(91,0,94,32,color)
+            a.pen.restore()
+        circle(358,549,41,WHITE)
+        circle(358,549,22,INK)
+        for i in range(7):
+            x=140+i*71
+            h=678+(i*19+t*68)%83
+            arrow(x,h,13*sin(t+i),59,BLUE)
+        if j<3:actor(347,840,.5,t,'stand')
+        sprite(icon,575,472+13*u,81)
+        badge(['CHECK THE READING','MOVING AIR','EVAPORATION','MOTOR HEAT','EMPTY ROOM'][j])
 questions=(ROOT/'questions.txt').read_text().splitlines()
 if __name__=='__main__':
     num=sys.argv[1]
