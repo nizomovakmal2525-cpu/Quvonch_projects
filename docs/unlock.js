@@ -14,21 +14,32 @@
   const hash=async name=>Array.from(new Uint8Array(await cryptoAPI.digest('SHA-256',utf.encode(name))),
     b=>b.toString(16).padStart(2,'0')).join('');
   async function start(credential){
-    const data=await (await get('account.json')).json();
-    let raw=sessionStorage.getItem(slot);
-    if(credential){
-      const secret=await cryptoAPI.importKey('raw',utf.encode(credential),'PBKDF2',false,['deriveBits']);
-      const bits=await cryptoAPI.deriveBits({name:'PBKDF2',salt:b64(data.salt),iterations:data.rounds,hash:'SHA-256'},secret,256);
-      raw=btoa(String.fromCharCode(...new Uint8Array(bits)));
+    const accounts=await (await get('account.json')).json();
+    const saved=sessionStorage.getItem(slot);
+    const secret=credential && await cryptoAPI.importKey('raw',utf.encode(credential),'PBKDF2',false,['deriveBits']);
+    let account,raw;
+    for(const data of [accounts,accounts.viewer].filter(Boolean)){
+      raw=saved;
+      if(secret){
+        const bits=await cryptoAPI.deriveBits({name:'PBKDF2',salt:b64(data.salt),iterations:data.rounds,hash:'SHA-256'},secret,256);
+        raw=btoa(String.fromCharCode(...new Uint8Array(bits)));
+      }
+      const key=await cryptoAPI.importKey('raw',b64(raw),'AES-GCM',false,['decrypt']);
+      try{
+        account=JSON.parse(decode(await cryptoAPI.decrypt({name:'AES-GCM',iv:b64(data.iv),additionalData:utf.encode('studio-v1')},key,b64(data.wrapped))));
+        break;
+      }catch(error){
+        if(error.name!=='OperationError')throw error;
+      }
     }
-    const key=await cryptoAPI.importKey('raw',b64(raw),'AES-GCM',false,['decrypt']);
-    const account=JSON.parse(decode(await cryptoAPI.decrypt({name:'AES-GCM',iv:b64(data.iv),additionalData:utf.encode('studio-v1')},key,b64(data.wrapped))));
+    if(!account)throw new DOMException('Invalid credentials','OperationError');
+    const folder=account.reader?'vault/view/':'vault/';
     const pk=await cryptoAPI.importKey('pkcs8',b64(account.pk),{name:'RSA-OAEP',hash:'SHA-256'},false,['unwrapKey']);
-    let index=await (await get('vault/index.json')).json();
+    let index=await (await get(folder+'index.json')).json();
     async function read(name){
       const id=await hash(name);
       if(!index[id])throw Error('missing');
-      const buf=await (await get('vault/'+id+'.bin?v='+index[id],'default')).arrayBuffer();
+      const buf=await (await get(folder+id+'.bin?v='+index[id],'default')).arrayBuffer();
       const aes=await cryptoAPI.unwrapKey('raw',buf.slice(0,384),pk,'RSA-OAEP','AES-GCM',false,['decrypt']);
       const data=await cryptoAPI.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:utf.encode(name)},aes,buf.slice(396));
       if(name.endsWith('.zip') && decode(data.slice(0,5))==='QZIP1'){
@@ -40,7 +51,7 @@
     }
     const cache=new Map();
     async function catalog(){
-      index=await (await get('vault/index.json')).json();
+      index=await (await get(folder+'index.json')).json();
       const batches=await Promise.all(index.groups.map(async name=>{
         const tag=index[await hash(name)];
         if(!cache.has(tag))cache.set(tag,JSON.parse(decode(await read(name))));
@@ -51,7 +62,7 @@
     const html=decode(await read(isLibrary?'library/index.html':'index.html'));
     sessionStorage.setItem(slot,raw);
     document.open();
-    window.studio={catalog,read,sync:account.sync};
+    window.studio={catalog,read,sync:account.sync,reader:account.reader};
     document.write(html);
     document.close();
     const logout=()=>{

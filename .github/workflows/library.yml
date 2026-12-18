@@ -16,6 +16,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             /docs/vault/index.json
+            /docs/vault/view/index.json
             /docs/index.html
             /docs/library/index.html
           sparse-checkout-cone-mode: false
@@ -30,6 +31,14 @@ jobs:
           for key in index:
               if key!='groups':
                   assert f'docs/vault/{key}.bin' in files
+          view=json.load(open('docs/vault/view/index.json'))
+          assert set(view['groups'])==set(index['groups'])
+          for key,digest in view.items():
+              if key.startswith('preview:'):
+                  video=key.split(':')[1]
+                  assert index[video]==digest and view[video]!=digest
+              elif key!='groups':
+                  assert f'docs/vault/view/{key}.bin' in files
           for f in ('docs/index.html','docs/library/index.html'):
               assert 'id="login"' in open(f).read()
           PY

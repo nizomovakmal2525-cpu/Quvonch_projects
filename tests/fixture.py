@@ -24,6 +24,8 @@ def account():
         with patch.multiple(vault,SOURCE=source,VAULT=root/'vault',ACCOUNT=root/'account.json'), \
                 patch('builtins.input',return_value='fixture'),patch('getpass.getpass',return_value=password):
             vault.initialize()
-            vault.publish(rows)
+            vault.add_viewer('fixture',password,'guest',password+'-viewer')
+            with patch('animation.previews.render',return_value=b'preview'):
+                vault.publish(rows)
         files={f.relative_to(root).as_posix(): f.read_bytes() for f in root.rglob('*') if f.is_file()}
     return password,files

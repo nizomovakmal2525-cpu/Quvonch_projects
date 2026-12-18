@@ -10,10 +10,12 @@ const eventId=e=>hash(JSON.stringify([0,e.pubkey,e.created_at,e.kind,e.tags,e.co
 const kind=30078;
 
 export async function connect(code,ui){
-  const secret=await hash('sign:'+code);
-  const pubkey=hex(schnorr.getPublicKey(secret));
-  const aes=await crypto.subtle.importKey('raw',await hash('encrypt:'+code),'AES-GCM',false,['encrypt','decrypt']);
-  const store='quvonch.state.'+pubkey;
+  const reader=ui.reader;
+  const secret=reader?null:await hash('sign:'+code);
+  const pubkey=reader?reader.pubkey:hex(schnorr.getPublicKey(secret));
+  const bytes=reader?Uint8Array.from(atob(reader.aes),c=>c.charCodeAt(0)):await hash('encrypt:'+code);
+  const aes=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,reader?['decrypt']:['encrypt','decrypt']);
+  const store=(reader?'quvonch.viewer.snapshot.':'quvonch.state.')+pubkey;
   const saved=JSON.parse(localStorage.getItem(store)||'null');
   const device=saved?.device||hex(random());
   let clock=saved?.clock||0;
@@ -26,6 +28,7 @@ export async function connect(code,ui){
   function merge(entries){
     let changed=false;
     for(const [id,value] of entries){
+      if(reader && id[0]!=='u')continue;
       const old=state.get(id);
       if(!old||value[0]>old[0]||(value[0]===old[0]&&value[1]>old[1])){
         state.set(id,value);
@@ -46,12 +49,12 @@ export async function connect(code,ui){
     for(const id of items)if(!state.has(type+id))state.set(type+id,[1,device,true]);
   }
   function status(){
-    const ok=acknowledged && ready.size>0;
+    const ok=(reader||acknowledged) && ready.size>0;
     ui.status(ok,ok?'Sinxronlash faol. Belgilar serverda saqlandi.':
       'Tasdiq kutilmoqda. Belgilar shu qurilmada saqlangan. Ulanish avtomatik qayta tekshiriladi.');
   }
   function publish(ws){
-    if(latest && ws.readyState===1)ws.send(JSON.stringify(['EVENT',latest]));
+    if(!reader && latest && ws.readyState===1)ws.send(JSON.stringify(['EVENT',latest]));
   }
   async function sign(version){
     const iv=random();
@@ -66,6 +69,7 @@ export async function connect(code,ui){
     sockets.forEach(publish);
   }
   function queue(){
+    if(reader)return;
     clearTimeout(timer);
     latest=null;
     acknowledged=false;
@@ -77,7 +81,7 @@ export async function connect(code,ui){
       sign(version).catch(status);
     },450);
   }
-  ui.onChange((type,id,checked,when=Date.now())=>{
+  if(!reader)ui.onChange((type,id,checked,when=Date.now())=>{
     const field=type+id;
     state.set(field,[Math.max(when,(state.get(field)?.[0]||0)+1),device,checked]);
     persist();

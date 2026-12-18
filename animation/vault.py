@@ -21,15 +21,33 @@ def initialize():
     login=input('Login: ').strip()
     password=getpass.getpass('Password: ')
     assert login and password
+    ACCOUNT.write_text(json.dumps(make_account(login,password))+'\n')
+
+def make_account(login,password,**permissions):
     private=rsa.generate_private_key(public_exponent=65537,key_size=3072)
     public=private.public_key().public_bytes(ser.Encoding.PEM,ser.PublicFormat.SubjectPublicKeyInfo)
     inner=dict(pk=b64(private.private_bytes(ser.Encoding.DER,ser.PrivateFormat.PKCS8,ser.NoEncryption())),
-               sync=b64(os.urandom(32)))
+               sync=b64(os.urandom(32)),**permissions)
     salt,iv=os.urandom(24),os.urandom(12)
     rounds=1200000
     key=hashlib.pbkdf2_hmac('sha256',(login+'\0'+password).encode(),salt,rounds,32)
     wrapped=AESGCM(key).encrypt(iv,json.dumps(inner).encode(),b'studio-v1')
-    ACCOUNT.write_text(json.dumps(dict(salt=b64(salt),iv=b64(iv),rounds=rounds,wrapped=b64(wrapped),public=public.decode()))+'\n')
+    return dict(salt=b64(salt),iv=b64(iv),rounds=rounds,wrapped=b64(wrapped),public=public.decode())
+
+def add_viewer(owner, password, viewer, viewer_password):
+    from cryptography.hazmat.primitives.asymmetric import ec
+    account=json.loads(ACCOUNT.read_text())
+    if not viewer or not viewer_password or viewer==owner or 'viewer' in account:
+        raise ValueError('Invalid or existing viewer')
+    key=hashlib.pbkdf2_hmac('sha256',(owner+'\0'+password).encode(),base64.b64decode(account['salt']),account['rounds'],32)
+    inner=json.loads(AESGCM(key).decrypt(base64.b64decode(account['iv']),base64.b64decode(account['wrapped']),b'studio-v1'))
+    # Give the reader verification and decryption capabilities only, never the signing seed.
+    def derive(prefix):
+        return hashlib.sha256((prefix+inner['sync']).encode()).digest()
+    signer=ec.derive_private_key(int.from_bytes(derive('sign:'),'big'),ec.SECP256K1())
+    pubkey=signer.public_key().public_numbers().x.to_bytes(32,'big').hex()
+    account['viewer']=make_account(viewer,viewer_password,reader=dict(pubkey=pubkey,aes=b64(derive('encrypt:'))))
+    ACCOUNT.write_text(json.dumps(account)+'\n')
 
 def seal(data,name,public):
     nonce=os.urandom(12)
@@ -59,15 +77,21 @@ def compact_archive(name, data, sources):
 
 
 def publish(rows):
-    VAULT.mkdir(exist_ok=True)
-    public=ser.load_pem_public_key(json.loads(ACCOUNT.read_text())['public'].encode())
+    account=json.loads(ACCOUNT.read_text())
+    publish_to(rows,VAULT,account)
+    if 'viewer' in account:
+        publish_to(rows,VAULT/'view',account['viewer'],viewer=True)
+
+def publish_to(rows,folder,account,viewer=False):
+    folder.mkdir(exist_ok=True)
+    public=ser.load_pem_public_key(account['public'].encode())
     processed=set()
-    manifest=VAULT/'index.json'
+    manifest=folder/'index.json'
     index=json.loads(manifest.read_text()) if manifest.exists() else {}
     def put(name,data):
         ident=hashlib.sha256(name.encode()).hexdigest()
         digest=hashlib.sha256(data).hexdigest()
-        path=VAULT/(ident+'.bin')
+        path=folder/(ident+'.bin')
         if index.get(ident)==digest and path.exists():
             return
         temp=path.with_suffix('.tmp')
@@ -76,8 +100,15 @@ def publish(rows):
         index[ident]=digest
     # A separate encrypted catalog per batch allows appending without decrypting older entries.
     sources={(r.get('archive'),Path(r['src']).name):r['src'] for r in rows}
+    if viewer:
+        if __package__:
+            from .previews import publish_previews
+        else:
+            from previews import publish_previews
+        publish_previews(rows,SOURCE,index,put,folder)
+        rows=[{k:v for k,v in r.items() if k!='archive'} for r in rows]
     for row in rows:
-        for field in ('src','poster','archive'):
+        for field in (('poster',) if viewer else ('src','poster','archive')):
             name=row.get(field)
             if name and name not in processed:
                 data=(SOURCE/name).read_bytes()
@@ -96,7 +127,7 @@ def publish(rows):
     for name in ['library/index.html','index.html']:
         if (ROOT/'web'/name).exists():
             put(name,(ROOT/'web'/name).read_bytes())
-    for path in SOURCE.glob('Quvonch-*'):
+    for path in ([] if viewer else SOURCE.glob('Quvonch-*')):
         if path.name not in processed:
             put(path.name,path.read_bytes())
     manifest.write_text(json.dumps(index,indent=1)+'\n')

@@ -3,6 +3,12 @@ const video = el('preview')
 const status = el('status')
 let context, audio, transcriber
 const outputs = []
+function restrict(player) {
+  if (!window.studio.reader) return
+  player.setAttribute('controlslist','nodownload')
+  player.oncontextmenu = event => event.preventDefault()
+}
+restrict(video)
 
 el('source').onchange = () => {
   URL.revokeObjectURL(video.src)
@@ -135,7 +141,9 @@ async function render({a,b}, lines, idx) {
   link.href=url
   link.download=el('platform').value+'-'+idx+'.'+mimeType.split('/')[1].split(';')[0]
   link.textContent='↓ '+link.download
-  card.append(player,link)
+  restrict(player)
+  card.append(player)
+  if (!window.studio.reader) card.append(link)
   el('results').append(card)
 }
 

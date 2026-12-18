@@ -29,7 +29,7 @@ def observe(ws):
     ws.on('framereceived', frame)
 
 
-def profile(browser, width):
+def profile(browser, width, viewer=False):
     page = browser.new_page(viewport={'width': width, 'height': 850})
     page.on('websocket', observe)
     page.set_default_timeout(25000)
@@ -39,8 +39,8 @@ def profile(browser, width):
     page.route('**/account.json',fixture)
     page.route('**/vault/**',fixture)
     page.goto(URL,wait_until='domcontentloaded')
-    page.fill('#user','fixture')
-    page.fill('#password',password)
+    page.fill('#user','guest' if viewer else 'fixture')
+    page.fill('#password',password+'-viewer' if viewer else password)
     page.click('#enter')
     page.wait_for_selector('#sync[data-status=ok]')
     return page
@@ -95,12 +95,27 @@ def check(browser):
     phone.click('#done')
     expect_marks(desktop, [first], [first])
     notice('Phone upload check reached desktop')
+    viewer=profile(browser,1280,viewer=True)
+    viewer.wait_for_function("document.querySelector('#doneCount').textContent==='1'")
+    viewer.click('#uploaded')
+    assert viewer.is_checked('#done') and viewer.is_disabled('#done')
+    assert viewer.locator('.check input:enabled, #mp4, #zip').count()==0
+    assert viewer.evaluate("async () => new TextDecoder().decode(await studio.read('test0.mp4'))")=='preview'
+    assert viewer.get_attribute('#player','controlslist')=='nodownload'
+    viewer.evaluate("document.querySelector('#done').dispatchEvent(new Event('change'))")
+    viewer.click('#save')
+    viewer.wait_for_selector('#sync[data-status=ok]')
+    assert viewer.evaluate("localStorage.getItem('quvonch.uploaded.v1')===null")
+    assert desktop.locator('#mp4').count()==1 and desktop.is_enabled('#done')
     desktop.click('#uploaded')
     assert desktop.locator('.groupTitle').count()==1
     assert 'Kosmos va sayyoralar' in desktop.locator('.groupTitle').inner_text()
     notice('Category filter and uploaded group verified after phone sync')
     desktop.click('#done')
     expect_marks(phone, [], [first])
+    viewer.wait_for_function("document.querySelector('#doneCount').textContent==='0'")
+    viewer.close()
+    notice('Guest saw owner changes, received preview only and had no upload or video download controls')
     notice('Desktop uncheck reached phone')
     second = phone.evaluate('decodeURIComponent(location.hash.slice(1))')
     assert second and second != first
