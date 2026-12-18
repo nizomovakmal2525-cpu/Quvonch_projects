@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video kutubxonasi · Quvonch Studio</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img width="36" height="36" alt="" src="logo.svg">Quvonch <span>Studio</span></a>
+  <nav>
+    <button id="home" aria-pressed="true"><i data-icon="clapperboard"></i>Videolar</button>
+    <button id="saved" aria-pressed="false"><i data-icon="bookmark"></i>Saqlanganlar <small id="stars"></small></button>
+  </nav>
+  <a class="editor" href="../"><i data-icon="video"></i>Video muharriri<i data-icon="arrow-up-right"></i></a>
+</header>
+<main>
+<aside>
+  <div class="tools">
+    <div class="line"><h1>Kutubxona <small id="count"></small></h1><button class="square" id="refresh" title="Yangilash" aria-label="Yangilash"><i data-icon="rotate-cw"></i></button></div>
+    <div class="search"><i data-icon="search"></i><input type="search" id="query" aria-label="Video qidirish" placeholder="Video qidirish…"><button id="filter" aria-expanded="false" aria-controls="filters" title="Filtrlar" aria-label="Filtrlar"><i data-icon="sliders-horizontal"></i></button></div>
+    <div id="filters" hidden>
+      <label>To‘plam<select id="pack"><option value="">Barchasi</option></select></label>
+      <label>Video tili<select id="lang"><option value="">Barchasi</option><option value="en">Inglizcha</option><option value="uz">O‘zbekcha</option></select></label>
+      <button id="reset">Filtrlarni tozalash</button>
+    </div>
+    <div class="line sort"><span id="matches"></span><label><select id="order" aria-label="Tartiblash"><option value="recent">Avval yangilari</option><option value="old">Avval eskilari</option><option value="az">Nomi A–Z</option><option value="length">Avval uzunlari</option></select><i data-icon="chevron-down"></i></label></div>
+  </div>
+  <div id="list" aria-label="Videolar">Yuklanmoqda…</div>
+</aside>
+<section id="watch" hidden>
+  <div class="preview">
+    <div class="line switch">
+      <button id="back"><i data-icon="list-video"></i>Ro‘yxat</button>
+      <span id="place"></span>
+      <div class="arrows">
+        <button class="square" id="prev" title="Avvalgi video" aria-label="Avvalgi video"><i data-icon="chevron-left"></i></button>
+        <button class="square" id="next" title="Keyingi video" aria-label="Keyingi video"><i data-icon="chevron-right"></i></button>
+      </div>
+    </div>
+    <div class="screen">
+      <video id="player" controls playsinline preload="metadata"></video>
+      <button id="start" aria-label="Videoni ijro etish"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z" fill="white"/></svg></button>
+      <button class="square" id="save" aria-label="Saqlash" title="Saqlash"><i data-icon="bookmark"></i></button>
+    </div>
+    <div class="download"><a id="mp4" class="primary" download><i data-icon="download"></i>MP4 yuklab olish</a><a id="zip" download><i data-icon="folder-archive"></i>ZIP</a></div>
+  </div>
+  <section class="detail">
+    <div class="line head">
+      <h2><svg width="27" height="21" viewBox="0 0 28 20"><rect y="0" width="28" height="20" rx="6" fill="#f22"/><path d="M11 5L20 10L11 15Z" fill="white"/></svg>YouTube uchun</h2>
+      <button class="square" id="link" aria-label="Video havolasini nusxalash" title="Video havolasini nusxalash"><i data-icon="link"></i></button>
+    </div>
+    <div class="fields">
+      <div id="info"></div>
+      <div id="metadata"></div>
+      <div class="actions">
+        <button id="all"><i data-icon="copy"></i>Barchasini nusxalash</button>
+        <button class="square" id="textfile" title="TXT yuklab olish" aria-label="TXT yuklab olish"><i data-icon="file-text"></i></button>
+      </div>
+    </div>
+  </section>
+</section>
+<section id="empty" hidden><i data-icon="clapperboard"></i><h2>Video topilmadi</h2><p></p><button class="primary">Barcha videolar</button></section>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="manual"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button><p>Matnni belgilang va nusxalang</p><textarea readonly rows="10"></textarea></dialog>
+<script src="app.js" defer></script>
+</body></html>
