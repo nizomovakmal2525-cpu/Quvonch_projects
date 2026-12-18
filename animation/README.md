@@ -98,13 +98,13 @@ The published English tracks are available on `recordings-50100871661` for speed
 
 ### Second English collection
 
-The [new collection](../docs/Quvonch-02-English-7.zip) covers black holes, rings, Martian sunsets, echoes, eclipses, meteors and gravity. The [first collection](../docs/Quvonch-01-English-8.zip) contains the original eight English shorts.
+The [new collection](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/library/) covers black holes, rings, Martian sunsets, echoes, eclipses, meteors and gravity. The [first collection](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/library/) contains the original eight English shorts.
 
 For an offline render, extract the tracks for `blackhole`, `rings`, `mars`, `echo`, `eclipse` and `gravity` from `recordings-50102747108`. Use `series-en-50102860947` for the complete `meteor` narration. Each episode uses six numbered WAV files. Substitute the episode name for `moon` in the command above.
 
 ### Third English collection
 
-[Download seven 50–59 second shorts](../docs/Quvonch-03-English-7.zip). The episode names are `aurora`, `rainbow`, `orbit`, `tides`, `venus`, `tunnel` and `snow`. Reuse the tracks from `series-en-50104344179` as shown above. To reproduce the timing from the animation directory, run
+[Download seven 50–59 second shorts](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/library/). The episode names are `aurora`, `rainbow`, `orbit`, `tides`, `venus`, `tunnel` and `snow`. Reuse the tracks from `series-en-50104344179` as shown above. To reproduce the timing from the animation directory, run
 
 ```bash
 python fit_episode.py ../recordings/audio-aurora /tmp/fit-aurora
@@ -116,11 +116,11 @@ The fitting step changes narration tempo only when the estimated total falls out
 
 ### Fourth English collection
 
-[Download seven shorts about everyday physics and Earth science](../docs/Quvonch-04-English-7.zip). The episode names are `popcorn`, `iceberg`, `windows`, `siren`, `volcano`, `compass` and `bubble`. Fetch `series-en-50108708643` to reuse the recorded tracks. Follow the timing and render steps for the third collection, replacing `aurora` with the desired episode name.
+[Download seven shorts about everyday physics and Earth science](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/library/). The episode names are `popcorn`, `iceberg`, `windows`, `siren`, `volcano`, `compass` and `bubble`. Fetch `series-en-50108708643` to reuse the recorded tracks. Follow the timing and render steps for the third collection, replacing `aurora` with the desired episode name.
 
 ### What If collections 05 through 12
 
-[Downloads and YouTube text](../docs/Quvonch-50.html). The eight packs contain 50 original shorts in order. The last pack has one episode. Each archive contains the video and matching text per episode plus a YouTube CSV.
+[Downloads and YouTube text](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/library/). The eight packs contain 50 original shorts in order. The last pack has one episode. Each archive contains the video and matching text per episode plus a YouTube CSV.
 
 Use Python with the animation requirements, FFmpeg, DejaVu Sans and Noto Color Emoji installed. The animation uses the Noto Color Emoji font for illustrated symbols and Cairo for backgrounds, diagrams, actors and captions. Run these commands from the repository root on Linux to reuse the recorded tracks without contacting Vibi.
 
@@ -142,13 +142,9 @@ Each script row in atlas contains the episode number, English and Uzbek prompts,
 
 ## Video kutubxonasi
 
-Yangi rolikni alohida chiqarishda `make.py` uchun natija yo‘lini `docs/nom.mp4` deb bering.
-Ssenariyga `"youtube": {"Title": "...", "Description": "...", "Tags": "tag1, tag2", "Language": "en", "Uzbek title": "..."}` qo‘shing.
-Bu ma’lumotlar `docs/nom.youtube.json` fayliga yoziladi. Boshqa generatorlarda ham MP4 yoniga shu shakldagi JSON qo‘ying.
-To‘plam uchun `docs/Quvonch-NN-What-If.zip` ichida MP4 fayllar va `YouTube.csv` bo‘lsin.
-CSV ustunlari `Filename,Title,Description,Tags,Uzbek title`. Har bir yangi rolik va to‘plamga yangi fayl nomi bering.
-
-`python animation/library.py` FFmpeg orqali muqovalarni va katalogni yangilaydi.
-`make.py` va `atlas/pack.py` buni avtomatik bajaradi. Yangi fayllarni katalog bilan birga main tarmog‘iga yuboring.
-GitHub Actions ham main tarmog‘iga kelgan MP4, JSON va to‘plamlarni tekshiradi.
-`docs/` ichidagi fayllar GitHub Pages orqali hammaga ochiq.
+Yangi roliklarni `.studio/` ichiga saqlang. Bu papka Git uchun yopiq. Har bir MP4 yonida `.youtube.json` bo‘lsin.
+Ssenariydagi `youtube` obyektiga Title, Description, Tags, Language, Uzbek title maydonlarini yozing.
+ZIP uchun `.studio/Quvonch-NN-What-If.zip` ichida MP4 va YouTube.csv bo‘lsin. Yangi to‘plamga yangi raqam bering.
+`python animation/library.py` FFmpeg bilan muqova tayyorlaydi va yangi fayllarni ochiq kalit bilan shifrlaydi.
+`make.py` va `atlas/pack.py` buni avtomatik bajaradi. Yangi shifrlangan fayllarni `docs/vault/` bilan birga yuboring.
+Birinchi marta sozlangan `docs/account.json` faylini almashtirmang. Unda videolarni ochish uchun zarur bo‘lgan shifrlangan kalit bor.

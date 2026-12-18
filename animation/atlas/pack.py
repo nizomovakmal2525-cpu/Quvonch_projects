@@ -4,7 +4,8 @@ from html import escape
 import re, io, zipfile, csv, json, subprocess, sys
 
 root=Path(__file__).parent
-docs=root.parents[1]/'docs'
+docs=root.parents[1]/'.studio'
+docs.mkdir(exist_ok=True)
 out=Path('/tmp/atlas/out')
 questions=(root/'questions.txt').read_text().splitlines()
 collections=['G‘ayrioddiy qobiliyatlar','Kosmos bo‘ylab sayohat','Hayvonlar olami','Matematik jumboqlar','Ob-havo va tabiat','Shahar va texnologiya','Kundalik ilm-fan','Kelajakdan xabar']

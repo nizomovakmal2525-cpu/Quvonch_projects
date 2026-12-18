@@ -16,6 +16,9 @@ FPS = 24
 
 def render(script, output, recordings=None, vibi=False):
     doc = json.loads(script.read_text(encoding='utf8'))
+    if output.resolve().parent == Path(__file__).resolve().parents[1]/'docs':
+        output=output.parent.parent/'.studio'/output.name
+    output.parent.mkdir(exist_ok=True,parents=True)
     if output.exists():
         raise FileExistsError(output)
     if recordings and vibi:
@@ -57,7 +60,7 @@ def render(script, output, recordings=None, vibi=False):
                     encoder.stdin.write(surface.get_data())
         if encoder.returncode:
             raise RuntimeError('FFmpeg failed')
-    if output.resolve().parent == Path(__file__).resolve().parents[1]/'docs':
+    if output.resolve().parent == Path(__file__).resolve().parents[1]/'.studio':
         from library import register
         register(output, doc)
 

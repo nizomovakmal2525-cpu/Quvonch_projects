@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DOCS = ROOT.parent / 'docs'
+DOCS = ROOT.parent / '.studio'
 
 
 def write(path, content):
@@ -24,7 +24,7 @@ def probe(video):
 
 def build(docs=DOCS):
     base = docs/'library'
-    base.mkdir(exist_ok=True)
+    base.mkdir(parents=True,exist_ok=True)
     catalog = base/'catalog.json'
     old = {v['src']:v for v in json.loads(catalog.read_text())} if catalog.exists() else {}
     items = {}
@@ -90,6 +90,12 @@ def build(docs=DOCS):
     assert len(data)==len(items)
     write(catalog,(json.dumps(data,ensure_ascii=False,indent=1)+'\n').encode())
     print('Library:',len(data),'videos')
+    if docs==DOCS:
+        if __package__:
+            from .vault import publish
+        else:
+            from vault import publish
+        publish(data)
     return data
 
 

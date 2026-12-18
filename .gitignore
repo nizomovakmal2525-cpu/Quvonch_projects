@@ -2,3 +2,10 @@
 .env.*
 !.env.example
 .vibi-cache/
+
+.studio/
+__pycache__/
+docs/*.mp4
+docs/*.zip
+docs/*.jpg
+docs/*.youtube.json

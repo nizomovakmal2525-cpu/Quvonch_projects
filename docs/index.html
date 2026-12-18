@@ -1,102 +1,30 @@
 <!doctype html>
-<html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,">
-<title>Quvonch • Video studiya</title>
+<html lang="uz"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Quvonch Studio · Kirish</title>
+<link rel="icon" href="library/logo.svg">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101116;color:#fafaf6;font:16px system-ui}
-main{max-width:980px;margin:auto;padding:28px 5%}header,section,.row{display:flex;gap:20px;align-items:center;justify-content:space-between}
-header{border-bottom:1px solid #33353e;padding-bottom:24px;font-weight:750;font-size:21px}
-b,a{color:#cbff69}small,p{color:#b6bac9;font-weight:400}small{font-size:13px}
-h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.055em;line-height:1.04;margin:48px 0 15px}
-form,article{background:#1c1e26;border:1px solid #31343e;border-radius:22px;padding:clamp(16px,4vw,32px);margin:28px 0}
-label{display:block;flex:1;min-width:0;font-size:14px;font-weight:600}
-input,select,button{border:1px solid #404350;background:#14151b;color:white;padding:14px;border-radius:11px;font:inherit;width:100%;margin:9px 0 19px}
-input::file-selector-button{background:#363946;border:0;border-radius:6px;padding:7px;color:white;margin-right:10px}
-button{background:#cbff69;color:#101116;font-weight:750;cursor:pointer;margin:10px 0 0}button:disabled{opacity:.65}
-input[type=checkbox]{width:auto;accent-color:#cbff69}video{width:100%;border-radius:12px;margin-bottom:12px;max-height:480px}
-section{align-items:stretch;flex-wrap:wrap}article{flex:1;min-width:210px;margin:10px 0;padding:14px}
-[role=alert]{color:#ffaf96}@media(max-width:650px){.row{display:block}header{font-size:18px}}
-.library{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
-.library article{display:flex;flex-direction:column;margin:0;min-width:0}
-.library h3{margin:6px 0 16px;font-size:18px}
-.library video{margin-top:auto;aspect-ratio:9/16;background:#101116}
-.library a{display:inline-block;padding:6px 0}
-</style>
-<main><header><span><b>▶</b> Quvonch Studio</span><small><a href="library/">Video kutubxonasi ↗</a></small></header>
-<h1>Bir video.<br><b>Eng qiziq lahzalar.</b></h1>
-<p>Videongiz qurilmangizda qoladi. Faylni tanlang va vertikal lavhalarni brauzerda tayyorlang.</p>
-<form id="editor">
-<div class="row"><label>Video fayl<input id="source" type="file" accept="video/*" required></label>
-<label>Subtitr · ixtiyoriy<input id="srt" type="file" accept=".srt"></label></div>
-<div class="row"><label>Platforma<select id="platform"><option>YouTube Shorts</option><option>Instagram Reels</option><option>TikTok</option></select></label>
-<label>Lavha tanlash<select id="mode"><option value="manual">Vaqt bo‘yicha</option><option value="auto">Avtomatik · SRT yoki Whisper</option></select></label></div>
-<div class="row"><label>Boshlanishi (soniya)<input type="number" id="start" min="0" value="0" step="0.1" required></label>
-<label>Davomiyligi<select id="duration"><option>15</option><option selected>30</option><option>60</option></select></label>
-<label>Lavhalar soni<input id="count" type="number" min="1" max="5" value="1" required></label></div>
-<label><input id="subs" type="checkbox" checked> Animatsiyali subtitrlar · SRT yoki avtomatik rejimda</label>
-<p><small>Avtomatik rejimda SRT bo‘lmasa, Whisper modeli yuklanadi (~80 MB). O‘zbekcha nutqni ham taniy oladi. Qisqa videolardan boshlang.</small></p>
-<button id="run">Lavhalarni yaratish →</button>
-<progress id="progress" hidden style="width:100%"></progress>
-<p id="status" role="status"></p>
-</form>
-<section id="results"></section>
-<h2 id="english" lang="en">English · Bella</h2>
-<p><a href="Quvonch-50.html">50 ta yangi What If videosi · 8 ta ZIP va YouTube matnlari →</a></p>
-<p><a href="Quvonch-04-English-7.zip" download>↓ 4-to‘plam · 7 ta yangi video · ZIP</a></p>
-<section class="library" lang="en" aria-labelledby="english">
-<article><h3>What If You Could See Inside a Popcorn Kernel Just Before It Pops?</h3><video controls playsinline preload="none" poster="popcorn-en.jpg" src="popcorn-en.mp4"></video><a href="popcorn-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Could See the 90% of an Iceberg Hidden Underwater?</h3><video controls playsinline preload="none" poster="iceberg-en.jpg" src="iceberg-en.mp4"></video><a href="iceberg-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If Your Airplane Window Had Sharp Corners?</h3><video controls playsinline preload="none" poster="windows-en.jpg" src="windows-en.mp4"></video><a href="windows-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Heard a Siren Change Pitch but the Driver Didn’t?</h3><video controls playsinline preload="none" poster="siren-en.jpg" src="siren-en.mp4"></video><a href="siren-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If Gas Bubbles Got Trapped Inside a Volcano?</h3><video controls playsinline preload="none" poster="volcano-en.jpg" src="volcano-en.mp4"></video><a href="volcano-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If Your Compass Didn’t Point to True North?</h3><video controls playsinline preload="none" poster="compass-en.jpg" src="compass-en.mp4"></video><a href="compass-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Tried to Blow a Square Bubble?</h3><video controls playsinline preload="none" poster="bubble-en.jpg" src="bubble-en.mp4"></video><a href="bubble-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-</section>
-<h2 lang="en" id="third">English · Third collection</h2>
-<p><a href="Quvonch-03-English-7.zip" download>↓ 3-to‘plam · 7 ta video · ZIP</a></p>
-<section class="library" lang="en" aria-labelledby="third">
-<article><h3>What If You Could See the Northern Lights From Above?</h3><video controls playsinline preload="none" poster="aurora-en.jpg" src="aurora-en.mp4"></video><a href="aurora-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Could See the Other Half of a Rainbow?</h3><video controls playsinline preload="none" poster="rainbow-en.jpg" src="rainbow-en.mp4"></video><a href="rainbow-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Could Watch 16 Sunrises in One Day?</h3><video controls playsinline preload="none" poster="orbit-en.jpg" src="orbit-en.mp4"></video><a href="orbit-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If the Moon Was Behind Your Missing Sandcastle?</h3><video controls playsinline preload="none" poster="tides-en.jpg" src="tides-en.mp4"></video><a href="tides-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If Your Birthday Came Before Your Planet Finished One Spin?</h3><video controls playsinline preload="none" poster="venus-en.jpg" src="venus-en.mp4"></video><a href="venus-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Jumped Into a Tunnel Through Earth?</h3><video controls playsinline preload="none" poster="tunnel-en.jpg" src="tunnel-en.mp4"></video><a href="tunnel-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Could Watch a Snowflake Grow From Its First Crystal?</h3><video controls playsinline preload="none" poster="snow-en.jpg" src="snow-en.mp4"></video><a href="snow-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-</section>
-<h2 lang="en" id="second">English · Second collection</h2>
-<div class="row"><a href="Quvonch-02-English-7.zip" download>↓ 2-to‘plam · 7 ta video · ZIP</a><a href="Quvonch-01-English-8.zip" download>↓ 1-to‘plam · 8 ta video · ZIP</a></div>
-<section class="library" lang="en" aria-labelledby="second">
-<article><h3>What If the Sun Turned Into a Black Hole Tonight?</h3><video controls playsinline preload="none" poster="blackhole-en.jpg" src="blackhole-en.mp4"></video><a href="blackhole-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If Earth Had Rings Like Saturn?</h3><video controls playsinline preload="none" poster="rings-en.jpg" src="rings-en.mp4"></video><a href="rings-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Watched a Blue Sunset on the Red Planet?</h3><video controls playsinline preload="none" poster="mars-en.jpg" src="mars-en.mp4"></video><a href="mars-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Could Measure a Canyon With One Shout?</h3><video controls playsinline preload="none" poster="echo-en.jpg" src="echo-en.mp4"></video><a href="echo-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If the Moon Were Too Far Away to Hide the Sun?</h3><video controls playsinline preload="none" poster="eclipse-en.jpg" src="eclipse-en.mp4"></video><a href="eclipse-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If the Shooting Star You Wished On Was a Speck of Dust?</h3><video controls playsinline preload="none" poster="meteor-en.jpg" src="meteor-en.mp4"></video><a href="meteor-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If Gravity Doubled While You Were Asleep?</h3><video controls playsinline preload="none" poster="gravity-en.jpg" src="gravity-en.mp4"></video><a href="gravity-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-</section>
-<h2 lang="en" id="originals">English · First collection</h2>
-<section class="library" lang="en" aria-labelledby="originals">
-<article><h3>What If You Could Run at 100 km/h but Had No Brakes?</h3><video controls playsinline preload="none" poster="speed-en.jpg" src="speed-en.mp4"></video><a href="speed-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Tried to Jump Off the Moon?</h3><video controls playsinline preload="none" poster="moon-en.jpg" src="moon-en.mp4"></video><a href="moon-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If Earth Stopped Spinning but You Kept Moving at 1,670 km/h?</h3><video controls playsinline preload="none" poster="yer-en.jpg" src="yer-en.mp4"></video><a href="yer-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If the Sun Went Out and You Had 8 Minutes of Light Left?</h3><video controls playsinline preload="none" poster="quyosh-en.jpg" src="quyosh-en.mp4"></video><a href="quyosh-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Dropped Mount Everest Into the Mariana Trench?</h3><video controls playsinline preload="none" poster="okean-en.jpg" src="okean-en.mp4"></video><a href="okean-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Could Tell How Close Lightning Struck by Counting to 6?</h3><video controls playsinline preload="none" poster="chaqmoq-en.jpg" src="chaqmoq-en.mp4"></video><a href="chaqmoq-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article><h3>What If You Woke Up the Size of an Ant?</h3><video controls playsinline preload="none" poster="chumoli-en.jpg" src="chumoli-en.mp4"></video><a href="chumoli-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-<article lang="en"><h3>What If You Could Freeze Time for 10 Seconds Just Once?</h3><video controls playsinline preload="none" poster="time-en.jpg" src="time-en.mp4"></video><a href="time-en.mp4" download>↓ Download MP4 · English · Bella</a></article>
-</section>
-<h2 id="uzbek">O‘zbekcha</h2>
-<section class="library" aria-labelledby="uzbek">
-<article><h3>Yer aylanishdan to‘xtasa…</h3><video controls playsinline preload="none" poster="yer.jpg" src="yer.mp4"></video><a href="yer.mp4" download>↓ MP4 yuklab olish</a></article>
-<article><h3>Quyosh o‘chsa…</h3><video controls playsinline preload="none" poster="quyosh.jpg" src="quyosh.mp4"></video><a href="quyosh.mp4" download>↓ MP4 yuklab olish</a></article>
-<article><h3>Okean tubiga sayohat</h3><video controls playsinline preload="none" poster="okean.jpg" src="okean.mp4"></video><a href="okean.mp4" download>↓ MP4 yuklab olish</a></article>
-<article><h3>Chaqmoq qanchalik uzoqda?</h3><video controls playsinline preload="none" poster="chaqmoq.jpg" src="chaqmoq.mp4"></video><a href="chaqmoq.mp4" download>↓ MP4 yuklab olish</a></article>
-<article><h3>Chumolidek kichraysangiz…</h3><video controls playsinline preload="none" poster="chumoli.jpg" src="chumoli.mp4"></video><a href="chumoli.mp4" download>↓ MP4 yuklab olish</a></article>
-<article><h3>2D animatsiya · Faqat 10 soniya</h3><video controls playsinline preload="none" poster="vaqt.jpg" src="vaqt.mp4"></video><a href="vaqt.mp4" download>↓ Faqat 10 soniya · MP4</a></article>
-<article><h3>2D animatsiya · Oyda sakrasangiz…</h3><video controls playsinline preload="none" poster="oy.jpg" src="oy.mp4"></video><a href="oy.mp4" download>↓ Oyda sakrasangiz · MP4</a></article>
-<article><h3>2D animatsiya · 100 km/soat</h3><video controls playsinline preload="none" poster="tezlik.jpg" src="tezlik.mp4"></video><div class="row"><a href="tezlik.mp4" download>↓ MP4 yuklab olish</a><a href="https://colab.research.google.com/github/nizomovakmal2525-cpu/Quvonch_projects/blob/main/animation/studio.ipynb">Colab’da yangi rolik yaratish →</a></div></article>
-</section>
-<video id="preview" playsinline controls hidden></video>
-<p><small>Eksport vaqtida sahifani ochiq saqlang. Brauzerga qarab MP4 yoki WebM yaratiladi. YouTube havolasi va Telegram uchun <a href="https://github.com/nizomovakmal2525-cpu/Quvonch_projects">server versiyasi</a>.</small></p>
-</main>
-<script type="module" src="./editor.js"></script></html>
+@font-face{font-family:Manrope;src:url(library/font.woff2)}
+*{box-sizing:border-box}
+body{font:15px Manrope,system-ui,sans-serif;background:radial-gradient(ellipse at 15% 0%,#ebe5ff,transparent 68%),#f6f7fc;color:#191b31;min-height:100svh;margin:0;display:grid;place-items:center;padding:18px}
+main{max-width:410px;width:100%;background:white;box-shadow:0 22px 80px #271c5c14;border-radius:24px;border:1px solid #e4e4ef;padding:clamp(22px,6vw,38px)}
+header{display:flex;align-items:center;font-weight:850;letter-spacing:-.6px;font-size:21px;gap:10px}
+span{color:#6845e8}h1{font-size:26px;margin:32px 0 7px;letter-spacing:-1px}p{color:#676f87;line-height:1.6;margin:0 0 26px;font-size:14px}
+label{display:block;font-size:14px;font-weight:750;margin:18px 0 7px}
+input,button{font:inherit;width:100%;height:48px;border:1px solid #d9dbea;border-radius:11px;padding:0 13px}
+input:focus{outline:3px solid #e4dbff;border-color:#6845e8}
+button{cursor:pointer;background:#6845e8;color:#fff;font-weight:750;border:0;margin-top:24px}
+button:disabled{opacity:.6}button:hover{background:#5733cb}
+#msg:not(:empty){display:block;margin-top:14px;font-size:14px;color:#ab2744}
+</style></head><body>
+<main><header><img src="library/logo.svg" width="38" alt=""><div>Quvonch <span>Studio</span></div></header>
+<h1>Hisobga kirish</h1><p>Videolar va saqlangan belgilarni ko‘rish uchun tizimga kiring.</p>
+<form id="login" method="post">
+<label for="user">Login</label><input id="user" required autocomplete="username" autocapitalize="none" spellcheck="false">
+<label for="password">Parol</label><input type="password" id="password" required autocomplete="current-password">
+<button id="enter">Kirish →</button>
+<output id="msg" role="alert"></output></form></main>
+<script src="unlock.js?v=1"></script>
+</body></html>

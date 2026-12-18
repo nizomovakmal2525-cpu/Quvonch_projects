@@ -1,6 +1,10 @@
 """Exercise the deployed library with disposable profiles and a fresh pairing key."""
 import json
 import os
+from fixture import account
+from urllib.parse import urlsplit
+
+password, files = account()
 from playwright.sync_api import sync_playwright
 
 URL = 'https://nizomovakmal2525-cpu.github.io/Quvonch_projects/library/'
@@ -29,24 +33,17 @@ def profile(browser, width):
     page = browser.new_page(viewport={'width': width, 'height': 850})
     page.on('websocket', observe)
     page.set_default_timeout(25000)
-    page.goto(URL, wait_until='domcontentloaded')
-    page.wait_for_selector('#save')
-    assert page.inner_text('#doneCount') == '0'
-    return page
-
-
-def pair(page, code=None):
-    page.click('#sync')
-    if code:
-        page.fill('#pairCode', code)
-        page.click('#join')
-    else:
-        page.click('#createCode')
+    def fixture(route):
+        path=urlsplit(route.request.url).path.split('/Quvonch_projects/')[1]
+        route.fulfill(body=files[path],content_type='application/octet-stream')
+    page.route('**/account.json',fixture)
+    page.route('**/vault/**',fixture)
+    page.goto(URL,wait_until='domcontentloaded')
+    page.fill('#user','fixture')
+    page.fill('#password',password)
+    page.click('#enter')
     page.wait_for_selector('#sync[data-status=ok]')
-    secret = page.input_value('#secretCode')
-    assert secret
-    page.keyboard.press('Escape')
-    return secret
+    return page
 
 
 def expect_marks(page, uploaded, saved):
@@ -61,13 +58,20 @@ def expect_marks(page, uploaded, saved):
 
 
 def check(browser):
+    guest=browser.new_page()
+    guest.goto(URL)
+    guest.wait_for_selector('#login')
+    for path in ['catalog.json','../tezlik.mp4','../Quvonch-15-What-If.zip']:
+        assert guest.request.get(URL+path).status==404
+    guest.close()
+    notice('Login required and legacy media URLs unavailable')
     desktop = profile(browser, 1280)
-    phone = profile(browser, 390)
     desktop.click('#save')
     first = desktop.evaluate('decodeURIComponent(location.hash.slice(1))')
-    code = pair(desktop)
+    expect_marks(desktop, [], [first])
     notice('Desktop received an acknowledgement from a public relay')
-    pair(phone, code)
+    phone = profile(browser, 390)
+    phone.bring_to_front()
     expect_marks(phone, [], [first])
     notice('Phone received the existing desktop bookmark')
     phone.click('#done')
@@ -84,7 +88,6 @@ def check(browser):
     desktop.close()
     phone.close()
     fresh = profile(browser, 1280)
-    pair(fresh, code)
     expect_marks(fresh, [second], [first])
     fresh.click('#uploaded')
     assert fresh.is_checked('#done')

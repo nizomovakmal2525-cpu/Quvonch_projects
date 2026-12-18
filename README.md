@@ -1,8 +1,7 @@
 # Quvonch_projects
 [Video kutubxonasi va YouTube matnlari](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/library/)
 
-[2D animatsiya generatori](animation/README.md) · [Tayyor rolik](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/tezlik.mp4)
-[50 ta yangi What If roligi va YouTube matnlari](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/Quvonch-50.html) · [CSV jadval](docs/Quvonch-50-YouTube.csv)
+[2D animatsiya generatori](animation/README.md)
 
 ## Quvonch Studio
 
@@ -37,8 +36,8 @@ Brauzerda `http://127.0.0.1:5050` manzilini oching. Faqat shaxsiy kompyuterda is
 
 ### Qurilmalar orasida belgilarni saqlash
 
-Kutubxonada «Sinxronlash» orqali birinchi qurilmada maxfiy kod yarating. Boshqa qurilmada shu kodni kiriting. Kodni hech kimga bermang. Uni bilgan odam belgilaringizni o‘qishi va o‘zgartirishi mumkin. Umumiy kompyuterda brauzer ma’lumotlarini tozalang. Qurilmani uzish eski kodni bekor qilmaydi.
+Kirish uchun har qurilmada bir xil login va paroldan foydalaning. Eski belgilar avval ishlatilgan brauzerdan birinchi kirishda birlashtiriladi. «Chiqish» joriy brauzer sessiyasini yopadi. Umumiy kompyuterda shaxsiy oynadan foydalaning. Parol sahifada shifrlangan kalitni ochadi. GitHub Pages server autentifikatsiyasini taqdim qilmaydi. Avval ochiq joylangan nusxalar Git tarixida saqlanadi.
 
-Belgilar avval brauzerga yoziladi. Sinxronlash yoqilganda Nostr serverlariga (relay.damus.io, nos.lol, relay.primal.net) shifrlangan nusxalar yuboriladi. Serverlar ulanish manzili, vaqt, xabar hajmi va tasodifiy identifikatorlarni ko‘radi. Saqlash muddati kafolatlanmaydi. Yashil rang kamida bitta server qabul qilganini bildiradi. Sariq bo‘lsa, ulanishni tekshiring. Tarmoqqa qaytganda kutubxonani qayta ochish ham mumkin.
+Belgilar avval brauzerga yoziladi. Tizimga kirganda Nostr serverlariga (relay.damus.io, nos.lol, relay.primal.net) shifrlangan nusxalar yuboriladi. Serverlar ulanish manzili, vaqt, xabar hajmi va tasodifiy identifikatorlarni ko‘radi. Saqlash muddati kafolatlanmaydi. Yashil rang kamida bitta server qabul qilganini bildiradi. Sariq bo‘lsa, ulanishni tekshiring. Tarmoqqa qaytganda kutubxonani qayta ochish ham mumkin.
 
 `docs/library/schnorr.js` is a locally bundled ESM export of `schnorr` from `@noble/curves/secp256k1` 1.9.7 using esbuild 0.25.12 (--bundle --format=esm --minify). See noble-LICENSE.txt.

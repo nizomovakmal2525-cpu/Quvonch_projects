@@ -1,41 +1,35 @@
-name: Refresh video library
+name: Check protected library
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'docs/*.mp4'
-      - 'docs/*.youtube.json'
-      - 'docs/Quvonch-*-What-If.zip'
-      - 'docs/Quvonch-*-YouTube.zip'
-      - 'animation/uz-titles.json'
-      - 'animation/library.py'
+    paths: ['docs/**', 'web/**', 'animation/vault.py', 'animation/library.py']
 permissions:
-  contents: write
-  pages: write
-concurrency: quvonch-library
+  contents: read
 jobs:
-  refresh:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: main
-      - name: Update catalog and video previews
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            /docs/vault/index.json
+            /docs/index.html
+            /docs/library/index.html
+          sparse-checkout-cone-mode: false
+      - name: Check for unencrypted media and missing vault files
         run: |
-          if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y ffmpeg
-          fi
-          python3 animation/library.py
-      - name: Publish changes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git add docs/library/catalog.json docs/library/media ':(glob)docs/*.jpg'
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name github-actions
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git commit -m "Refresh published video library"
-          git push origin HEAD:main
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          python - <<'PY'
+          import json, subprocess
+          files=set(subprocess.check_output(['git','ls-tree','-r','--name-only','HEAD','docs'],text=True).splitlines())
+          assert not any(f.endswith(('.mp4','.jpg','.zip','.csv','.youtube.json','catalog.json')) for f in files)
+          index=json.load(open('docs/vault/index.json'))
+          assert index['groups']
+          for key in index:
+              if key!='groups':
+                  assert f'docs/vault/{key}.bin' in files
+          for f in ('docs/index.html','docs/library/index.html'):
+              assert 'id="login"' in open(f).read()
+          PY

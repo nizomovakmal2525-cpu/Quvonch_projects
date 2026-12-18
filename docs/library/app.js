@@ -19,7 +19,55 @@ function icon(id) {
 }
 for (const i of document.querySelectorAll('[data-icon]')) i.replaceWith(icon(i.dataset.icon));
 const video = $('player');
-const source = name => '../'+name.split('/').map(encodeURIComponent).join('/');
+const vault=window.studio;
+const thumbs=new Map();
+let currentUrl, selectedFile;
+const getThumb=name=>{
+  if(!thumbs.has(name))thumbs.set(name,vault.read(name).then(data=>
+    URL.createObjectURL(new Blob([data],{type:'image/jpeg'}))).catch(err=>{thumbs.delete(name);throw err;}));
+  return thumbs.get(name);
+};
+const lazy=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)if(isIntersecting){
+    lazy.unobserve(target);
+    getThumb(target.dataset.file).then(url=>target.src=url).catch(()=>{});
+  }
+},{rootMargin:'200px'});
+function preview(v){
+  selectedFile=v.src;
+  video.removeAttribute('poster');
+  video.removeAttribute('src');
+  video.load();
+  if(currentUrl)URL.revokeObjectURL(currentUrl);
+  currentUrl=null;
+  getThumb(v.poster).then(url=>{if(selectedFile===v.src)video.poster=url;}).catch(()=>{});
+  $('start').disabled=true;
+  vault.read(v.src).then(data=>{
+    if(selectedFile!==v.src)return;
+    currentUrl=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));
+    video.src=currentUrl;
+    $('start').disabled=false;
+  }).catch(()=>{if(selectedFile===v.src)toast('Video ochilmadi. Internetni tekshiring.');});
+}
+function download(button,name,type){
+  button.href='#';
+  button.onclick=async e=>{
+    e.preventDefault();
+    if(button.dataset.busy)return;
+    button.dataset.busy='1';
+    try{
+      const reuse=name===selectedFile&&currentUrl;
+      if(!reuse)toast('Fayl tayyorlanmoqda…');
+      const url=reuse||URL.createObjectURL(new Blob([await vault.read(name)],{type}));
+      const link=el('a');
+      link.href=url;
+      link.download=name.split('/').pop();
+      link.click();
+      if(!reuse)setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }catch{toast('Faylni yuklab bo‘lmadi.');}
+    finally{delete button.dataset.busy;}
+  };
+}
 const pad = n => String(n).padStart(2,'0');
 const packName = v => v.pack ? pad(v.pack)+'-to‘plam' : v.language==='uz'?'O‘zbekcha':'Yangi videolar';
 const time = sec => Math.floor(sec/60)+':'+pad(sec%60);
@@ -99,11 +147,11 @@ function showDetails(v){
   }
   if(!v.description || !v.tags) $('metadata').append(el('p','YouTube matnlari hali to‘liq emas.'));
   $('info').replaceChildren(...[packName(v),v.language==='uz'?'O‘zbekcha':'Inglizcha',time(Math.round(v.seconds)),(v.bytes/1000000).toFixed(1)+' MB'].map(s=>el('span',s)));
-  $('mp4').href=source(v.src);
+  download($('mp4'),v.src,'video/mp4');
   $('mp4').download=v.src.split('/').pop();
   $('zip').hidden=!v.archive;
   if(v.archive){
-    $('zip').href=source(v.archive);
+    download($('zip'),v.archive,'application/zip');
     $('zip').title=packName(v)+'ni yuklab olish';
   }
   document.querySelector('.fields').scrollTop=0;
@@ -132,8 +180,7 @@ function select(v,scroll=true){
   if(active!==v){
     if(active?.src!==v.src || active?.bytes!==v.bytes){
       video.pause();
-      video.poster=source(v.poster);
-      video.src=source(v.src);
+      preview(v);
       $('start').hidden=false;
     }
     active=v;
@@ -172,6 +219,7 @@ function list(prefer=active?.src,scroll=true){
   $('filter').classList.toggle('on',!!(pack||lang));
   $('count').textContent=catalog.length;
   $('matches').textContent=visible.length+' ta video';
+  lazy.disconnect();
   const fragment=document.createDocumentFragment();
   for(const v of visible){
     const row=el('div',undefined,'row');
@@ -187,7 +235,8 @@ function list(prefer=active?.src,scroll=true){
     const thumb=el('span',undefined,'thumb');
     const image=el('img');
     image.loading='lazy';
-    image.src=source(v.poster);
+    image.dataset.file=v.poster;
+    lazy.observe(image);
     image.alt='';
     thumb.append(image,el('time',time(Math.round(v.seconds))));
     const caption=el('span');
@@ -256,9 +305,7 @@ async function refresh(manual=false){
   if(busy)return;
   busy=true;
   try{
-    const response=await fetch('catalog.json',{cache:'no-store'});
-    if(!response.ok) throw Error();
-    const text=await response.text();
+    const text=await vault.catalog();
     if(text===previous){if(manual)toast('Kutubxona yangilangan');return;}
     const records=JSON.parse(text);
     const first=!previous;
@@ -285,31 +332,15 @@ refresh();
 // Only opt-in devices load the signing library or contact relays.
 const pendingKey='quvonch.pending.v1';
 let syncChange=(type,id,checked)=>{
-  if(!localStorage.getItem(syncKey))return;
+
   const pending=JSON.parse(localStorage.getItem(pendingKey)||'{}');
   pending[type+id]=[checked,Date.now()];
   localStorage.setItem(pendingKey,JSON.stringify(pending));
 };
 $('sync').onclick=()=>$('devices').showModal();
-$('devices').onclose=()=>{
-  $('secretCode').type='password';
-  $('reveal').textContent='Ko‘rsatish';
-  $('pairCode').value='';
-};
-$('reveal').onclick=()=>{
-  const show=$('secretCode').type==='password';
-  $('secretCode').type=show?'text':'password';
-  $('reveal').textContent=show?'Yashirish':'Ko‘rsatish';
-};
-$('copyCode').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('secretCode').value);$('copyCode').textContent='Nusxalandi';}
-  catch{$('secretCode').type='text';$('secretCode').select();}
-};
-const syncKey='quvonch.sync.v1';
+$('retry').onclick=()=>location.reload();
 function connectDevices(code){
-  $('setup').hidden=true;
-  $('connected').hidden=false;
-  $('secretCode').value=code;
+
   $('sync').dataset.status='wait';
   $('syncStatus').textContent='Ulanmoqda…';
   import('./sync.js?v=1').then(({connect})=>connect(code,{
@@ -334,30 +365,4 @@ function connectDevices(code){
     }
   })).catch(()=>{$('syncStatus').textContent='Ulanib bo‘lmadi. Internet va brauzer xotirasini tekshiring.';});
 }
-async function pair(create){
-  try{
-    const raw=create?Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''):$('pairCode').value.toLowerCase().replace(/[\s-]/g,'');
-    const seed=raw.slice(0,32);
-    const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(seed)));
-    const checked=seed+[...sum.slice(0,2)].map(x=>x.toString(16).padStart(2,'0')).join('');
-    if(!create && (!/^[a-f0-9]{36}$/.test(raw)||raw!==checked)){
-      $('syncStatus').textContent='Kod noto‘g‘ri. Birinchi qurilmadagi kodni to‘liq kiriting.';
-      return;
-    }
-    const code=checked.match(/.{6}/g).join('-');
-    localStorage.setItem(syncKey,code);
-    $('pairCode').value='';
-    connectDevices(code);
-  }catch{$('syncStatus').textContent='Kod saqlanmadi. Brauzer xotirasini tekshiring.';}
-}
-$('createCode').onclick=()=>pair(true);
-$('join').onclick=()=>pair(false);
-$('retry').onclick=()=>location.reload();
-$('leave').onclick=()=>{
-  if(!confirm('Shu qurilmani uzasizmi? Belgilar brauzerda qoladi. Qayta ulanish uchun kod kerak.'))return;
-  localStorage.removeItem(pendingKey);
-  localStorage.removeItem(syncKey);
-  location.reload();
-};
-window.addEventListener('storage',e=>{if(e.key===syncKey||e.key===null)location.reload();});
-try{const code=localStorage.getItem(syncKey);if(code)connectDevices(code);}catch{}
+connectDevices(vault.sync);

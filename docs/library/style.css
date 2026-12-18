@@ -188,3 +188,11 @@ header{gap:14px}
 @media(max-width:1060px) and (min-width:941px){#sync{font-size:0;gap:0}}
 @media(max-width:520px){header{gap:3px;padding-inline:7px}#sync{font-size:11px;gap:3px;padding:7px 4px}}
 @media(max-width:370px){#sync svg{display:none}header .brand{font-size:15px}}
+#exit{color:#655d7c}
+#exit:hover{background:#fff0ec;color:#b03d27}
+#start:disabled{opacity:.65;cursor:progress}
+#start:disabled svg{visibility:hidden}
+#start:disabled::before{position:absolute;content:'';width:22px;height:22px;border:3px solid #ffffff66;border-top-color:white;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:540px){header .editor{display:none}}
+@media(min-width:941px) and (max-width:1100px){header .brand{font-size:17px}}
