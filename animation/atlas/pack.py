@@ -90,3 +90,5 @@ if __name__=='__main__':
     for param in sys.argv[1:]:
         if param=='index':index()
         else:publish(int(param))
+    if sys.argv[1:]:
+        subprocess.run([sys.executable,str(root.parent/'library.py')],check=True)

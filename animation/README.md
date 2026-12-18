@@ -139,3 +139,16 @@ python atlas/pack.py 5 6 7 8 9 10 11 12 index
 ```
 
 Each script row in atlas contains the episode number, English and Uzbek prompts, five topic labels, five symbols and five narration passages separated by pipes. The renderer adjusts speech tempo to fit, estimates highlight timing from the recording and ends with the question in questions.txt. The separate What If voice packs workflow consumes Vibi credits for new recordings.
+
+## Video kutubxonasi
+
+Yangi rolikni alohida chiqarishda `make.py` uchun natija yo‘lini `docs/nom.mp4` deb bering.
+Ssenariyga `"youtube": {"Title": "...", "Description": "...", "Tags": "tag1, tag2", "Language": "en", "Uzbek title": "..."}` qo‘shing.
+Bu ma’lumotlar `docs/nom.youtube.json` fayliga yoziladi. Boshqa generatorlarda ham MP4 yoniga shu shakldagi JSON qo‘ying.
+To‘plam uchun `docs/Quvonch-NN-What-If.zip` ichida MP4 fayllar va `YouTube.csv` bo‘lsin.
+CSV ustunlari `Filename,Title,Description,Tags,Uzbek title`. Har bir yangi rolik va to‘plamga yangi fayl nomi bering.
+
+`python animation/library.py` FFmpeg orqali muqovalarni va katalogni yangilaydi.
+`make.py` va `atlas/pack.py` buni avtomatik bajaradi. Yangi fayllarni katalog bilan birga main tarmog‘iga yuboring.
+GitHub Actions ham main tarmog‘iga kelgan MP4, JSON va to‘plamlarni tekshiradi.
+`docs/` ichidagi fayllar GitHub Pages orqali hammaga ochiq.

@@ -57,6 +57,9 @@ def render(script, output, recordings=None, vibi=False):
                     encoder.stdin.write(surface.get_data())
         if encoder.returncode:
             raise RuntimeError('FFmpeg failed')
+    if output.resolve().parent == Path(__file__).resolve().parents[1]/'docs':
+        from library import register
+        register(output, doc)
 
 
 if __name__ == '__main__':

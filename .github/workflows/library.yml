@@ -1,0 +1,41 @@
+name: Refresh video library
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/*.mp4'
+      - 'docs/*.youtube.json'
+      - 'docs/Quvonch-*-What-If.zip'
+      - 'docs/Quvonch-*-YouTube.zip'
+      - 'animation/uz-titles.json'
+      - 'animation/library.py'
+permissions:
+  contents: write
+  pages: write
+concurrency: quvonch-library
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Update catalog and video previews
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python3 animation/library.py
+      - name: Publish changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add docs/library/catalog.json docs/library/media ':(glob)docs/*.jpg'
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m "Refresh published video library"
+          git push origin HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
