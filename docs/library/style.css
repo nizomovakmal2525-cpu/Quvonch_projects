@@ -144,3 +144,27 @@ nav small{display:none}
 .download a{height:42px;font-size:13px}
 #toast{width:max-content;max-width:90%}
 }
+.row{align-items:stretch;gap:0;padding:0}
+.row .open{justify-content:flex-start;flex:1;min-width:0;text-align:left;gap:11px;padding:10px 0 10px 10px;border-radius:13px}
+.check,.uploadStatus{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.check{width:44px;flex:none}
+.check input,#done{margin:0;width:19px;height:19px;accent-color:#13845e;cursor:pointer}
+.uploadStatus{padding:11px 9px;border-radius:10px;gap:10px;background:#f5f6fb;font-weight:750;margin-bottom:14px;border:1px solid var(--border)}
+.uploadStatus:has(:checked),#doneCount{background:#e4f8ef;color:#08754e;border-color:#a9e7cd}
+.uploadStatus:hover,.check:hover input{outline:1px solid #6845e8;outline-offset:2px}
+@media(max-width:1150px){
+  nav{margin-left:0;gap:0}
+  nav button{padding:0 8px}
+  .editor{font-size:0;gap:0;padding:8px}
+  .editor svg:last-child{display:none}
+}
+@media(max-width:940px){
+  :root{--header:96px}
+  header{flex-wrap:wrap;gap:0;padding:5px 12px 0}
+  .editor{margin-left:auto}
+  nav{order:3;width:100%;height:44px;justify-content:space-around}
+  nav button{padding:0 3px;font-size:clamp(10px,3vw,14px);gap:4px;white-space:nowrap}
+  nav small:not(:empty){display:inline-block;font-size:11px;padding:2px 5px}
+}
+@media(max-width:540px){nav .ico{display:none}}
+@media(max-width:360px){nav #stars{display:none}}

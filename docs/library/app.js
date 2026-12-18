@@ -25,8 +25,32 @@ const packName = v => v.pack ? pad(v.pack)+'-to‘plam' : v.language==='uz'?'O�
 const time = sec => Math.floor(sec/60)+':'+pad(sec%60);
 const norm = s => s.toLowerCase().normalize('NFKD').replace(/['’‘ʻʼ`\-]/g,'');
 const key='quvonch.saved.v1';
-let marks=new Set(), catalog=[], visible=[], active, favorites=false, timer, busy=false;
+let marks=new Set(), catalog=[], visible=[], active, section='home', timer, busy=false;
 try {marks=new Set(JSON.parse(localStorage.getItem(key)||'[]'));} catch {}
+const uploadKey='quvonch.uploaded.v1';
+let uploaded=new Set();
+try{uploaded=new Set(JSON.parse(localStorage.getItem(uploadKey)||'[]'));}catch{}
+function setUploaded(v,checked){
+  const next=new Set(uploaded);
+  if(checked)next.add(v.src);else next.delete(v.src);
+  try{localStorage.setItem(uploadKey,JSON.stringify([...next]));}
+  catch{
+    list();
+    toast('Belgi saqlanmadi. Brauzer xotirasini tekshiring.');
+    return;
+  }
+  uploaded=next;
+  const i=visible.indexOf(v);
+  const neighbor=visible[i+1]||visible[i-1];
+  list(active===v && section!=='saved'?neighbor?.src:active?.src,active===v);
+  toast(checked?'YouTube’ga yuklanganlarga qo‘shildi':'Videolarga qaytarildi');
+}
+$('done').onchange=e=>setUploaded(active,e.target.checked);
+window.addEventListener('storage',e=>{
+  if(e.key!==uploadKey && e.key!==null)return;
+  uploaded=new Set(JSON.parse(e.newValue||'[]'));
+  list();
+});
 function toast(s){
   $('toast').textContent=s;
   clearTimeout(timer);
@@ -90,12 +114,15 @@ function markState(){
   $('stars').textContent=marks.size||'';
 }
 function select(v,scroll=true){
+  $('done').checked=uploaded.has(v?.src);
   const pos=visible.indexOf(v);
   $('watch').hidden=!v;
   $('empty').hidden=!!v;
   if(!v){
     video.pause();
-    $('empty').querySelector('p').textContent=favorites&&!marks.size?'Xatcho‘p tugmasi bilan videolarni saqlang.':'Qidiruv yoki filtrni o‘zgartiring.';
+    $('empty').querySelector('p').textContent=section==='saved'&&!marks.size?'Xatcho‘p tugmasi bilan videolarni saqlang.':'Qidiruv yoki filtrni o‘zgartiring.';
+    if(section==='uploaded'&&!uploaded.size)$('empty').querySelector('p').textContent='YouTube’ga yuklagan videolaringizni belgilang.';
+    history.replaceState(null,'',location.pathname+location.search);
     active=null;
     markState();
     return;
@@ -127,13 +154,15 @@ function enter(v){
   main.scrollTop=0;
   select(v);
 }
-function list(prefer=active?.src){
-  $('home').setAttribute('aria-pressed',!favorites);
-  $('saved').setAttribute('aria-pressed',favorites);
+function list(prefer=active?.src,scroll=true){
+  for(const id of ['home','saved','uploaded']) $(id).setAttribute('aria-pressed',section===id);
+  const doneCount=catalog.filter(v=>uploaded.has(v.src)).length;
+  $('doneCount').textContent=doneCount;
+  $('doneCount').title='Shu brauzerda belgilangan videolar';
   const query=norm($('query').value).trim().split(/\s+/);
   const pack=$('pack').value, lang=$('lang').value;
   const order=$('order').value;
-  visible=catalog.filter(v=>(!favorites||marks.has(v.src))&&(!lang||v.language===lang)&&
+  visible=catalog.filter(v=>(section==='saved'?marks.has(v.src):uploaded.has(v.src)===(section==='uploaded'))&&(!lang||v.language===lang)&&
     (!pack||String(v.pack)===pack)&&query.every(word=>v.search.includes(word)));
   if(order==='old') visible.reverse();
   if(order==='az') visible.sort((a,b)=>a.title.localeCompare(b.title));
@@ -143,7 +172,16 @@ function list(prefer=active?.src){
   $('matches').textContent=visible.length+' ta video';
   const fragment=document.createDocumentFragment();
   for(const v of visible){
-    const row=el('button',undefined,'row');
+    const row=el('div',undefined,'row');
+    const open=el('button',undefined,'open');
+    const label=el('label',undefined,'check');
+    const check=el('input');
+    check.type='checkbox';
+    check.checked=uploaded.has(v.src);
+    label.title=check.checked?'Videolarga qaytarish':'YouTube’ga yukladim';
+    check.setAttribute('aria-label',label.title+' · '+v.title);
+    check.onchange=()=>setUploaded(v,check.checked);
+    label.append(check);
     const thumb=el('span',undefined,'thumb');
     const image=el('img');
     image.loading='lazy';
@@ -154,28 +192,30 @@ function list(prefer=active?.src){
     const subtitle=el('span',packName(v)+'  ·  '+v.language.toUpperCase(),'sub');
     if(marks.has(v.src)) subtitle.append(icon('bookmark'));
     caption.append(el('span',v.title,'name'),subtitle);
-    row.append(thumb,caption);
-    row.title=v.title;
-    row.onclick=()=>enter(v);
+    open.append(thumb,caption);
+    row.append(open,label);
+    open.title=v.title;
+    open.onclick=()=>enter(v);
     fragment.append(row);
   }
-  if(!visible.length) fragment.append(el('p',favorites&&!marks.size?'Saqlangan video yo‘q.':'Hech narsa topilmadi.'));
+  if(!visible.length) fragment.append(el('p',section==='saved'&&!marks.size?'Saqlangan video yo‘q.':'Hech narsa topilmadi.'));
   $('list').replaceChildren(fragment);
-  select(visible.find(v=>v.src===prefer)||visible[0]);
+  select(visible.find(v=>v.src===prefer)||visible[0],scroll);
 }
 function clearFilters(){
   $('pack').value=$('lang').value=$('query').value='';
   $('order').value='recent';
 }
-function browse(star){
-  favorites=star;
+function browse(id){
+  section=id;
   clearFilters();
   if(mobile.matches){main.classList.add('browse');video.pause();}
   list();
 }
-$('home').onclick=()=>browse(false);
-$('saved').onclick=()=>browse(true);
-$('empty').querySelector('button').onclick=()=>browse(false);
+$('home').onclick=()=>browse('home');
+$('saved').onclick=()=>browse('saved');
+$('uploaded').onclick=()=>browse('uploaded');
+$('empty').querySelector('button').onclick=()=>browse('home');
 $('reset').onclick=()=>{clearFilters();list(null);};
 $('filter').onclick=()=>{
   $('filters').hidden=!$('filters').hidden;
@@ -208,7 +248,7 @@ video.onended=()=>$('start').hidden=false;
 function deepLink(){
   try{return decodeURIComponent(location.hash.slice(1));}catch{return '';}
 }
-window.onhashchange=()=>{favorites=false;clearFilters();main.classList.remove('browse');list(deepLink());};
+window.onhashchange=()=>{section=uploaded.has(deepLink())?'uploaded':'home';clearFilters();main.classList.remove('browse');list(deepLink());};
 let previous='';
 async function refresh(manual=false){
   if(busy)return;
@@ -226,6 +266,7 @@ async function refresh(manual=false){
     $('pack').replaceChildren(new Option('Barchasi',''));
     for(const n of new Set(catalog.map(v=>v.pack))) $('pack').add(new Option(n?pad(n)+'-to‘plam':'Alohida',n));
     $('pack').value=pack;
+    if(first && uploaded.has(deepLink()))section='uploaded';
     list(first?deepLink():active?.src);
     previous=text;
     if(!first)toast(added?added+' ta yangi video qo‘shildi':'Kutubxona yangilandi');

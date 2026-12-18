@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header>
@@ -13,6 +13,7 @@
   <nav>
     <button id="home" aria-pressed="true"><i data-icon="clapperboard"></i>Videolar</button>
     <button id="saved" aria-pressed="false"><i data-icon="bookmark"></i>Saqlanganlar <small id="stars"></small></button>
+    <button id="uploaded" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>YouTube’ga yuklanganlar <small id="doneCount"></small></button>
   </nav>
   <a class="editor" href="../"><i data-icon="video"></i>Video muharriri<i data-icon="arrow-up-right"></i></a>
 </header>
@@ -53,6 +54,7 @@
       <button class="square" id="link" aria-label="Video havolasini nusxalash" title="Video havolasini nusxalash"><i data-icon="link"></i></button>
     </div>
     <div class="fields">
+      <label class="uploadStatus"><input id="done" type="checkbox"> YouTube’ga yukladim</label>
       <div id="info"></div>
       <div id="metadata"></div>
       <div class="actions">
@@ -66,5 +68,5 @@
 </main>
 <div id="toast" role="status"></div>
 <dialog id="manual"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button><p>Matnni belgilang va nusxalang</p><textarea readonly rows="10"></textarea></dialog>
-<script src="app.js" defer></script>
+<script src="app.js?v=2" defer></script>
 </body></html>
