@@ -75,7 +75,7 @@ def publish(rows):
         temp.replace(path)
         index[ident]=digest
     # A separate encrypted catalog per batch allows appending without decrypting older entries.
-    sources={(r['archive'],Path(r['src']).name):r['src'] for r in rows}
+    sources={(r.get('archive'),Path(r['src']).name):r['src'] for r in rows}
     for row in rows:
         for field in ('src','poster','archive'):
             name=row.get(field)
