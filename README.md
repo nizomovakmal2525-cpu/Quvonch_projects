@@ -1,5 +1,6 @@
 # Quvonch_projects
 [2D animatsiya generatori](animation/README.md) · [Tayyor rolik](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/tezlik.mp4)
+[50 ta yangi What If roligi va YouTube matnlari](https://nizomovakmal2525-cpu.github.io/Quvonch_projects/Quvonch-50.html) · [CSV jadval](docs/Quvonch-50-YouTube.csv)
 
 ## Quvonch Studio
 

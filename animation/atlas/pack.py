@@ -65,7 +65,7 @@ def index():
     template=(docs/'Quvonch-01-YouTube.html').read_text()
     page=template.split('<h1>')[0].replace('YouTube Shorts · 01','What If · 50 Shorts')
     page+='<h1>What If <b>·</b> 50 Shorts</h1><p>05–12-to‘plamlar. ZIP ichida MP4 videolar, har biri uchun TXT fayl va YouTube jadvali bor. Tavsifga hashtaglar qo‘shilgan.</p><p><a download href="Quvonch-50-YouTube.csv">↓ 50 ta video uchun umumiy CSV</a></p>'
-    page+='<nav style="display:flex;gap:18px;flex-wrap:wrap;margin:24px 0">'+''.join(f'<a href="#p{n}">{n:02}</a>' for n in range(5,13))+'</nav>'
+    page+='<p><a href="index.html#english">← Avvalgi videolar</a></p><nav style="display:flex;gap:18px;flex-wrap:wrap;margin:24px 0">'+''.join(f'<a href="#p{n}">{n:02}</a>' for n in range(5,13))+'</nav>'
     allrows=[]
     for n in range(5,13):
         f=docs/f'Quvonch-{n:02}-What-If.zip'
