@@ -1,5 +1,6 @@
 """Create the Pages library from published archives, MP4s and optional upload sidecars."""
 import csv
+import hashlib
 import io
 import json
 import re
@@ -9,6 +10,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT.parent / '.studio'
+
+
+TOPICS = json.loads((ROOT/'topics.json').read_text())
+ASSIGNED = {key:name for name,topic in TOPICS.items() for key in topic['files']}
+
+
+def category(src, row):
+    # Exact editorial assignments stay stable even if a title changes.
+    name = row.get('Category') or ASSIGNED.get(hashlib.sha256(src.encode()).hexdigest()[:16])
+    if not name:
+        title = set(re.findall(r'\w+', row['Title'].lower()))
+        tags = set(re.findall(r'\w+', row['Tags'].lower()))
+        def score(topic):
+            keys = set(TOPICS[topic]['keywords'].split())
+            return 3*len(title & keys) + len(tags & keys)
+        best = max(TOPICS, key=score)
+        name = best if score(best) else 'Boshqa mavzular'
+    theme = TOPICS.get(name, {})
+    return dict(name=name, icon=theme.get('icon','layout-grid'), color=theme.get('color','#6743da'))
 
 
 def write(path, content):
@@ -46,7 +66,7 @@ def build(docs=DOCS):
         items[src]=dict(src=src, poster=poster.relative_to(docs).as_posix(), pack=pack,
                         archive=archive, seconds=duration, bytes=size, language=row.get('Language','en'),
                         title=row['Title'], uz=row.get('Uzbek title',''), description=row['Description'],
-                        tags=row['Tags'])
+                        tags=row['Tags'], category=category(src,row))
 
     for z in sorted(docs.glob('Quvonch-*-*.zip'),key=lambda f:int(f.name.split('-')[1]) if f.name.split('-')[1].isdigit() else -1):
         match=re.fullmatch(r'Quvonch-(\d+)-(What-If|YouTube)\.zip',z.name)

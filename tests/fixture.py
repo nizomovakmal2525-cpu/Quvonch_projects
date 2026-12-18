@@ -18,6 +18,8 @@ def account():
             (source/name).write_bytes(b'fixture')
             (source/'image.jpg').write_bytes(b'fixture')
             rows.append(dict(src=name,poster='image.jpg',title=name,language='en',pack=1,
+                             category=dict(name='Kosmos va sayyoralar' if i<2 else 'Hayvonlar olami',
+                                           icon='orbit' if i<2 else 'paw-print', color='#6743da'),
                              seconds=54,bytes=7,description='Demo',tags='Demo',uz=''))
         with patch.multiple(vault,SOURCE=source,VAULT=root/'vault',ACCOUNT=root/'account.json'), \
                 patch('builtins.input',return_value='fixture'),patch('getpass.getpass',return_value=password):

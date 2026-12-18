@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
@@ -23,13 +23,14 @@
 <aside>
   <div class="tools">
     <div class="line"><h1>Kutubxona <small id="count"></small></h1><button class="square" id="refresh" title="Yangilash" aria-label="Yangilash"><i data-icon="rotate-cw"></i></button></div>
+    <button id="chooseTopic" class="topicButton" aria-haspopup="dialog" aria-controls="topics">Kategoriyalar</button>
     <div class="search"><i data-icon="search"></i><input type="search" id="query" aria-label="Video qidirish" placeholder="Video qidirish…"><button id="filter" aria-expanded="false" aria-controls="filters" title="Filtrlar" aria-label="Filtrlar"><i data-icon="sliders-horizontal"></i></button></div>
     <div id="filters" hidden>
       <label>To‘plam<select id="pack"><option value="">Barchasi</option></select></label>
       <label>Video tili<select id="lang"><option value="">Barchasi</option><option value="en">Inglizcha</option><option value="uz">O‘zbekcha</option></select></label>
       <button id="reset">Filtrlarni tozalash</button>
     </div>
-    <div class="line sort"><span id="matches"></span><label><select id="order" aria-label="Tartiblash"><option value="recent">Avval yangilari</option><option value="old">Avval eskilari</option><option value="az">Nomi A–Z</option><option value="length">Avval uzunlari</option></select><i data-icon="chevron-down"></i></label></div>
+    <div class="line sort"><span id="matches"></span><label><select id="order" aria-label="Tartiblash"><option value="group">Kategoriya bo‘yicha</option><option value="recent">Avval yangilari</option><option value="old">Avval eskilari</option><option value="az">Nomi A–Z</option><option value="length">Avval uzunlari</option></select><i data-icon="chevron-down"></i></label></div>
   </div>
   <div id="list" aria-label="Videolar">Yuklanmoqda…</div>
 </aside>
@@ -37,6 +38,7 @@
   <div class="preview">
     <div class="line switch">
       <button id="back"><i data-icon="list-video"></i>Ro‘yxat</button>
+      <button id="mobileTopic" class="topicButton" aria-haspopup="dialog" aria-controls="topics">Kategoriyalar</button>
       <span id="place"></span>
       <div class="arrows">
         <button class="square" id="prev" title="Avvalgi video" aria-label="Avvalgi video"><i data-icon="chevron-left"></i></button>
@@ -69,6 +71,13 @@
 <section id="empty" hidden><i data-icon="clapperboard"></i><h2>Video topilmadi</h2><p></p><button class="primary">Barcha videolar</button></section>
 </main>
 <div id="toast" role="status"></div>
+<dialog id="topics" aria-labelledby="topicsTitle">
+  <div class="line"><h2 id="topicsTitle">Kategoriyalar</h2>
+    <form method="dialog"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button></form>
+  </div>
+  <p id="scope"></p>
+  <div id="topicGrid"></div>
+</dialog>
 <dialog id="manual"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button><p>Matnni belgilang va nusxalang</p><textarea readonly rows="10"></textarea></dialog>
 <dialog id="devices" aria-labelledby="deviceTitle">
   <form method="dialog"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button></form>
@@ -78,5 +87,5 @@
   <button class="primary" id="retry">Qayta ulanish</button>
   <button id="leave">Hisobdan chiqish</button>
 </dialog>
-<script src="app.js?v=5" defer></script>
+<script src="app.js?v=6" defer></script>
 </body></html>

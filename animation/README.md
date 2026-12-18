@@ -156,3 +156,9 @@ The voice workflow accepts a JSON list of pack numbers. Pass `only=check` to req
 Download `tracks/*.sealed` from the run's atlas branch. Decrypt the first 384 bytes with RSA OAEP SHA256. The result is the AES-256-GCM key. Use the next 12 bytes as the nonce and the original MP3 filename as authenticated data. Keep plaintext files outside the repository or under `.studio/`.
 
 Starting with pack 16 the QZIP1 format stores the ZIP header, metadata and directory interleaved with references to encrypted videos. The browser reassembles the original download without storing a second copy of every video on Pages.
+
+### Kutubxona kategoriyalari
+
+`python animation/library.py` katalogni yangilaganda avval video metama’lumotlaridagi `Category` maydonini tekshiradi. Bu maydon bo‘sh bo‘lsa, `animation/topics.json` dagi faylga biriktirilgan kategoriyani oladi. Fayl kaliti katalogdagi `src` qiymatining SHA-256 xeshidan olingan dastlabki 16 ta belgidir.
+
+Yangi videolar uchun nom va teglar kalit so‘zlar bilan solishtiriladi. Moslik topilmasa, video “Boshqa mavzular”ga tushadi. Kategoriyani qo‘lda tanlash uchun CSV yoki JSON ma’lumotlariga `Category` maydonini qo‘shing va katalogni yangilang.

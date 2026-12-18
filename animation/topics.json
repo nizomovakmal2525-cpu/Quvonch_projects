@@ -1,0 +1,279 @@
+{
+  "Kosmos va sayyoralar": {
+    "icon": "orbit",
+    "color": "#6752cf",
+    "files": [
+      "753ac029f27e0761",
+      "411db53315323e9a",
+      "aaa7e5f84e54c9fa",
+      "e0eabdf3c6fa167d",
+      "628723502ef899e6",
+      "a38f22b47dc3be6e",
+      "b4790296025386e8",
+      "d936d34bf65951c1",
+      "4a7b3f3ad6830182",
+      "de2d0d4e3a79a637",
+      "37fd90ae5c2de24a",
+      "79e1c8e237ce253a",
+      "0f34a6d023771382",
+      "2119a84fdf6f0ca7",
+      "7209a875078a7818",
+      "00ef5dc969a12bf0"
+    ],
+    "keywords": "planet space star pulsar solar orbit moon asteroid comet galaxy sun saturn venus mercury jupiter mars neptune europa kosmos sayyora"
+  },
+  "Oy va Quyosh": {
+    "icon": "moon-star",
+    "color": "#bd7605",
+    "files": [
+      "92906a8a3529b1d8",
+      "30ad55439d1550e4",
+      "8a56f33e9215bec9",
+      "1621691694971c45",
+      "3e626d20046ef25b",
+      "fcc8e609d381c091",
+      "a10286e09af33761",
+      "0c1f0cfe9537bcc6",
+      "2f11c3c69d56ebd6",
+      "77606256b8e2aed1"
+    ],
+    "keywords": "moon lunar sun solar eclipse quyosh oy"
+  },
+  "Kosmik sayohatlar": {
+    "icon": "rocket",
+    "color": "#7647bd",
+    "files": [
+      "960f42410fd440c2",
+      "ef02ac0c6198ebac",
+      "d2b77807fd396e73",
+      "7f4ee605245c76a7",
+      "688b843439ce4905",
+      "ef726cde1dfd2b2c",
+      "d6ba45ac3e23d36b"
+    ],
+    "keywords": "astronaut spacecraft lander spaceship rocket comet asteroid gravity station"
+  },
+  "Hayvonlar olami": {
+    "icon": "paw-print",
+    "color": "#a95528",
+    "files": [
+      "842c446afc2110a3",
+      "e28f9a87f782b69f",
+      "0b4ffd7d0e0b7b9e",
+      "3245cf392c7a7a63",
+      "db633d72e45632bd",
+      "2b1e2b2c9186cb03",
+      "947cd00012b49434",
+      "b11939137d52f1dd",
+      "fae27c479f68e899",
+      "384cceabf49ee568",
+      "59f5a06d787704e9",
+      "c15b2e52e2ec5dd7",
+      "1f3929e5c188929e",
+      "043b6770c283a218",
+      "7c1929f669b3682c",
+      "d30cb987d1ba7e56"
+    ],
+    "keywords": "animal wildlife insect bird eagle gecko frog elephant snake ant ants bee spider bat wings reptile lizard cat dog hayvon qush"
+  },
+  "Dengiz jonzotlari": {
+    "icon": "fish",
+    "color": "#007886",
+    "files": [
+      "8eb6ae123a6c0c1f",
+      "80a5ffcafbb9cb8f",
+      "553687fb39042786",
+      "124220692bb0aa83",
+      "7e65fcbb4dd8b85a",
+      "eda752ff368ed4c4",
+      "a447e187884e1c18",
+      "9326c4f93f8c87de",
+      "224322a4d1cffd50"
+    ],
+    "keywords": "whale shark fish dolphin crab squid octopus icefish turtle coral cuttlefish baliq"
+  },
+  "Okean va suv": {
+    "icon": "waves",
+    "color": "#246abe",
+    "files": [
+      "6bb14f23889abb5a",
+      "111fd1e6c285924a",
+      "1e91b3fee4c3279c",
+      "565f72ebfb34d838",
+      "1f3fc58399f61a79",
+      "139f8311003046ed",
+      "02eb370fdd450d02",
+      "00ead0f6389ac37d"
+    ],
+    "keywords": "ocean sea underwater tide tides river wave lake iceberg water marine deep dengiz okean suv"
+  },
+  "Ob-havo va osmon": {
+    "icon": "cloud-sun",
+    "color": "#137baf",
+    "files": [
+      "afa47876260549cc",
+      "5ff0c6973ba34c58",
+      "99479663995fd52e",
+      "d9520cfdcfecd978",
+      "e5ae6e9be102341c",
+      "a564403422b47d6e",
+      "a41de4152931a851",
+      "e10bc2f605bda8c3",
+      "c9d81f8603885fd9",
+      "d2a95b4370d0f8df",
+      "4da1fe6c47c9c5a9",
+      "8d26a9b6f6efbcc1",
+      "a4e9210699dcc9ed",
+      "ef1f97260113b89b",
+      "ca6d12a1b3b7c48a",
+      "7734b8a15d027bf8",
+      "c4508cf5576ba1bd"
+    ],
+    "keywords": "weather cloud clouds rain storm thunder snow lightning hail rainbow fog wind aurora sunset sky hurricane tornado chaqmoq qor bulut"
+  },
+  "Yer va tabiat": {
+    "icon": "earth",
+    "color": "#218253",
+    "files": [
+      "accefe1f9b4a71f2",
+      "dfea8a90a8a76f5f",
+      "4c99d22894283fc8",
+      "f4d32bef6f62530e",
+      "ccfdd1814d60ebf5",
+      "323ebcd814caa864",
+      "09480a75524539c0",
+      "e8a3feeb8a70fdbc",
+      "d870d5e58bab6d82"
+    ],
+    "keywords": "earth mountain mountains volcano earthquake forest seed tree plant seasons climate earthworms compass planet yer daraxt"
+  },
+  "Vaqt va kelajak": {
+    "icon": "hourglass",
+    "color": "#764bd7",
+    "files": [
+      "4163ac861149c86e",
+      "81f3f190e0274c76",
+      "33cefe93ce2a5ca2",
+      "dcd9e8ad8e5df6bd",
+      "2967a1b53fc86dba",
+      "929c27fce4e74d86"
+    ],
+    "keywords": "time future tomorrow rewind clock clocks midnight teleportation kelajak vaqt"
+  },
+  "G‘ayrioddiy qobiliyatlar": {
+    "icon": "zap",
+    "color": "#bd5302",
+    "files": [
+      "02a8fc262abbc8bf",
+      "637f7f515584dc71",
+      "b4502878c90e5ccf",
+      "0301fbdb64bc7b58",
+      "ff3a6faf91bfb87a",
+      "e3de3767f3b27020",
+      "5753cc8d151fc78e",
+      "f0bcd0fd41f1fb50",
+      "bc89ff7a2d831658",
+      "990d49d7ad50a13a"
+    ],
+    "keywords": "superpower power invisible invincible teleport fly flying superhuman shrink giant strength shadow arms mind speed"
+  },
+  "Sirli hikoyalar": {
+    "icon": "book-open",
+    "color": "#af3874",
+    "files": [
+      "9358501e280eab7e",
+      "055e85c26413d7bf",
+      "1bc9b1af018c9a0e",
+      "4b1ca7b7237ef682"
+    ],
+    "keywords": "mystery mysterious mirror hidden secret dream dreams memories memory magical haunted vanished strange message"
+  },
+  "Pul va matematik jumboqlar": {
+    "icon": "calculator",
+    "color": "#14804b",
+    "files": [
+      "de08d62a1283b7a4",
+      "4068898ddd25c388",
+      "98b35a6e1ca1568e",
+      "8538d4ddf8735e3a",
+      "cde24770b8d5f911",
+      "7a95eedb726869fe",
+      "de35651cd0e20d50",
+      "b48a2ee11462cafd"
+    ],
+    "keywords": "money million billion dollar dollars cash doubling puzzle math mathematics coins numbers count counting chess gold bank pul"
+  },
+  "Harakat va kuchlar": {
+    "icon": "atom",
+    "color": "#514bc4",
+    "files": [
+      "069df672fbe232fe",
+      "ca1de09cc411b4d0",
+      "be0b041facd9c0ed",
+      "65c2cf633ba80003",
+      "eefa97b88aa09aa0"
+    ],
+    "keywords": "motion force gravity magnetic magnet energy acceleration falling friction torque balance glass speed pressure physics"
+  },
+  "Yorug‘lik va ko‘rish": {
+    "icon": "rainbow",
+    "color": "#ac439a",
+    "files": [
+      "984cadf5cf23d188",
+      "714a2bbc5a430395",
+      "a7c4f300fd64c6c9"
+    ],
+    "keywords": "light shadow camera optical reflection vision color colors prism lens photography laser lenses rainbow seeing ko‘rish"
+  },
+  "Tovush va musiqa": {
+    "icon": "audio-lines",
+    "color": "#a44d12",
+    "files": [
+      "b30b9728effd8899",
+      "2e5ddafd5eacc317",
+      "1f24774dea727859",
+      "65ce7039e251e022",
+      "f41b3282c9d77e12",
+      "80b2c142b3981278"
+    ],
+    "keywords": "sound music acoustic echo listening song audio noise hearing hear pitch wave waves tovush"
+  },
+  "Transport va shahar": {
+    "icon": "train-front",
+    "color": "#2868ad",
+    "files": [
+      "a1ed610f931fe29e",
+      "8a64d1eadb89c259",
+      "7fbea51b239097c5",
+      "075c639089170094",
+      "6e3341f39a02263b",
+      "293e43b0f3e0f01e"
+    ],
+    "keywords": "car cars train airplane traffic jet city transport elevator bike plane bridge road tunnel vehicle shahar"
+  },
+  "Texnologiya va aloqa": {
+    "icon": "cpu",
+    "color": "#315cbf",
+    "files": [
+      "5402bf6bb8addced",
+      "44f434766c68d6a3",
+      "432bbf290ff5434a",
+      "800c0885b4f49739"
+    ],
+    "keywords": "technology phone wifi satellite internet radio data gps electronic electricity battery computer video digital robot telefon"
+  },
+  "Kundalik tajribalar": {
+    "icon": "flask-conical",
+    "color": "#008479",
+    "files": [
+      "04d9cc5e13b63018",
+      "dc5c4c374967bb23",
+      "188940b7c45bd143",
+      "26f4e8508650836c",
+      "dc526f078c6b4319",
+      "a10f6046f612d1c8",
+      "d0cdc8dc87781543"
+    ],
+    "keywords": "food heat kitchen ice water cooking coffee microwave tea popcorn bread air bubble experiment"
+  }
+}

@@ -78,6 +78,12 @@ def check(browser):
     guest.close()
     notice('Login required and legacy media URLs unavailable')
     desktop = profile(browser, 1280)
+    desktop.wait_for_selector('.groupTitle')
+    assert desktop.locator('.groupTitle').count()==2
+    desktop.click('#chooseTopic')
+    desktop.locator('.topicOption').filter(has_text='Kosmos va sayyoralar').click()
+    assert desktop.locator('.row').count()==2
+    desktop.click('#home')
     desktop.click('#save')
     first = desktop.evaluate('decodeURIComponent(location.hash.slice(1))')
     expect_marks(desktop, [], [first])
@@ -90,6 +96,9 @@ def check(browser):
     expect_marks(desktop, [first], [first])
     notice('Phone upload check reached desktop')
     desktop.click('#uploaded')
+    assert desktop.locator('.groupTitle').count()==1
+    assert 'Kosmos va sayyoralar' in desktop.locator('.groupTitle').inner_text()
+    notice('Category filter and uploaded group verified after phone sync')
     desktop.click('#done')
     expect_marks(phone, [], [first])
     notice('Desktop uncheck reached phone')

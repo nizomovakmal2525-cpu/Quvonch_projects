@@ -147,6 +147,10 @@ function showDetails(v){
   }
   if(!v.description || !v.tags) $('metadata').append(el('p','YouTube matnlari hali to‘liq emas.'));
   $('info').replaceChildren(...[packName(v),v.language==='uz'?'O‘zbekcha':'Inglizcha',time(Math.round(v.seconds)),(v.bytes/1000000).toFixed(1)+' MB'].map(s=>el('span',s)));
+  const topic=el('button',v.category.name,'detailTopic');
+  topic.prepend(topicIcon(v.category));
+  topic.onclick=()=>choose(v.category.name);
+  $('info').append(topic);
   download($('mp4'),v.src,'video/mp4');
   $('mp4').download=v.src.split('/').pop();
   $('zip').hidden=!v.archive;
@@ -170,6 +174,7 @@ function select(v,scroll=true){
   $('empty').hidden=!!v;
   if(!v){
     video.pause();
+    if(mobile.matches)main.classList.add('browse');
     $('empty').querySelector('p').textContent=section==='saved'&&!marks.size?'Xatcho‘p tugmasi bilan videolarni saqlang.':'Qidiruv yoki filtrni o‘zgartiring.';
     if(section==='uploaded'&&!uploaded.size)$('empty').querySelector('p').textContent='YouTube’ga yuklagan videolaringizni belgilang.';
     history.replaceState(null,'',location.pathname+location.search);
@@ -190,12 +195,13 @@ function select(v,scroll=true){
   $('place').textContent=(pos+1)+' / '+visible.length;
   $('prev').disabled=pos===0;
   $('next').disabled=pos===visible.length-1;
-  const rows=$('list').children;
+  const rows=$('list').querySelectorAll('.row');
   for(let i=0;i<rows.length;i++){
     rows[i].classList.toggle('active',i===pos);
     rows[i].setAttribute('aria-current',i===pos?'true':'false');
   }
-  if(scroll) rows[pos]?.scrollIntoView({block:'nearest'});
+  if(scroll && pos===0)$('list').scrollTop=0;
+  else if(scroll)rows[pos]?.scrollIntoView({block:'nearest'});
   markState();
 }
 function enter(v){
@@ -203,6 +209,70 @@ function enter(v){
   main.scrollTop=0;
   select(v);
 }
+const otherTopic={name:'Boshqa mavzular',icon:'layout-grid',color:'#6743da'};
+const allTopics={name:'Barcha kategoriyalar',icon:'layout-grid',color:'#6743da'};
+const sections={home:'Videolar',saved:'Saqlanganlar',uploaded:'YouTube’ga yuklanganlar'};
+let chosen='', groups=new Map();
+
+function topicIcon(topic){
+  const tile=el('span',undefined,'topicIcon');
+  tile.style.setProperty('--tone',topic.color);
+  const svg=icon(topic.icon);
+  svg.querySelector('use').setAttribute('href','topics.svg#'+topic.icon);
+  tile.append(svg);
+  return tile;
+}
+function choose(name){
+  chosen=name;
+  $('topics').close();
+  if(mobile.matches){
+    video.pause();
+    main.classList.add('browse');
+  }
+  list(null,false);
+  $('list').scrollTop=0;
+}
+function topicMenu(rows){
+  groups=new Map();
+  for(const v of rows){
+    const name=v.category.name;
+    if(!groups.has(name))groups.set(name,[]);
+    groups.get(name).push(v);
+  }
+  const selected=groups.get(chosen)?.[0]?.category;
+  if(!selected)chosen='';
+  for(const id of ['chooseTopic','mobileTopic']){
+    const button=$(id);
+    const text=selected?.name || (id==='mobileTopic'?'Kategoriyalar':allTopics.name);
+    button.replaceChildren(topicIcon(selected||allTopics),el('span',text,'topicTitle'),icon('chevron-down'));
+    button.title='Kategoriyalar · '+text;
+  }
+  $('scope').textContent=sections[section]+' · '+groups.size+' ta kategoriya · '+rows.length+' ta video';
+  const grid=$('topicGrid');
+  grid.replaceChildren();
+  function option(topic,n,selected){
+    const button=el('button',undefined,'topicOption');
+    button.setAttribute('aria-pressed',selected);
+    button.append(topicIcon(topic),el('span',topic.name),el('small',n));
+    button.onclick=()=>choose(topic===allTopics?'':topic.name);
+    grid.append(button);
+  }
+  option(allTopics,rows.length,!chosen);
+  const topics=[...groups.values()].sort((a,b)=>a[0].category.name.localeCompare(b[0].category.name,'uz'));
+  for(const items of topics)option(items[0].category,items.length,items[0].category.name===chosen);
+  if(!rows.length)grid.append(el('p','Bu bo‘limda mos video yo‘q. Filtrlarni tekshiring.'));
+}
+function openTopics(){
+  $('topics').showModal();
+  $('topicGrid').querySelector('[aria-pressed=true]')?.focus();
+}
+$('chooseTopic').onclick=$('mobileTopic').onclick=openTopics;
+$('topics').onclick=e=>{
+  if(e.target!==$('topics'))return;
+  const b=e.target.getBoundingClientRect();
+  if(e.clientX<b.left || e.clientX>b.right || e.clientY<b.top || e.clientY>b.bottom)$('topics').close();
+};
+
 function list(prefer=active?.src,scroll=true){
   for(const id of ['home','saved','uploaded']) $(id).setAttribute('aria-pressed',section===id);
   const doneCount=catalog.filter(v=>uploaded.has(v.src)).length;
@@ -213,15 +283,27 @@ function list(prefer=active?.src,scroll=true){
   const order=$('order').value;
   visible=catalog.filter(v=>(section==='saved'?marks.has(v.src):uploaded.has(v.src)===(section==='uploaded'))&&(!lang||v.language===lang)&&
     (!pack||String(v.pack)===pack)&&query.every(word=>v.search.includes(word)));
+  topicMenu(visible);
+  if(chosen)visible=[...groups.get(chosen)];
+  else if(order==='group')visible=[...groups.values()].flat();
   if(order==='old') visible.reverse();
   if(order==='az') visible.sort((a,b)=>a.title.localeCompare(b.title));
   if(order==='length') visible.sort((a,b)=>b.seconds-a.seconds);
   $('filter').classList.toggle('on',!!(pack||lang));
   $('count').textContent=catalog.length;
+  $('count').title='Jami videolar';
   $('matches').textContent=visible.length+' ta video';
   lazy.disconnect();
   const fragment=document.createDocumentFragment();
+  let previousTopic='';
   for(const v of visible){
+    if(!chosen && order==='group' && previousTopic!==v.category.name){
+      previousTopic=v.category.name;
+      const heading=el('button',undefined,'groupTitle');
+      heading.append(topicIcon(v.category),el('span',previousTopic),el('small',groups.get(previousTopic).length),icon('chevron-right'));
+      heading.onclick=()=>choose(v.category.name);
+      fragment.append(heading);
+    }
     const row=el('div',undefined,'row');
     const open=el('button',undefined,'open');
     const label=el('label',undefined,'check');
@@ -243,6 +325,7 @@ function list(prefer=active?.src,scroll=true){
     const subtitle=el('span',packName(v)+'  ·  '+v.language.toUpperCase(),'sub');
     if(marks.has(v.src)) subtitle.append(icon('bookmark'));
     caption.append(el('span',v.title,'name'),subtitle);
+    if(order!=='group'&&!chosen)caption.append(el('span',v.category.name,'rowTopic'));
     open.append(thumb,caption);
     row.append(open,label);
     open.title=v.title;
@@ -255,7 +338,8 @@ function list(prefer=active?.src,scroll=true){
 }
 function clearFilters(){
   $('pack').value=$('lang').value=$('query').value='';
-  $('order').value='recent';
+  chosen='';
+  $('order').value='group';
 }
 function browse(id){
   section=id;
@@ -310,7 +394,11 @@ async function refresh(manual=false){
     const records=JSON.parse(text);
     const first=!previous;
     const added=records.filter(v=>!catalog.some(item=>item.src===v.src)).length;
-    catalog=records.map(v=>({...v,search:norm([v.title,v.uz,v.description,v.tags,v.src,packName(v)].join(' '))}));
+    catalog=records.map(v=>{
+      const category=v.category||otherTopic;
+      const search=norm([v.title,v.uz,v.description,v.tags,v.src,category.name,packName(v)].join(' '));
+      return {...v,category,search};
+    });
     const pack=$('pack').value;
     $('pack').replaceChildren(new Option('Barchasi',''));
     for(const n of new Set(catalog.map(v=>v.pack))) $('pack').add(new Option(n?pad(n)+'-to‘plam':'Alohida',n));
@@ -322,6 +410,10 @@ async function refresh(manual=false){
         if(!catalog.some(v=>String(v.pack)===requested && !uploaded.has(v.src)))section='uploaded';
       }
       if(uploaded.has(deepLink()))section='uploaded';
+    }
+    if(first&&!deepLink()){
+      const topic=new URLSearchParams(location.search).get('category');
+      chosen=catalog.find(v=>v.category.icon===topic)?.category.name||'';
     }
     list(first?deepLink():active?.src);
     previous=text;
