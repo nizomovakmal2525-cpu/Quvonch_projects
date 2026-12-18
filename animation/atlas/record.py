@@ -11,7 +11,18 @@ def main():
     v=Vibi()
     if os.getenv('ONLY')=='check':
         balance=float(v.request(BASE+'/v1/auth/me')['credit_balance'])
-        print('::notice::Estimated batch coverage', 'full' if balance>=66000 else 'partial' if balance>42000 else 'low')
+        from animation.vault import ser,oaep,b64
+        import json
+        pub=ser.load_pem_public_key(Path(__file__).with_name('audio.pem').read_bytes())
+        history=v.request(BASE+'/v1/history?page=1&page_size=30')['tasks']
+        charges=[]
+        for item in history[:20]:
+            if item.get('status') not in ('done','completed'):continue
+            if not item.get('credits_deducted') and len(charges)<2:
+                item=v.request(BASE+'/v1/history/'+quote(str(item['id']),safe=''))
+            charges.append([len(item.get('text') or ''),item.get('credits_deducted')])
+        receipt=json.dumps([balance,charges],separators=(',',':')).encode()
+        print('::notice::Receipt '+b64(pub.encrypt(receipt,oaep)))
         return
     voices=v.request(BASE+'/v1/default-voices?page_size=100')
     bella=next(x for x in (voices.get('voices') or voices['voice_list'])
