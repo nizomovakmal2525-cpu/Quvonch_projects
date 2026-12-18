@@ -168,3 +168,23 @@ nav small{display:none}
 }
 @media(max-width:540px){nav .ico{display:none}}
 @media(max-width:360px){nav #stars{display:none}}
+#sync{margin-left:auto;color:var(--accent);font-size:13px;padding:8px;border-radius:9px;background:var(--pale)}
+#sync[data-status=ok]{color:#08754e;background:#e4f8ef}
+#sync[data-status=wait]{color:#995800;background:#fff3dc}
+header .editor{margin-left:0}
+header{gap:14px}
+#devices{color:var(--ink);padding:24px;box-shadow:0 16px 80px #15142c33}
+#devices::backdrop{background:#11153077}
+#devices p{line-height:1.55;color:var(--muted)}
+#devices button{float:none}
+#devices form{float:right}
+#devices label{display:block;font-weight:700;margin-top:22px}
+#devices input{width:100%;padding:12px;margin:10px 0;border-radius:10px;border:1px solid var(--border);font:14px monospace}
+#devices .primary,#leave{width:100%;margin-top:10px}
+#devices .line{padding:5px 0;color:var(--accent)}
+#devices #leave{color:#aa3445;padding:10px}
+#syncStatus{background:#f5f6fb;border-radius:9px;padding:10px;font-size:13px}
+@media(max-width:1260px){header nav{margin-left:0;gap:0}header{gap:6px}}
+@media(max-width:1060px) and (min-width:941px){#sync{font-size:0;gap:0}}
+@media(max-width:520px){header{gap:3px;padding-inline:7px}#sync{font-size:11px;gap:3px;padding:7px 4px}}
+@media(max-width:370px){#sync svg{display:none}header .brand{font-size:15px}}

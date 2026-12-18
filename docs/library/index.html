@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header>
@@ -15,6 +15,7 @@
     <button id="saved" aria-pressed="false"><i data-icon="bookmark"></i>Saqlanganlar <small id="stars"></small></button>
     <button id="uploaded" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>YouTube’ga yuklanganlar <small id="doneCount"></small></button>
   </nav>
+  <button id="sync" title="Qurilmalarni ulash"><svg class="ico" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-.8-9.9A7 7 0 0 1 18.7 9a4.6 4.6 0 0 1-.7 9H6Z"/></svg>Sinxronlash</button>
   <a class="editor" href="../"><i data-icon="video"></i>Video muharriri<i data-icon="arrow-up-right"></i></a>
 </header>
 <main>
@@ -68,5 +69,24 @@
 </main>
 <div id="toast" role="status"></div>
 <dialog id="manual"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button><p>Matnni belgilang va nusxalang</p><textarea readonly rows="10"></textarea></dialog>
-<script src="app.js?v=2" defer></script>
+<dialog id="devices" aria-labelledby="deviceTitle">
+  <form method="dialog"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button></form>
+  <h2 id="deviceTitle">Qurilmalarni ulash</h2>
+  <p id="syncStatus" role="status">Hozir belgilar faqat shu brauzerda saqlanadi.</p>
+  <div id="setup">
+    <p>Yuklangan va saqlangan videolar belgilari birlashtiriladi. Shifrlangan belgilar ochiq Nostr serverlarida saqlanadi. Serverlar IP manzilingizni ko‘rishi mumkin.</p>
+    <button class="primary" id="createCode">Birinchi qurilmada kod yaratish</button>
+    <label for="pairCode">Ikkinchi qurilmada kodni kiriting</label>
+    <input id="pairCode" type="password" autocomplete="off" placeholder="Maxfiy kod" spellcheck="false">
+    <button class="primary" id="join">Kod bilan ulanish</button>
+  </div>
+  <div id="connected" hidden>
+    <p>Boshqa qurilmada kutubxonani oching va «Sinxronlash» orqali shu kodni kiriting. Kodni sir saqlang. U orqali belgilarni o‘zgartirish mumkin.</p>
+    <input id="secretCode" aria-label="Maxfiy kod" type="password" readonly>
+    <div class="line"><button id="reveal">Ko‘rsatish</button><button id="copyCode">Kodni nusxalash</button></div>
+    <button class="primary" id="retry">Qayta ulanish</button>
+    <button id="leave">Shu qurilmani uzish</button>
+  </div>
+</dialog>
+<script src="app.js?v=3" defer></script>
 </body></html>

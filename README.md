@@ -34,3 +34,11 @@ Brauzerda `http://127.0.0.1:5050` manzilini oching. Faqat shaxsiy kompyuterda is
 ### Sinov
 
 `shorts` papkasida `python -m unittest -v` buyrug‘ini bajaring. Sinovlar tashqi xizmatlarsiz ishlaydi. Asl loyiha [MIT litsenziyasi](shorts/LICENSE) bilan tarqatilgan.
+
+### Qurilmalar orasida belgilarni saqlash
+
+Kutubxonada «Sinxronlash» orqali birinchi qurilmada maxfiy kod yarating. Boshqa qurilmada shu kodni kiriting. Kodni hech kimga bermang. Uni bilgan odam belgilaringizni o‘qishi va o‘zgartirishi mumkin. Umumiy kompyuterda brauzer ma’lumotlarini tozalang. Qurilmani uzish eski kodni bekor qilmaydi.
+
+Belgilar avval brauzerga yoziladi. Sinxronlash yoqilganda Nostr serverlariga (relay.damus.io, nos.lol, relay.primal.net) shifrlangan nusxalar yuboriladi. Serverlar ulanish manzili, vaqt, xabar hajmi va tasodifiy identifikatorlarni ko‘radi. Saqlash muddati kafolatlanmaydi. Yashil rang kamida bitta server qabul qilganini bildiradi. Sariq bo‘lsa, ulanishni tekshiring. Tarmoqqa qaytganda kutubxonani qayta ochish ham mumkin.
+
+`docs/library/schnorr.js` is a locally bundled ESM export of `schnorr` from `@noble/curves/secp256k1` 1.9.7 using esbuild 0.25.12 (--bundle --format=esm --minify). See noble-LICENSE.txt.
