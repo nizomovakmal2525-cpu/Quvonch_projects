@@ -117,3 +117,25 @@ The fitting step changes narration tempo only when the estimated total falls out
 ### Fourth English collection
 
 [Download seven shorts about everyday physics and Earth science](../docs/Quvonch-04-English-7.zip). The episode names are `popcorn`, `iceberg`, `windows`, `siren`, `volcano`, `compass` and `bubble`. Fetch `series-en-50108708643` to reuse the recorded tracks. Follow the timing and render steps for the third collection, replacing `aurora` with the desired episode name.
+
+### What If collections 05 through 12
+
+[Downloads and YouTube text](../docs/Quvonch-50.html). The eight packs contain 50 original shorts in order. The last pack has one episode. Each archive contains the video and matching text per episode plus a YouTube CSV.
+
+Use Python with the animation requirements, FFmpeg, DejaVu Sans and Noto Color Emoji installed. The animation uses the Noto Color Emoji font for illustrated symbols and Cairo for backgrounds, diagrams, actors and captions. Run these commands from the repository root on Linux to reuse the recorded tracks without contacting Vibi.
+
+```bash
+mkdir -p /tmp/atlas/out
+for ref in 50280019999-5 50280159393-6 50280295648-7 50280685259-8 50280867445-9 50281079583-10 50281190480-11 50281190480-12
+do
+  git fetch origin "atlas-$ref" && git archive FETCH_HEAD tracks | tar -x -C /tmp/atlas
+done
+cd animation
+for id in $(seq -w 1 50)
+do
+  PYTHONPATH=. python atlas/movie.py "$id" || exit 1
+done
+python atlas/pack.py 5 6 7 8 9 10 11 12 index
+```
+
+Each script row in atlas contains the episode number, English and Uzbek prompts, five topic labels, five symbols and five narration passages separated by pipes. The renderer adjusts speech tempo to fit, estimates highlight timing from the recording and ends with the question in questions.txt. The separate What If voice packs workflow consumes Vibi credits for new recordings.
