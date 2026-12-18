@@ -61,6 +61,18 @@ def check(browser):
     guest=browser.new_page()
     guest.goto(URL)
     guest.wait_for_selector('#login')
+    # Verify the actual deployed inventory before installing the test account.
+    import hashlib
+    manifest=guest.request.get(URL+'../vault/index.json?check='+os.environ.get('GITHUB_RUN_ID','0')).json()
+    for n in range(16,23):
+        group='catalog/'+str(n)
+        assert group in manifest['groups'],group
+        for name in [group,f'Quvonch-{n}-What-If.zip']:
+            ident=hashlib.sha256(name.encode()).hexdigest()
+            assert ident in manifest
+            response=guest.request.get(URL+'../vault/'+ident+'.bin?v='+manifest[ident])
+            assert response.ok and len(response.body())>396,name
+    notice('Encrypted catalog and ZIP data available for all seven packs 16 through 22')
     for path in ['catalog.json','../tezlik.mp4','../Quvonch-15-What-If.zip']:
         assert guest.request.get(URL+path).status==404
     guest.close()
