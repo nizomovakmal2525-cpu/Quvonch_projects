@@ -9,6 +9,10 @@ from animation.vibi_secret import api_key
 def main():
     os.environ['VIBI_API_KEY']=api_key()
     v=Vibi()
+    if os.getenv('ONLY')=='check':
+        balance=float(v.request(BASE+'/v1/auth/me')['credit_balance'])
+        print('::notice::Estimated batch coverage', 'full' if balance>=85000 else 'partial' if balance>8000 else 'low')
+        return
     voices=v.request(BASE+'/v1/default-voices?page_size=100')
     bella=next(x for x in (voices.get('voices') or voices['voice_list'])
                if re.match('Bella - Professional.*Bright.*Warm', x.get('name') or x.get('voice_name') or ''))
