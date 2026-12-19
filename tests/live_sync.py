@@ -138,24 +138,38 @@ def check(browser):
     }''')
     fresh.click('#autoOpen')
     fresh.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
+    assert fresh.input_value('#dailyTime')=='04:00' and fresh.input_value('#dailyCount')=='10'
+    fresh.fill('#dailyCount','3')
+    fresh.fill('#dailyTime','17:28')
+    fresh.click('#saveSchedule')
+    fresh.wait_for_function("document.querySelector('#autoSummary').textContent.includes('17:28')")
     fresh.click('#autoSwitch')
     fresh.wait_for_selector('#autoSwitch[aria-checked=false]:enabled')
     viewer.click('#autoOpen')
     viewer.wait_for_function("document.querySelector('#autoLabel').textContent.includes('o‘chirilgan')")
-    assert viewer.locator('#automation a,#autoSwitch').count()==0
+    assert viewer.locator('#automation a,#autoSwitch,#autoSettings,#saveSchedule').count()==0
+    assert viewer.inner_text('#autoSummary')=='17:28 · Toshkent · Kuniga 3 tagacha'
     assert viewer.evaluate("""async () => {
-      const ctrl=await (await import('./automation.js?v=2')).controller(studio.sync, studio.reader)
+      const ctrl=await (await import('./automation.js?v=3')).controller(studio.sync, studio.reader)
       return !ctrl.set
     }""")
     mobile=profile(browser,390)
     mobile.click('#autoOpen')
     mobile.wait_for_selector('#autoSwitch[aria-checked=false]:enabled')
+    assert mobile.input_value('#dailyTime')=='17:28'
+    mobile.fill('#dailyCount','6')
+    mobile.fill('#dailyTime','00:07')
+    mobile.click('#saveSchedule')
+    mobile.wait_for_function("document.querySelector('#autoSummary').textContent.includes('00:07')")
     mobile.click('#autoSwitch')
     mobile.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
     fresh.click('#autoRefresh')
     fresh.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
     viewer.click('#autoRefresh')
     viewer.wait_for_function("document.querySelector('#autoLabel').textContent.includes('yoqilgan')")
+    assert viewer.inner_text('#autoSummary')=='00:07 · Toshkent · Kuniga 6 tagacha'
+    assert fresh.input_value('#dailyTime')=='00:07' and fresh.input_value('#dailyCount')=='6'
+    notice('Daily count and time synced from desktop and phone. Guest had no editable fields.')
     viewer.close()
     notice('Owner paused on desktop and resumed on mobile. Guest saw both states without write access.')
 

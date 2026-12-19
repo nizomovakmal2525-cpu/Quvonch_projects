@@ -508,7 +508,10 @@ connectDevices(vault.sync);
 // Only the owner gets a controller. YouTube credentials never enter this page.
 {
   const panel=$('automation'), toggle=$('autoSwitch');
+  const form=$('autoSettings'), limit=$('dailyCount'), release=$('dailyTime'), save=$('saveSchedule');
+  const feedback=$('scheduleNotice');
   if(viewer){
+    form.remove();
     toggle.remove();
     panel.querySelector('.autoFoot a').remove();
     $('autoNote').textContent='Faqat ko‘rish · Jadvalni faqat sayt egasi boshqaradi.';
@@ -524,12 +527,42 @@ connectDevices(vault.sync);
   const clock=new Intl.DateTimeFormat('uz-UZ',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:tz});
   const statuses={scheduled:'Rejalashtirilgan',unknown:'Tekshiring',pending:'Yuklanmoqda',public:'Ommaviy',
     accessible:'Ochiq havola',blocked:'Tekshiring',manual_public:'Qo‘lda chiqarilgan'};
-  let api,setting,data,selectedDay,changing=false,reading=false;
+  let api,setting,data,selectedDay,changing=false,reading=false,editing=false;
+  function updateFields(){
+    if(viewer)return;
+    const locked=changing||!setting?.confirmed;
+    limit.disabled=release.disabled=locked;
+    save.disabled=locked||!editing;
+    toggle.disabled=locked||editing;
+  }
+  if(!viewer){
+    form.hidden=false;
+    form.oninput=()=>{
+      editing=limit.valueAsNumber!==setting?.limit||release.value!==setting?.time;
+      feedback.textContent=editing?'Kunlik son 1 dan 100 gacha. Amaldagi YouTube limiti pastroq bo‘lishi mumkin.':'';
+      updateFields();
+    };
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(form.reportValidity()&&editing&&setting?.confirmed)change(setting.enabled,{limit:limit.valueAsNumber,time:release.value});
+    };
+    updateFields();
+  }
   $('autoOpen').hidden=false;
 
   function displaySwitch(value){
+    if(editing&&value&&setting&&value.id!==setting.id){
+      editing=false;
+      feedback.textContent='Boshqa qurilmada sozlama o‘zgardi. Yangi qiymatlarni tekshiring.';
+    }
     setting=value;
-    toggle.disabled=changing||!value;
+    $('autoSummary').textContent=value?.confirmed?
+      value.time+' · Toshkent · Kuniga '+value.limit+' tagacha':'Toshkent vaqti';
+    if(!viewer&&value&&!editing){
+      limit.value=value.limit;
+      release.value=value.time;
+    }
+    updateFields();
     toggle.setAttribute('aria-checked',String(!!value?.enabled && value.confirmed));
     $('autoLabel').textContent=!value?'Ulanish tasdiqlanmadi':!value.confirmed?'Holat tasdiqlanmadi':
       value.enabled?'Avtomatik yuklash yoqilgan':'Avtomatik yuklash o‘chirilgan';
@@ -537,10 +570,34 @@ connectDevices(vault.sync);
       'Tasdiq bo‘lmasa, yangi video yuborilmaydi. Yangilash tugmasini bosing.';
   }
 
+  // Rebuild the preview immediately from the same randomized daily ordering as the worker.
+  function calendarEntries(){
+    if(!setting?.confirmed)return data.entries.filter(e=>e.status!=='forecast');
+    if(!data.orders)return data.entries.filter(e=>e.status!=='forecast'||
+      (setting.limit===(data.limit??10)&&setting.time===(data.time??'04:00')));
+    const entries=data.entries.filter(e=>e.status!=='forecast');
+    const taken=new Set([...uploaded,...entries.map(e=>e.src)]);
+    const dateKey=stamp=>new Date(Date.parse(stamp)+5*3600000).toISOString().slice(0,10);
+    let days=0;
+    for(const [day,order] of Object.entries(data.orders).sort(([a],[b])=>a.localeCompare(b))){
+      const when=Date.parse(day+'T'+setting.time+':00+05:00');
+      if(when<Date.now()+600000||days>=4)continue;
+      days++;
+      let count=entries.filter(e=>dateKey(e.at)===day).length;
+      for(const src of order){
+        if(count>=setting.limit)break;
+        if(taken.has(src))continue;
+        taken.add(src);
+        entries.push({src,at:new Date(when).toISOString().replace('.000Z','Z'),status:'forecast'});
+        count++;
+      }
+    }
+    return entries;
+  }
   function renderDays(){
     if(!data)return;
     const grouped=new Map();
-    for(const entry of data.entries){
+    for(const entry of calendarEntries()){
       if(!grouped.has(entry.at))grouped.set(entry.at,[]);
       grouped.get(entry.at).push(entry);
     }
@@ -638,7 +695,7 @@ connectDevices(vault.sync);
     $('autoRefresh').disabled=true;
     if(!data)$('autoInfo').textContent='Jadval yuklanmoqda…';
     try{
-      const mod=await import('./automation.js?v=2');
+      const mod=await import('./automation.js?v=3');
       api??=await mod.controller(vault.sync,vault.reader);
       await Promise.all([calendar(mod.decodePanel),api.read().then(value=>{
         if(!changing){displaySwitch(value);renderDays();}
@@ -646,17 +703,25 @@ connectDevices(vault.sync);
     }catch{displaySwitch(null);$('autoInfo').textContent='Sahifani qayta oching.';}
     finally{reading=false;$('autoRefresh').disabled=false;}
   }
-  if(!viewer)toggle.onclick=async()=>{
-    if(changing||!setting)return;
+  if(!viewer)toggle.onclick=()=>change(!setting.enabled);
+  async function change(enabled,options){
+    if(viewer||changing||!setting?.confirmed)return;
+    feedback.textContent='';
     changing=true;
-    toggle.disabled=true;
+    updateFields();
     $('autoLabel').textContent='Saqlanmoqda…';
     try{
-      const result=await api.set(!setting.enabled,setting.id);
+      const result=await api.set(enabled,setting.id,options);
+      editing=false;
+      if(options){
+        selectedDay=null;
+        feedback.textContent='Saqlandi. Tizim yangi sozlamani keyingi tekshiruvda oladi.';
+      }
       changing=false;
       displaySwitch(result);
       renderDays();
     }catch{
+      editing=false;
       changing=false;
       displaySwitch(null);
       $('autoNote').textContent='O‘zgarish tasdiqlanmadi. Yangilash tugmasi bilan holatni tekshiring.';
@@ -665,6 +730,11 @@ connectDevices(vault.sync);
   $('autoOpen').onclick=()=>{
     video.pause();
     selectedDay=null;
+    if(!changing){
+      editing=false;
+      feedback.textContent='';
+      displaySwitch(setting);
+    }
     panel.showModal();
     $('autoBody').scrollTop=0;
     renderDays();

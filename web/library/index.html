@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header>
@@ -81,7 +81,7 @@
 </dialog>
 <dialog id="automation" aria-labelledby="autoTitle">
   <div class="autoHead">
-    <div><h2 id="autoTitle">Avtomatik yuklash</h2><p>04:00 · Toshkent · Kuniga 10 tagacha</p></div>
+    <div><h2 id="autoTitle">Avtomatik yuklash</h2><p id="autoSummary">Toshkent vaqti</p></div>
     <button class="square" id="autoRefresh" aria-label="Jadvalni yangilash" title="Yangilash"><i data-icon="rotate-cw"></i></button>
     <form method="dialog"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button></form>
   </div>
@@ -90,7 +90,13 @@
       <strong id="autoLabel" role="status">Holat tekshirilmoqda…</strong>
       <button id="autoSwitch" role="switch" aria-label="Yangi videolarni avtomatik yuklash" aria-checked="false" disabled></button>
     </div>
-    <p id="autoNote">O‘chirsangiz, yangi yuklashlar to‘xtaydi. YouTube’da rejalashtirilgan videolar belgilangan vaqtda chiqadi.</p>
+    <form id="autoSettings" hidden>
+      <label>Kuniga video soni<input type="number" min="1" max="100" step="1" inputmode="numeric" required id="dailyCount"></label>
+      <label>Chiqish vaqti<input type="time" step="60" required id="dailyTime"></label>
+      <button id="saveSchedule" type="submit" disabled>Saqlash</button>
+    </form>
+    <p id="scheduleNotice" role="status"></p>
+    <p id="autoNote">Sozlamalar yangi yuklashlarga tegishli. YouTube tasdiqlagan vaqtlar saqlanadi.</p>
   </div>
   <div id="autoDays" aria-label="Chiqish kunlari"></div>
   <div id="autoBody"><p id="autoInfo"></p><div id="autoList"></div></div>
@@ -105,5 +111,5 @@
   <button class="primary" id="retry">Qayta ulanish</button>
   <button id="leave">Hisobdan chiqish</button>
 </dialog>
-<script src="app.js?v=9" defer></script>
+<script src="app.js?v=10" defer></script>
 </body></html>
