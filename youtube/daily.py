@@ -153,7 +153,10 @@ def schedule(token, worker, library, ledger, checked, publish):
                 ledger.save()
                 try:
                     reason = json.loads(e.read())['error']['errors'][0]['reason']
-                    if reason in ('quotaExceeded','uploadLimitExceeded','invalidPublishAt','forbidden',
+                    if reason=='uploadLimitExceeded':
+                        print('::warning::YouTube channel upload limit reached. Remaining slots will be retried before cutoff.')
+                        return
+                    if reason in ('quotaExceeded','invalidPublishAt','forbidden',
                                   'insufficientPermissions','invalidTags','invalidTitle','invalidDescription'):
                         print('::error::YouTube '+reason)
                 except Exception:
@@ -170,6 +173,40 @@ def schedule(token, worker, library, ledger, checked, publish):
         notice('YouTube accepted schedule '+publish+' for item '+str(i+1))
 
 
+def verify_release(token,state,now):
+    # Ask Google for only the status of recently scheduled videos. Never change them.
+    recent = [r for r in state.values() if r['status']=='scheduled' and
+              now-timedelta(hours=24) < datetime.fromisoformat(r['publish'].replace('Z','+00:00')) <= now]
+    if not recent:
+        return
+    ids = {r['id'] for r in recent}
+    query = urllib.parse.urlencode({'part':'status','id':','.join(ids),'fields':'items(id,status/privacyStatus)'})
+    req = urllib.request.Request('https://www.googleapis.com/youtube/v3/videos?'+query,
+                                 headers={'Authorization':'Bearer '+token})
+    try:
+        with urllib.request.urlopen(req,timeout=30) as res:
+            items = json.load(res)['items']
+        visible = {v['id'] for v in items if v['status']['privacyStatus']=='public'}
+        notice(f'YouTube reports {len(visible)} public videos out of {len(ids)} scheduled')
+    except urllib.error.HTTPError as err:
+        if err.code!=403:
+            raise
+        # The upload-only scope may not permit videos.list. Test anonymous visibility.
+        visible=set()
+        for vid in ids:
+            query=urllib.parse.urlencode({'url':'https://www.youtube.com/watch?v='+vid,'format':'json'})
+            try:
+                with urllib.request.urlopen('https://www.youtube.com/oembed?'+query,timeout=15) as res:
+                    if json.load(res).get('title'):
+                        visible.add(vid)
+            except urllib.error.URLError:
+                pass
+        notice(f'Anonymous playback metadata available for {len(visible)} of {len(ids)}. Exact visibility unverified.')
+    if visible!=ids:
+        print('::error::Check missed releases in YouTube Studio, including any API project restrictions.')
+        raise RuntimeError('Release check failed')
+
+
 def main():
     auth = json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
     worker = json.loads(SealedBox(recipient(auth['refresh_token'],TRANSPORT)).decrypt(
@@ -184,13 +221,16 @@ def main():
             state.setdefault(row['src'],dict(status='manual',digest=row['digest'],timestamp=1797702243000))
     if len(state)!=initial:
         ledger.save()
-    checked = sync(worker['sync'],state)
+    sync(worker['sync'],state)
     checked = sync(worker['sync'],state,False)
-    required = {n for n,v in state.items() if v['status'] in ('manual','trial')}
+    required = {n for n,v in state.items() if 'timestamp' in v}
     notice(f'{len(library.rows)} catalog entries, {len(checked)} synchronized upload marks')
     if not required.issubset(checked):
-        raise RuntimeError('Missing upload marks')
+        print('::warning::Some uploaded items are unchecked. Ledger will still exclude them.')
     publish = target(datetime.now(UTC))
+    if publish:
+        scheduled = [r for r in state.values() if r.get('publish')==publish and r['status']=='scheduled']
+        notice(f'{len(scheduled)} existing schedules at {publish}, {len(choose(library.rows,state,checked,publish))} slots to fill')
     if os.environ.get('MODE')=='check':
         for row in library.rows:
             library.read(row['src'])
@@ -200,10 +240,13 @@ def main():
             schedule(token,worker,library,ledger,checked,publish)
         finally:
             sync(worker['sync'],state)
+            current = sync(worker['sync'],state,False)
+            notice(f'{len(current)} upload marks read back after synchronization')
             count = sum(r.get('publish')==publish and r['status']=='scheduled' for r in state.values())
             notice(f'{count} scheduled for {publish}')
     else:
         notice('Outside preparation window. No uploads.')
+        verify_release(token,state,datetime.now(UTC))
 
 
 if __name__=='__main__':

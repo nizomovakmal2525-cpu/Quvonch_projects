@@ -1,5 +1,12 @@
 name: YouTube 04-00 Tashkent
 on:
+  # UTC. Upload ahead of 23:00 UTC (04:00 next day in Tashkent).
+  # Later runs only fill open slots. The 23:27 run checks released videos.
+  schedule:
+    - cron: '13 19 * * *'
+    - cron: '47 20 * * *'
+    - cron: '11,37 22 * * *'
+    - cron: '27 23 * * *'
   workflow_dispatch:
     inputs:
       mode:
