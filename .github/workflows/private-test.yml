@@ -1,0 +1,28 @@
+name: Single private YouTube test
+on:
+  workflow_dispatch:
+    inputs:
+      packet:
+        description: Sealed one-video request, blank for transport public key only
+        required: false
+permissions:
+  contents: read
+concurrency: single-private-test
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /youtube/private_test.py
+            /docs/vault/dc526f078c6b4319e5dbb12b779d7797b4db67e3db237179ce0061fb0134d8f5.bin
+      - run: python -m pip install pynacl==1.6.2 cryptography
+      - env:
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+          PACKET: ${{ inputs.packet }}
+        run: python youtube/private_test.py
