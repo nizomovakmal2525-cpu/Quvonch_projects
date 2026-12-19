@@ -58,7 +58,7 @@ def credit_first_release(state):
     return False
 
 
-def choose(rows, state, checked, publish):
+def choose(rows, state, checked, publish, seed=None):
     used = {v['digest'] for v in state.values()}
     remaining = LIMIT-sum(v.get('counted_for',v.get('publish'))==publish for v in state.values())
     pool = {}
@@ -66,7 +66,12 @@ def choose(rows, state, checked, publish):
     for row in rows:
         if row['src'] not in state and row['digest'] not in used:
             pool[row['digest']] = row
-    return secrets.SystemRandom().sample(list(pool.values()), max(0,min(remaining,len(pool))))
+    # A keyed shuffle makes the forecast repeatable for a day, even after a partial upload.
+    seed = (seed or secrets.token_hex()).encode()
+    def rank(row):
+        import hmac
+        return hmac.digest(seed, ('queue:'+publish+':'+row['digest']).encode(), 'sha256')
+    return sorted(pool.values(),key=rank)[:max(0,remaining)]
 
 
 class Library:
@@ -95,15 +100,15 @@ class Ledger:
     """Optimistic writes on a separate branch. Reserve before POST, never retry ambiguous uploads."""
     def __init__(self, worker):
         self.aes = AESGCM(decode(worker['ledger']))
-        self.url = 'https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/records.bin'
+        self.url = 'https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/'
         result = self.request('?ref=youtube-state')
         self.sha = result['sha']
         raw = decode(result['content'])
         self.state = json.loads(self.aes.decrypt(raw[:12],raw[12:],b'yt-state'))
 
-    def request(self, query='', data=None):
+    def request(self, query='', data=None, file='records.bin'):
         headers = {'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'}
-        req = urllib.request.Request(self.url+query,headers=headers,
+        req = urllib.request.Request(self.url+file+query,headers=headers,
             method='PUT' if data else 'GET',data=json.dumps(data).encode() if data else None)
         with urllib.request.urlopen(req,timeout=35) as resp:
             return json.load(resp)
@@ -126,6 +131,50 @@ def sync(code, state, write=True):
     return set(data['uploaded'])
 
 
+def control(sync_code, init=False):
+    result = subprocess.run(['node','youtube/control.mjs'],
+        input=json.dumps(dict(sync=sync_code,init=init)),capture_output=True,text=True,
+        env={'PATH':os.environ['PATH']},timeout=55,check=True)
+    switch = json.loads(result.stdout)
+    if not switch or not switch['confirmed']:
+        raise RuntimeError('Upload switch not confirmed')
+    return switch
+
+
+def panel_data(worker, library, state, checked, now):
+    entries = []
+    for src,r in state.items():
+        if r.get('publish') or r.get('counted_for'):
+            entries.append(dict(src=src,at=r.get('publish') or r.get('counted_for'),
+                                status=r.get('visibility',r['status']),id=r.get('id')))
+    start = now.astimezone(ZONE).replace(hour=4,minute=0,second=0,microsecond=0)
+    if start-now < timedelta(minutes=10):
+        start += timedelta(days=1)
+    taken = set(checked)
+    for offset in range(4):
+        at = (start+timedelta(days=offset)).astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
+        for row in choose(library.rows,state,taken,at,worker['sync']):
+            entries.append(dict(src=row['src'],at=at,status='forecast'))
+            taken.add(row['src'])
+    return dict(updated=now.isoformat(),entries=entries)
+
+
+def publish_panel(worker, library, ledger, checked):
+    panel = panel_data(worker,library,ledger.state,checked,datetime.now(UTC))
+    iv = os.urandom(12)
+    aes = AESGCM(hashlib.sha256(('youtube-panel:'+worker['sync']).encode()).digest())
+    blob = iv+aes.encrypt(iv,json.dumps(panel).encode(),None)
+    request = dict(branch='youtube-state',message='Refresh encrypted publication calendar',
+                   content=base64.b64encode(blob).decode())
+    try:
+        request['sha'] = ledger.request('?ref=youtube-state',file='panel.bin')['sha']
+    except urllib.error.HTTPError as err:
+        if err.code!=404:
+            raise
+    ledger.request(data=request,file='panel.bin')
+    notice('Owner calendar updated')
+
+
 def accepted(result, publish, channel):
     status = result.get('status') or {}
     return (bool(result.get('id')) and result['snippet']['channelId']==channel
@@ -140,7 +189,7 @@ def schedule(token, worker, library, ledger, checked, publish):
     state = ledger.state
     if any(v['status'] in ('pending','blocked') for v in state.values()):
         raise RuntimeError('Unconfirmed upload requires review')
-    selected = choose(library.rows,state,checked,publish)
+    selected = choose(library.rows,state,checked,publish,worker['sync'])
     for i,row in enumerate(selected):
         src = row['src']
         if i:
@@ -149,6 +198,9 @@ def schedule(token, worker, library, ledger, checked, publish):
             continue
         video = library.read(src)
         job = dict(row,tags=[t.strip() for t in row['tags'].split(',') if t.strip()])
+        if not control(worker['sync'])['enabled']:
+            notice('Owner paused new uploads')
+            return
         if target(datetime.now(UTC))!=publish:
             break
         record = dict(status='pending',publish=publish,digest=row['digest'])
@@ -196,6 +248,8 @@ def verify_release(token,state,now):
         with urllib.request.urlopen(req,timeout=30) as res:
             items = json.load(res)['items']
         visible = {v['id'] for v in items if v['status']['privacyStatus']=='public'}
+        for item in recent:
+            item['visibility']='public' if item['id'] in visible else 'unknown'
         notice(f'YouTube reports {len(visible)} public videos out of {len(ids)} scheduled')
     except urllib.error.HTTPError as err:
         if err.code!=403:
@@ -210,6 +264,8 @@ def verify_release(token,state,now):
                         visible.add(vid)
             except urllib.error.URLError:
                 pass
+        for item in recent:
+            item['visibility']='accessible' if item['id'] in visible else 'unknown'
         notice(f'Anonymous playback metadata available for {len(visible)} of {len(ids)}. Exact visibility unverified.')
     if visible!=ids:
         print('::error::Check missed releases in YouTube Studio, including any API project restrictions.')
@@ -241,22 +297,39 @@ def main():
         scheduled = [r for r in state.values() if r.get('publish')==publish and r['status']=='scheduled']
         manual = sum(r.get('counted_for')==publish for r in state.values())
         notice(f'{len(scheduled)} existing schedules at {publish}, {manual} manually published, {len(choose(library.rows,state,checked,publish))} slots to fill')
-    if os.environ.get('MODE')=='check':
-        for row in library.rows:
-            library.read(row['src'])
-        notice('All videos verified. No uploads in check mode.')
-    elif publish:
+    check = os.environ.get('MODE')=='check'
+    init = False
+    if check:
         try:
-            schedule(token,worker,library,ledger,checked,publish)
-        finally:
-            sync(worker['sync'],state)
-            current = sync(worker['sync'],state,False)
-            notice(f'{len(current)} upload marks read back after synchronization')
-            count = sum(r.get('publish')==publish and r['status']=='scheduled' for r in state.values())
-            notice(f'{count} scheduled for {publish}')
-    else:
-        notice('Outside preparation window. No uploads.')
-        verify_release(token,state,datetime.now(UTC))
+            ledger.request('?ref=youtube-state',file='panel.bin')
+        except urllib.error.HTTPError as err:
+            if err.code!=404:
+                raise
+            init = True
+    enabled = control(worker['sync'],init)['enabled']
+    notice('New uploads '+('enabled' if enabled else 'paused'))
+    try:
+        if check:
+            for row in library.rows:
+                library.read(row['src'])
+            notice('All videos verified. No uploads in check mode.')
+        elif publish and enabled:
+            try:
+                schedule(token,worker,library,ledger,checked,publish)
+            finally:
+                sync(worker['sync'],state)
+                checked = sync(worker['sync'],state,False)
+                notice(f'{len(checked)} upload marks read back after synchronization')
+                count = sum(r.get('publish')==publish and r['status']=='scheduled' for r in state.values())
+                notice(f'{count} scheduled for {publish}')
+        elif not publish:
+            try:
+                verify_release(token,state,datetime.now(UTC))
+            finally:
+                if any('visibility' in r for r in state.values()):
+                    ledger.save()
+    finally:
+        publish_panel(worker,library,ledger,checked)
 
 
 if __name__=='__main__':

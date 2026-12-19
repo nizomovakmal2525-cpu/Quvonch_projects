@@ -21,6 +21,21 @@ class DailyTest(unittest.TestCase):
         self.assertEqual(daily.choose(rows,state,set(),self.publish),[])
         self.assertEqual(len(daily.choose(rows,state,set(),'2026-12-20T23:00:00Z')),10)
 
+    def test_pause(self):
+        ledger=MagicMock(state={})
+        library=MagicMock(rows=[dict(src=str(i),digest=str(i),tags='tag') for i in range(12)])
+        with patch('daily.control',return_value={'enabled':False}),patch('daily.submit') as post:
+            daily.schedule('token',{'sync':'test'},library,ledger,set(),self.publish)
+            post.assert_not_called()
+            ledger.save.assert_not_called()
+
+    def test_forecast(self):
+        library=MagicMock(rows=[dict(src=str(i),digest=str(i)) for i in range(60)])
+        data=daily.panel_data({'sync':'test'},library,{},set(),datetime(2026,12,19,21,tzinfo=timezone.utc))
+        self.assertEqual(len({r['src'] for r in data['entries']}),40)
+        actual=daily.choose(library.rows,{},set(),self.publish,'test')
+        self.assertEqual([r['src'] for r in actual],[r['src'] for r in data['entries'][:10]])
+
     def test_tashkent(self):
         for h in (17,20,21,22):
             self.assertEqual(daily.target(datetime(2026,12,19,h,17,tzinfo=timezone.utc)),self.publish)
@@ -56,11 +71,11 @@ class DailyTest(unittest.TestCase):
     def test_ambiguous_post(self,submit,target):
         ledger=MagicMock(state={})
         library=MagicMock(rows=[dict(src='one',digest='one',tags='a,b')])
-        with self.assertRaises(TimeoutError):
-            daily.schedule('token',{},library,ledger,set(),self.publish)
+        with patch('daily.control',return_value={'enabled':True}), self.assertRaises(TimeoutError):
+            daily.schedule('token',{'sync':'test'},library,ledger,set(),self.publish)
         ledger.save.assert_called_once()
         with self.assertRaises(RuntimeError):
-            daily.schedule('token',{},library,ledger,set(),self.publish)
+            daily.schedule('token',{'sync':'test'},library,ledger,set(),self.publish)
         submit.assert_called_once()
 
 
