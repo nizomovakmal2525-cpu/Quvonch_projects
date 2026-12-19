@@ -1,0 +1,43 @@
+name: Check YouTube upload permission
+on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Refresh Google authorization without uploading a video
+        env:
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+        shell: python
+        run: |
+          import json, os, urllib.error, urllib.parse, urllib.request
+
+          def fail(message):
+              print("::error::" + message)
+              raise SystemExit(1)
+
+          try:
+              data = json.loads(os.environ.pop("YOUTUBE_OAUTH_JSON"))
+              fields = {k: data[k] for k in ("client_id", "client_secret", "refresh_token")}
+              if not all(isinstance(v, str) and v for v in fields.values()):
+                  fail("Incomplete YouTube credentials")
+          except (KeyError, ValueError, TypeError):
+              fail("Missing or invalid YOUTUBE_OAUTH_JSON")
+
+          fields["grant_type"] = "refresh_token"
+          try:
+              with urllib.request.urlopen("https://oauth2.googleapis.com/token",
+                      data=urllib.parse.urlencode(fields).encode(), timeout=30) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as err:
+              fail("Google token refresh failed (HTTP %d)" % err.code)
+          except Exception:
+              fail("Could not obtain a Google response")
+          if not result.get("access_token") or result.get("expires_in", 0) <= 0:
+              fail("No valid access token returned")
+          print("::notice::Google token refresh succeeded")
+          if "https://www.googleapis.com/auth/youtube.upload" not in result.get("scope", "").split():
+              fail("Google did not confirm youtube.upload in the refresh response")
+          print("::notice::Google confirmed youtube.upload. No video uploaded.")
