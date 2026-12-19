@@ -98,7 +98,7 @@ def check(browser):
     viewer=profile(browser,1280,viewer=True)
     viewer.wait_for_function("document.querySelector('#doneCount').textContent==='1'")
     viewer.click('#uploaded')
-    assert viewer.locator('#autoOpen,#automation').count()==0
+    assert viewer.locator('#autoOpen').is_visible() and viewer.locator('#autoSwitch').count()==0
     assert viewer.is_checked('#done') and viewer.is_disabled('#done')
     assert viewer.locator('.check input:enabled, #mp4, #zip').count()==0
     assert viewer.evaluate("async () => new TextDecoder().decode(await studio.read('test0.mp4'))")=='preview'
@@ -115,7 +115,7 @@ def check(browser):
     desktop.click('#done')
     expect_marks(phone, [], [first])
     viewer.wait_for_function("document.querySelector('#doneCount').textContent==='0'")
-    viewer.close()
+
     notice('Guest saw owner changes, received preview only and had no upload or video download controls')
     notice('Desktop uncheck reached phone')
     second = phone.evaluate('decodeURIComponent(location.hash.slice(1))')
@@ -140,6 +140,13 @@ def check(browser):
     fresh.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
     fresh.click('#autoSwitch')
     fresh.wait_for_selector('#autoSwitch[aria-checked=false]:enabled')
+    viewer.click('#autoOpen')
+    viewer.wait_for_function("document.querySelector('#autoLabel').textContent.includes('o‘chirilgan')")
+    assert viewer.locator('#automation a,#autoSwitch').count()==0
+    assert viewer.evaluate("""async () => {
+      const ctrl=await (await import('./automation.js?v=2')).controller(studio.sync, studio.reader)
+      return !ctrl.set
+    }""")
     mobile=profile(browser,390)
     mobile.click('#autoOpen')
     mobile.wait_for_selector('#autoSwitch[aria-checked=false]:enabled')
@@ -147,7 +154,10 @@ def check(browser):
     mobile.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
     fresh.click('#autoRefresh')
     fresh.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
-    notice('Owner paused on desktop and resumed on mobile. No controls for guests.')
+    viewer.click('#autoRefresh')
+    viewer.wait_for_function("document.querySelector('#autoLabel').textContent.includes('yoqilgan')")
+    viewer.close()
+    notice('Owner paused on desktop and resumed on mobile. Guest saw both states without write access.')
 
 
 if __name__ == '__main__':

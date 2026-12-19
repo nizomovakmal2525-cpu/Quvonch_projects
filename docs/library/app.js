@@ -506,11 +506,13 @@ function connectDevices(code){
 connectDevices(vault.sync);
 
 // Only the owner gets a controller. YouTube credentials never enter this page.
-if(viewer){
-  $('autoOpen').remove();
-  $('automation').remove();
-}else{
+{
   const panel=$('automation'), toggle=$('autoSwitch');
+  if(viewer){
+    toggle.remove();
+    panel.querySelector('.autoFoot a').remove();
+    $('autoNote').textContent='Faqat ko‘rish · Jadvalni faqat sayt egasi boshqaradi.';
+  }
   const noticeText=$('autoNote').textContent;
   const tz='Asia/Tashkent';
   const months='yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr'.split(' ');
@@ -595,7 +597,7 @@ if(viewer){
       const badge=el('small',label||'Tekshiring');
       badge.dataset.type=entry.status;
       line.append(image,open,badge);
-      if(/^[\w-]{11}$/.test(entry.id||'')){
+      if(!viewer&&/^[\w-]{11}$/.test(entry.id||'')){
         const link=el('a');
         link.href='https://studio.youtube.com/video/'+entry.id+'/edit';
         link.target='_blank';
@@ -621,7 +623,7 @@ if(viewer){
         if(!reply.ok)continue;
         const raw=url===sources[0]?Uint8Array.from(atob((await reply.json()).content),c=>c.charCodeAt(0)):
           new Uint8Array(await reply.arrayBuffer());
-        data=await decodePanel(vault.sync,raw);
+        data=await decodePanel(vault.sync,raw,vault.reader);
         renderDays();
         return;
       }catch{}
@@ -636,15 +638,15 @@ if(viewer){
     $('autoRefresh').disabled=true;
     if(!data)$('autoInfo').textContent='Jadval yuklanmoqda…';
     try{
-      const mod=await import('./automation.js');
-      api??=await mod.controller(vault.sync);
+      const mod=await import('./automation.js?v=2');
+      api??=await mod.controller(vault.sync,vault.reader);
       await Promise.all([calendar(mod.decodePanel),api.read().then(value=>{
         if(!changing){displaySwitch(value);renderDays();}
       }).catch(()=>{if(!changing)displaySwitch(null);})]);
     }catch{displaySwitch(null);$('autoInfo').textContent='Sahifani qayta oching.';}
     finally{reading=false;$('autoRefresh').disabled=false;}
   }
-  toggle.onclick=async()=>{
+  if(!viewer)toggle.onclick=async()=>{
     if(changing||!setting)return;
     changing=true;
     toggle.disabled=true;

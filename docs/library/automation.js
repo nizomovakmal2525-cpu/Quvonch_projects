@@ -29,10 +29,12 @@ function exchange(url,pubkey,event){
   });
 }
 
-export async function controller(sync){
-  const secret=await hash('youtube-control-sign:'+sync);
-  const pubkey=hex(schnorr.getPublicKey(secret));
-  const key=await crypto.subtle.importKey('raw',await hash('youtube-control-key:'+sync),'AES-GCM',false,['encrypt','decrypt']);
+const unpack=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export async function controller(sync,reader){
+  const secret=reader?null:await hash('youtube-control-sign:'+sync);
+  const pubkey=reader?reader.control:hex(schnorr.getPublicKey(secret));
+  const raw=reader?unpack(reader.controlKey):await hash('youtube-control-key:'+sync);
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,reader?['decrypt']:['encrypt','decrypt']);
   async function read(){
     const replies=await Promise.all(relays.map(url=>exchange(url,pubkey)));
     if(replies.filter(Boolean).length<2)throw Error('offline');
@@ -69,11 +71,11 @@ export async function controller(sync){
     if(!result?.confirmed||result.id!==event.id)throw Error('unconfirmed');
     return result;
   }
-  return {read,set};
+  return reader?{read}:{read,set};
 }
 
-export async function decodePanel(sync,raw){
-  const key=await crypto.subtle.importKey('raw',await hash('youtube-panel:'+sync),'AES-GCM',false,['decrypt']);
+export async function decodePanel(sync,raw,reader){
+  const key=await crypto.subtle.importKey('raw',reader?unpack(reader.calendar):await hash('youtube-panel:'+sync),'AES-GCM',false,['decrypt']);
   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12));
   return JSON.parse(dec.decode(data));
 }

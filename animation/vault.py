@@ -34,19 +34,26 @@ def make_account(login,password,**permissions):
     wrapped=AESGCM(key).encrypt(iv,json.dumps(inner).encode(),b'studio-v1')
     return dict(salt=b64(salt),iv=b64(iv),rounds=rounds,wrapped=b64(wrapped),public=public.decode())
 
-def add_viewer(owner, password, viewer, viewer_password):
+def viewer_access(sync):
     from cryptography.hazmat.primitives.asymmetric import ec
+    def derive(prefix):
+        return hashlib.sha256((prefix+sync).encode()).digest()
+    def public(prefix):
+        signer=ec.derive_private_key(int.from_bytes(derive(prefix),'big'),ec.SECP256K1())
+        return signer.public_key().public_numbers().x.to_bytes(32,'big').hex()
+    # Independent read keys. Neither signing seed is shared with viewers.
+    return dict(pubkey=public('sign:'),aes=b64(derive('encrypt:')),
+                control=public('youtube-control-sign:'),controlKey=b64(derive('youtube-control-key:')),
+                calendar=b64(derive('youtube-panel:')))
+
+
+def add_viewer(owner, password, viewer, viewer_password):
     account=json.loads(ACCOUNT.read_text())
     if not viewer or not viewer_password or viewer==owner or 'viewer' in account:
         raise ValueError('Invalid or existing viewer')
     key=hashlib.pbkdf2_hmac('sha256',(owner+'\0'+password).encode(),base64.b64decode(account['salt']),account['rounds'],32)
     inner=json.loads(AESGCM(key).decrypt(base64.b64decode(account['iv']),base64.b64decode(account['wrapped']),b'studio-v1'))
-    # Give the reader verification and decryption capabilities only, never the signing seed.
-    def derive(prefix):
-        return hashlib.sha256((prefix+inner['sync']).encode()).digest()
-    signer=ec.derive_private_key(int.from_bytes(derive('sign:'),'big'),ec.SECP256K1())
-    pubkey=signer.public_key().public_numbers().x.to_bytes(32,'big').hex()
-    account['viewer']=make_account(viewer,viewer_password,reader=dict(pubkey=pubkey,aes=b64(derive('encrypt:'))))
+    account['viewer']=make_account(viewer,viewer_password,reader=viewer_access(inner['sync']))
     ACCOUNT.write_text(json.dumps(account)+'\n')
 
 def seal(data,name,public,worker=None):
