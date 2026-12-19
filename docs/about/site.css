@@ -1,0 +1,14 @@
+@font-face{font-family:Manrope;src:url(../library/font.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:850px;padding:0 22px 48px;color:#191b31;font:16px/1.7 Manrope,system-ui,sans-serif;background:linear-gradient(155deg,#edeaff,transparent 420px),#f7f8fc}
+header,footer,.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{padding:26px 0;justify-content:space-between}
+a{color:#5435c5;text-underline-offset:4px}
+.brand{font-size:21px;font-weight:800;color:#191b31;text-decoration:none;letter-spacing:-.7px}
+main{background:white;padding:clamp(22px,5vw,56px);border-radius:26px;box-shadow:0 16px 55px #2420470b;border:1px solid #e6e6f2}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.18;letter-spacing:-.04em;margin:12px 0 20px}
+h2{font-size:20px;margin:28px 0 8px;line-height:1.4}
+p{color:#494e66;margin:0 0 14px}
+small{color:#583ac6;font-weight:800}
+.action{display:inline-block;background:#6442d9;color:white;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:12px}
+footer{font-size:14px}
