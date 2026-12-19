@@ -9,3 +9,7 @@ docs/*.mp4
 docs/*.zip
 docs/*.jpg
 docs/*.youtube.json
+
+client_secret*.json
+token.json
+youtube/connect/*.json
