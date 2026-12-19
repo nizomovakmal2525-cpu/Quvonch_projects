@@ -695,7 +695,7 @@ connectDevices(vault.sync);
     $('autoRefresh').disabled=true;
     if(!data)$('autoInfo').textContent='Jadval yuklanmoqda…';
     try{
-      const mod=await import('./automation.js?v=3');
+      const mod=await import('./automation.js?v=4');
       api??=await mod.controller(vault.sync,vault.reader);
       await Promise.all([calendar(mod.decodePanel),api.read().then(value=>{
         if(!changing){displaySwitch(value);renderDays();}

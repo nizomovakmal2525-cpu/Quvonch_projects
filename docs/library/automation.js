@@ -44,9 +44,14 @@ export async function controller(sync,reader){
   const pubkey=reader?reader.control:hex(schnorr.getPublicKey(secret));
   const raw=reader?unpack(reader.controlKey):await hash('youtube-control-key:'+sync);
   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,reader?['decrypt']:['encrypt','decrypt']);
-  async function read(){
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function read(retry=true){
     const replies=await Promise.all(relays.map(url=>exchange(url,pubkey)));
-    if(replies.filter(Boolean).length<2)throw Error('offline');
+    if(replies.filter(Boolean).length<2){
+      if(!retry)throw Error('offline');
+      await wait(2300);
+      return read(false);
+    }
     const events=[];
     for(const reply of replies){
       if(!reply)continue;
@@ -79,10 +84,26 @@ export async function controller(sync,reader){
     const id=await digest(event);
     event.id=hex(id);
     event.sig=hex(schnorr.sign(id,secret));
-    await Promise.all(relays.map(url=>exchange(url,pubkey,event)));
-    const result=await read();
-    if(!result?.confirmed||result.id!==event.id)throw Error('unconfirmed');
-    return result;
+    // Retry only this exact signed change. Never replace a concurrent edit on retry.
+    let publish=true;
+    for(const delay of [0,2500,6500]){
+      if(delay)await wait(delay);
+      if(publish){
+        await Promise.all(relays.map(url=>exchange(url,pubkey,event)));
+        await wait(500);
+      }
+      let result;
+      try{result=await read(false);}
+      catch(err){
+        if(err.message!=='offline')throw err;
+        publish=false;
+        continue;
+      }
+      if(result?.id===event.id&&result.confirmed)return result;
+      if(result&&result.id!==event.id&&result.id!==expected)throw Error('changed');
+      publish=result?.id===event.id||(result?.id??null)===expected;
+    }
+    throw Error('unconfirmed');
   }
   return reader?{read}:{read,set};
 }

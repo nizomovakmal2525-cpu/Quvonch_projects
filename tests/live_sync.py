@@ -133,16 +133,18 @@ def check(browser):
     notice('Fresh profile restored correct upload and bookmark after both peers closed')
     # Only the disposable account created in fixture.py can sign these test events.
     fresh.evaluate('''async () => {
-      const controller=await (await import('./automation.js?v=3')).controller(studio.sync);
+      const controller=await (await import('./automation.js?v=4')).controller(studio.sync);
       await controller.set(true,null);
     }''')
     fresh.click('#autoOpen')
     fresh.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
     assert fresh.input_value('#dailyTime')=='04:00' and fresh.input_value('#dailyCount')=='10'
+    fresh.set_default_timeout(65000)
     fresh.fill('#dailyCount','3')
     fresh.fill('#dailyTime','17:28')
     fresh.click('#saveSchedule')
     fresh.wait_for_function("document.querySelector('#autoSummary').textContent.includes('17:28')")
+    fresh.wait_for_timeout(4000)
     fresh.click('#autoSwitch')
     fresh.wait_for_selector('#autoSwitch[aria-checked=false]:enabled')
     viewer.click('#autoOpen')
@@ -150,17 +152,19 @@ def check(browser):
     assert viewer.locator('#automation a,#autoSwitch,#autoSettings,#saveSchedule').count()==0
     assert viewer.inner_text('#autoSummary')=='17:28 · Toshkent · Kuniga 3 tagacha'
     assert viewer.evaluate("""async () => {
-      const ctrl=await (await import('./automation.js?v=3')).controller(studio.sync, studio.reader)
+      const ctrl=await (await import('./automation.js?v=4')).controller(studio.sync, studio.reader)
       return !ctrl.set
     }""")
     mobile=profile(browser,390)
     mobile.click('#autoOpen')
     mobile.wait_for_selector('#autoSwitch[aria-checked=false]:enabled')
     assert mobile.input_value('#dailyTime')=='17:28'
+    mobile.set_default_timeout(65000)
     mobile.fill('#dailyCount','6')
     mobile.fill('#dailyTime','00:07')
     mobile.click('#saveSchedule')
     mobile.wait_for_function("document.querySelector('#autoSummary').textContent.includes('00:07')")
+    mobile.wait_for_timeout(4000)
     mobile.click('#autoSwitch')
     mobile.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
     fresh.click('#autoRefresh')
