@@ -42,6 +42,29 @@ class DailyTest(unittest.TestCase):
         for h,m in ((22,55),(23,0),(0,5)):
             self.assertIsNone(daily.target(datetime(2026,12,19,h,m,tzinfo=timezone.utc)))
 
+    def test_custom_time_and_local_day(self):
+        self.assertEqual(daily.target(datetime(2026,12,19,18,tzinfo=timezone.utc),'00:07'),
+                         '2026-12-19T19:07:00Z')
+        self.assertEqual(daily.target(datetime(2026,12,20,18,tzinfo=timezone.utc),'23:59'),
+                         '2026-12-20T18:59:00Z')
+        self.assertIsNone(daily.target(datetime(2026,12,19,19,1,tzinfo=timezone.utc),'00:07'))
+        rows=[dict(src=str(n),digest=str(n)) for n in range(50)]
+        state={'1':dict(publish=self.publish,digest='1',status='scheduled')}
+        self.assertEqual(len(daily.choose(rows,state,set(),'2026-12-20T13:15:00Z',limit=3)),2)
+        self.assertEqual(len(daily.choose(rows,state,set(),'2026-12-20T19:00:00Z',limit=3)),3)
+        data=daily.panel_data({'sync':'test'},MagicMock(rows=rows),state,set(),
+                              datetime(2026,12,19,21,tzinfo=timezone.utc),3,'18:15')
+        self.assertEqual(len(data['entries']),12)
+        self.assertEqual([r['src'] for r in data['entries'][1:3]],data['orders']['2026-12-20'][:2])
+
+    def test_settings_changed_midrun(self):
+        ledger=MagicMock(state={})
+        library=MagicMock(rows=[dict(src='a',digest='a',tags='a')])
+        with patch('daily.control',return_value={'enabled':True,'limit':1,'time':'06:04'}),patch('daily.submit') as post:
+            daily.schedule('token',{'sync':'test'},library,ledger,set(),self.publish)
+            post.assert_not_called()
+            ledger.save.assert_not_called()
+
     def test_random_without_replacement(self):
         rows=[dict(src=str(n),digest=str(n)) for n in range(18)]
         rows.append(dict(src='copy',digest='0'))

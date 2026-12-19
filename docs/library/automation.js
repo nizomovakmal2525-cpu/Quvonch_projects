@@ -30,6 +30,15 @@ function exchange(url,pubkey,event){
 }
 
 const unpack=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function settings(input){
+  // Old clients stored only a switch, before the schedule was editable.
+  if(input==='on'||input==='off')return {enabled:input==='on',limit:10,time:'04:00'};
+  const {enabled,limit,time}=input;
+  if(typeof enabled!=='boolean'||!Number.isInteger(limit)||limit<1||limit>100||
+    typeof time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error('invalid settings');
+  return {enabled,limit,time};
+}
+
 export async function controller(sync,reader){
   const secret=reader?null:await hash('youtube-control-sign:'+sync);
   const pubkey=reader?reader.control:hex(schnorr.getPublicKey(secret));
@@ -47,7 +56,9 @@ export async function controller(sync,reader){
         if(hex(id)!==e.id||!schnorr.verify(e.sig,id,pubkey))continue;
         const bytes=Uint8Array.from(atob(e.content),c=>c.charCodeAt(0));
         const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
-        events.push({id:e.id,at:e.created_at,enabled:dec.decode(data)==='on'});
+        const text=dec.decode(data);
+        const value=settings(text.startsWith('{')?JSON.parse(text):text);
+        events.push({id:e.id,at:e.created_at,...value});
       }
     }
     const last=events.sort((a,b)=>b.at-a.at||a.id.localeCompare(b.id))[0];
@@ -55,11 +66,13 @@ export async function controller(sync,reader){
     last.confirmed=replies.filter(r=>r?.some(e=>e.id===last.id)).length>=2;
     return last;
   }
-  async function set(enabled,expected){
+  async function set(enabled,expected,options){
     const before=await read();
     if((before?.id??null)!==expected)throw Error('changed');
+    const valueToSave=settings({enabled,limit:options?.limit??before?.limit??10,
+      time:options?.time??before?.time??'04:00'});
     const iv=crypto.getRandomValues(new Uint8Array(12));
-    const value=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(enabled?'on':'off'));
+    const value=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(valueToSave)));
     const content=btoa(String.fromCharCode(...iv,...new Uint8Array(value)));
     const created_at=Math.max(Math.floor(Date.now()/1000),(before?.at||0)+1);
     const event={pubkey,kind,tags:[['d',tag]],content,created_at};

@@ -1,4 +1,4 @@
-"""Schedule private uploads for public release at 04:00 Asia/Tashkent."""
+"""Schedule private uploads for public release at the owner’s selected time in Asia/Tashkent."""
 import base64
 import hashlib
 import json
@@ -29,6 +29,7 @@ MANUAL = set([
     "a4e9210699dcc9edf3f3df4649fe23d5eea431008b1b1f4555a88508b5322fa7"
 ])
 LIMIT = 10
+DEFAULT_TIME = '04:00'
 decode = base64.b64decode
 
 
@@ -40,13 +41,27 @@ def ident(src):
     return hashlib.sha256(src.encode()).hexdigest()
 
 
-def target(now):
-    local = now.astimezone(ZONE)
-    start = local.replace(hour=4, minute=0, second=0, microsecond=0)
-    if local >= start:
+def next_slot(now, release=DEFAULT_TIME):
+    hour,minute = map(int,release.split(':'))
+    start = now.astimezone(ZONE).replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if start-now < timedelta(minutes=10):
         start += timedelta(days=1)
-    if timedelta(minutes=10) <= start-local <= timedelta(hours=8):
+    return start
+
+
+def target(now, release=DEFAULT_TIME):
+    start = next_slot(now,release)
+    if start-now <= timedelta(hours=8):
         return start.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def day(stamp):
+    return datetime.fromisoformat(stamp.replace('Z','+00:00')).astimezone(ZONE).date().isoformat()
+
+
+def booked(state, publish):
+    date = day(publish)
+    return sum(day(at)==date for v in state.values() if (at:=v.get('counted_for') or v.get('publish')))
 
 
 def credit_first_release(state):
@@ -58,9 +73,9 @@ def credit_first_release(state):
     return False
 
 
-def choose(rows, state, checked, publish, seed=None):
+def choose(rows, state, checked, publish, seed=None, limit=LIMIT):
     used = {v['digest'] for v in state.values()}
-    remaining = LIMIT-sum(v.get('counted_for',v.get('publish'))==publish for v in state.values())
+    remaining = limit-booked(state,publish)
     pool = {}
     used.update(r['digest'] for r in rows if r['src'] in checked)
     for row in rows:
@@ -68,10 +83,20 @@ def choose(rows, state, checked, publish, seed=None):
             pool[row['digest']] = row
     # A keyed shuffle makes the forecast repeatable for a day, even after a partial upload.
     seed = (seed or secrets.token_hex()).encode()
+    date = day(publish)
     def rank(row):
         import hmac
-        return hmac.digest(seed, ('queue:'+publish+':'+row['digest']).encode(), 'sha256')
+        return hmac.digest(seed, ('queue:'+date+':'+row['digest']).encode(), 'sha256')
     return sorted(pool.values(),key=rank)[:max(0,remaining)]
+
+
+def fetch_files(names):
+    # Scheduled polls only need the catalog plus selected media from the pinned checkout.
+    if os.getenv('PARTIAL_MEDIA')=='1':
+        paths = ['/docs/vault/'+ident(n)+'.bin' for n in names]
+        if paths:
+            subprocess.run(['git','sparse-checkout','add','--stdin'],input='\n'.join(paths)+'\n',
+                           text=True,check=True,capture_output=True,timeout=240)
 
 
 class Library:
@@ -79,6 +104,7 @@ class Library:
         self.key = serialization.load_der_private_key(decode(worker['pk']), None)
         self.envelopes = json.loads(Path('youtube/media-keys.json').read_text())
         self.index = json.loads((VAULT/'index.json').read_text())
+        fetch_files(self.index['groups'])
         self.rows = []
         for group in self.index['groups']:
             for row in json.loads(self.read(group)):
@@ -138,29 +164,37 @@ def control(sync_code, init=False):
     switch = json.loads(result.stdout)
     if not switch or not switch['confirmed']:
         raise RuntimeError('Upload switch not confirmed')
+    if type(switch['limit']) is not int or not 1<=switch['limit']<=100:
+        raise ValueError('Invalid limit')
+    datetime.strptime(switch['time'],'%H:%M')
     return switch
 
 
-def panel_data(worker, library, state, checked, now):
+def panel_data(worker, library, state, checked, now, limit=LIMIT, release=DEFAULT_TIME):
     entries = []
     for src,r in state.items():
         if r.get('publish') or r.get('counted_for'):
             entries.append(dict(src=src,at=r.get('publish') or r.get('counted_for'),
                                 status=r.get('visibility',r['status']),id=r.get('id')))
-    start = now.astimezone(ZONE).replace(hour=4,minute=0,second=0,microsecond=0)
-    if start-now < timedelta(minutes=10):
-        start += timedelta(days=1)
+    start = next_slot(now,release)
     taken = set(checked)
     for offset in range(4):
         at = (start+timedelta(days=offset)).astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
-        for row in choose(library.rows,state,taken,at,worker['sync']):
+        for row in choose(library.rows,state,taken,at,worker['sync'],limit):
             entries.append(dict(src=row['src'],at=at,status='forecast'))
             taken.add(row['src'])
-    return dict(updated=now.isoformat(),entries=entries)
+    # The browser can immediately recompute a preview after a settings edit, without the signing key.
+    orders = {}
+    today = now.astimezone(ZONE)
+    for offset in range(5):
+        at = (today+timedelta(days=offset)).isoformat()
+        orders[day(at)] = [r['src'] for r in choose(library.rows,state,checked,at,worker['sync'],
+                                                    len(library.rows)+len(state))]
+    return dict(updated=now.isoformat(),entries=entries,orders=orders,limit=limit,time=release)
 
 
-def publish_panel(worker, library, ledger, checked):
-    panel = panel_data(worker,library,ledger.state,checked,datetime.now(UTC))
+def publish_panel(worker, library, ledger, checked, setting):
+    panel = panel_data(worker,library,ledger.state,checked,datetime.now(UTC),setting['limit'],setting['time'])
     iv = os.urandom(12)
     aes = AESGCM(hashlib.sha256(('youtube-panel:'+worker['sync']).encode()).digest())
     blob = iv+aes.encrypt(iv,json.dumps(panel).encode(),None)
@@ -185,11 +219,12 @@ def accepted(result, publish, channel):
                 datetime.fromisoformat(publish.replace('Z','+00:00')))
 
 
-def schedule(token, worker, library, ledger, checked, publish):
+def schedule(token, worker, library, ledger, checked, publish, limit=LIMIT, release=DEFAULT_TIME):
     state = ledger.state
     if any(v['status'] in ('pending','blocked') for v in state.values()):
         raise RuntimeError('Unconfirmed upload requires review')
-    selected = choose(library.rows,state,checked,publish,worker['sync'])
+    selected = choose(library.rows,state,checked,publish,worker['sync'],limit)
+    fetch_files(row['src'] for row in selected)
     for i,row in enumerate(selected):
         src = row['src']
         if i:
@@ -198,10 +233,11 @@ def schedule(token, worker, library, ledger, checked, publish):
             continue
         video = library.read(src)
         job = dict(row,tags=[t.strip() for t in row['tags'].split(',') if t.strip()])
-        if not control(worker['sync'])['enabled']:
-            notice('Owner paused new uploads')
+        latest = control(worker['sync'])
+        if not latest['enabled'] or latest.get('time',DEFAULT_TIME)!=release or latest.get('limit',LIMIT)!=limit:
+            notice('Upload settings changed. Recalculate on next poll.')
             return
-        if target(datetime.now(UTC))!=publish:
+        if target(datetime.now(UTC),release)!=publish:
             break
         record = dict(status='pending',publish=publish,digest=row['digest'])
         state[src] = record
@@ -236,7 +272,7 @@ def schedule(token, worker, library, ledger, checked, publish):
 
 def verify_release(token,state,now):
     # Ask Google for only the status of recently scheduled videos. Never change them.
-    recent = [r for r in state.values() if r['status']=='scheduled' and
+    recent = [r for r in state.values() if r['status']=='scheduled' and r.get('visibility') not in ('public','accessible') and
               now-timedelta(hours=24) < datetime.fromisoformat(r['publish'].replace('Z','+00:00')) <= now]
     if not recent:
         return
@@ -292,11 +328,6 @@ def main():
     notice(f'{len(library.rows)} catalog entries, {len(checked)} synchronized upload marks')
     if not required.issubset(checked):
         print('::warning::Some uploaded items are unchecked. Ledger will still exclude them.')
-    publish = target(datetime.now(UTC))
-    if publish:
-        scheduled = [r for r in state.values() if r.get('publish')==publish and r['status']=='scheduled']
-        manual = sum(r.get('counted_for')==publish for r in state.values())
-        notice(f'{len(scheduled)} existing schedules at {publish}, {manual} manually published, {len(choose(library.rows,state,checked,publish))} slots to fill')
     check = os.environ.get('MODE')=='check'
     init = False
     if check:
@@ -306,16 +337,22 @@ def main():
             if err.code!=404:
                 raise
             init = True
-    enabled = control(worker['sync'],init)['enabled']
+    setting = control(worker['sync'],init)
+    enabled,limit,release = setting['enabled'],setting['limit'],setting['time']
+    publish = target(datetime.now(UTC),release)
+    if publish:
+        available = len(choose(library.rows,state,checked,publish,worker['sync'],limit))
+        notice(f'{booked(state,publish)} counted toward local day, {available} slots to fill')
     notice('New uploads '+('enabled' if enabled else 'paused'))
     try:
         if check:
+            fetch_files(row['src'] for row in library.rows)
             for row in library.rows:
                 library.read(row['src'])
             notice('All videos verified. No uploads in check mode.')
         elif publish and enabled:
             try:
-                schedule(token,worker,library,ledger,checked,publish)
+                schedule(token,worker,library,ledger,checked,publish,limit,release)
             finally:
                 sync(worker['sync'],state)
                 checked = sync(worker['sync'],state,False)
@@ -323,13 +360,14 @@ def main():
                 count = sum(r.get('publish')==publish and r['status']=='scheduled' for r in state.values())
                 notice(f'{count} scheduled for {publish}')
         elif not publish:
+            before = [r.get("visibility") for r in state.values()]
             try:
                 verify_release(token,state,datetime.now(UTC))
             finally:
-                if any('visibility' in r for r in state.values()):
+                if before != [r.get('visibility') for r in state.values()]:
                     ledger.save()
     finally:
-        publish_panel(worker,library,ledger,checked)
+        publish_panel(worker,library,ledger,checked,setting)
 
 
 if __name__=='__main__':
