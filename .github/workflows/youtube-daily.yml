@@ -32,7 +32,7 @@ jobs:
           sparse-checkout: |
             /youtube/
             /docs/library/schnorr.js
-            /docs/library/automation.mjs
+            /docs/library/automation.js
             /docs/vault/*.bin
             /docs/vault/index.json
             !/docs/vault/view/

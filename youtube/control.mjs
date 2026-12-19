@@ -1,4 +1,4 @@
-import {controller} from '../docs/library/automation.mjs';
+import {controller} from '../docs/library/automation.js';
 import {readFileSync} from 'node:fs';
 const {sync,init}=JSON.parse(readFileSync(0,'utf8'));
 const control=await controller(sync);

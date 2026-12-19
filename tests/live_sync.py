@@ -98,6 +98,7 @@ def check(browser):
     viewer=profile(browser,1280,viewer=True)
     viewer.wait_for_function("document.querySelector('#doneCount').textContent==='1'")
     viewer.click('#uploaded')
+    assert viewer.locator('#autoOpen,#automation').count()==0
     assert viewer.is_checked('#done') and viewer.is_disabled('#done')
     assert viewer.locator('.check input:enabled, #mp4, #zip').count()==0
     assert viewer.evaluate("async () => new TextDecoder().decode(await studio.read('test0.mp4'))")=='preview'
@@ -130,6 +131,23 @@ def check(browser):
     assert fresh.evaluate('decodeURIComponent(location.hash.slice(1))') == second
     assert accepted and received
     notice('Fresh profile restored correct upload and bookmark after both peers closed')
+    # Only the disposable account created in fixture.py can sign these test events.
+    fresh.evaluate('''async () => {
+      const controller=await (await import('./automation.js')).controller(studio.sync);
+      await controller.set(true,null);
+    }''')
+    fresh.click('#autoOpen')
+    fresh.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
+    fresh.click('#autoSwitch')
+    fresh.wait_for_selector('#autoSwitch[aria-checked=false]:enabled')
+    mobile=profile(browser,390)
+    mobile.click('#autoOpen')
+    mobile.wait_for_selector('#autoSwitch[aria-checked=false]:enabled')
+    mobile.click('#autoSwitch')
+    mobile.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
+    fresh.click('#autoRefresh')
+    fresh.wait_for_selector('#autoSwitch[aria-checked=true]:enabled')
+    notice('Owner paused on desktop and resumed on mobile. No controls for guests.')
 
 
 if __name__ == '__main__':

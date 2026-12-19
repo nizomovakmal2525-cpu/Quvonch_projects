@@ -241,3 +241,75 @@ header{gap:14px}
 }
 @media(max-width:365px){#topicGrid{grid-template-columns:1fr}.topicOption{min-height:44px}}
 @media(max-height:550px){.tools{max-height:58dvh;overflow:auto;padding-top:6px}}
+
+/* Owner's publication calendar */
+#autoOpen{background:var(--pale);color:var(--accent);border-radius:10px;padding:9px 11px;gap:0;margin-left:auto;font-size:13px}
+#autoOpen svg{margin-right:7px}
+#autoOpen:not([hidden])~#sync{margin-left:0}
+#autoOpen:hover{background:#e8e1ff}
+@media(max-width:1390px){
+ header:has(#autoOpen:not([hidden])){gap:7px;padding-inline:12px}
+ header:has(#autoOpen:not([hidden])) nav{margin-left:0}
+ #autoOpen:not([hidden])~.editor{font-size:0;gap:0;padding:8px}
+ #autoOpen:not([hidden])~.editor svg:last-child{display:none}
+}
+@media(max-width:1180px){
+ #autoOpen:not([hidden])~#sync{font-size:0;gap:0;padding:8px}
+ #autoOpen:not([hidden])~#sync svg{display:block}
+ #autoOpen span{display:none}
+}
+@media(max-width:1040px) and (min-width:941px){
+ header:has(#autoOpen:not([hidden])) nav button{padding-inline:4px;font-size:12px}
+}
+@media(max-width:940px){header:has(#autoOpen:not([hidden])){gap:0 5px}}
+@media(max-width:440px){
+ header:has(#autoOpen:not([hidden])){padding-inline:7px;gap:0 2px}
+ #autoOpen{font-size:12px;padding:8px 6px}
+ #autoOpen svg{margin-right:4px}
+}
+@media(max-width:365px){#autoOpen svg{display:none}header:has(#autoOpen:not([hidden])) .brand img{margin:0;width:24px}}
+#automation{border-radius:22px;padding:22px;width:min(710px,96vw);max-height:92dvh;color:var(--ink);box-shadow:0 20px 80px #1a134735}
+#automation[open]{display:flex;flex-direction:column;gap:15px}
+#automation::backdrop{background:#19163766;backdrop-filter:blur(4px)}
+#automation button{float:none}
+#automation p,#autoTime{font-size:12px;line-height:1.55;color:var(--muted)}
+#automation h2{font-size:21px;letter-spacing:-.6px;margin:0 0 4px}
+.autoHead,.autoControl,.autoFoot,.autoEntry,#autoDays{display:flex;align-items:center;gap:8px}
+.autoHead>div{flex:1}
+.autoBox{border:1px solid #ded7fa;background:#f8f7ff;border-radius:15px;padding:13px 16px}
+.autoControl,.autoFoot{justify-content:space-between}
+.autoControl{margin-bottom:6px}
+#autoSwitch{width:50px;height:29px;padding:3px;flex:none;background:#888da3;border-radius:20px;justify-content:flex-start}
+#autoSwitch:before{content:'';width:23px;height:23px;border-radius:50%;background:white;box-shadow:0 1px 5px #23234142;transition:transform .15s}
+#autoSwitch[aria-checked=true]{background:var(--purple)}
+#autoSwitch[aria-checked=true]:before{transform:translateX(21px)}
+#autoDays{overflow-x:auto;padding:2px;flex:none}
+#autoDays button{flex:1 0 119px;display:grid;gap:2px;border-radius:12px;padding:9px;border:1px solid var(--border);font-size:13px}
+#autoDays span{font-size:11px;font-weight:600}
+#autoDays [aria-pressed=true]{background:var(--purple);color:white;border-color:var(--purple)}
+#autoBody{overflow:auto;min-height:70px;overscroll-behavior:contain;padding-right:4px}
+#autoInfo{margin:0 0 9px}
+.autoEntry{padding:10px 0;border-top:1px solid var(--border);gap:12px}
+.autoEntry img{width:40px;height:58px;border-radius:7px;object-fit:cover;background:var(--pale)}
+.autoEntry button{flex:1;min-width:0;justify-content:flex-start;text-align:left;line-height:1.4;font-size:13px}
+.autoEntry button span{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:4px}
+.autoEntry small{font-size:11px;white-space:nowrap}
+.autoEntry small[data-type=scheduled],.autoEntry small[data-type=public]{color:#08754e;background:#e4f8ef}
+.autoEntry small[data-type=unknown],.autoEntry small[data-type=blocked]{color:#995800;background:#fff3dc}
+.autoEntry a{padding:9px;border-radius:9px;color:var(--accent);background:var(--pale)}
+.autoFoot{font-size:12px;border-top:1px solid var(--border);padding-top:12px}
+.autoFoot a{color:var(--accent);white-space:nowrap;gap:3px}
+@media(max-width:560px){
+ #automation{padding:14px}
+ #automation[open]{gap:10px}
+ #automation h2{font-size:18px}
+ #automation .autoBox{padding:10px}
+ .autoHead{gap:2px}
+ .autoEntry{gap:7px;display:grid;grid-template-columns:36px 1fr auto}
+ .autoEntry img,.autoEntry a{grid-row:1/3;width:36px}
+ .autoEntry a{grid-column:3}
+ .autoEntry small{grid-column:2;width:fit-content;padding:2px 7px}
+ .autoEntry button{font-size:12px}
+ .autoFoot{flex-wrap:wrap;gap:5px}
+}
+@media(max-height:560px){#automation[open]{display:block}#autoDays{margin:10px 0}#autoBody{overflow:visible}}

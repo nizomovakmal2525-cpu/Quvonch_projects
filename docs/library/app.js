@@ -504,3 +504,171 @@ function connectDevices(code){
   }).catch(()=>{$('syncStatus').textContent='Ulanib bo‘lmadi. Internet va brauzer xotirasini tekshiring.';});
 }
 connectDevices(vault.sync);
+
+// Only the owner gets a controller. YouTube credentials never enter this page.
+if(viewer){
+  $('autoOpen').remove();
+  $('automation').remove();
+}else{
+  const panel=$('automation'), toggle=$('autoSwitch');
+  const noticeText=$('autoNote').textContent;
+  const tz='Asia/Tashkent';
+  const months='yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr'.split(' ');
+  const calendarParts=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'numeric',timeZone:tz});
+  function dayLabel(date){
+    const parts=Object.fromEntries(calendarParts.formatToParts(date).map(p=>[p.type,p.value]));
+    return Number(parts.day)+'-'+months[Number(parts.month)-1];
+  }
+  const clock=new Intl.DateTimeFormat('uz-UZ',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:tz});
+  const statuses={scheduled:'Rejalashtirilgan',unknown:'Tekshiring',pending:'Yuklanmoqda',public:'Ommaviy',
+    accessible:'Ochiq havola',blocked:'Tekshiring',manual_public:'Qo‘lda chiqarilgan'};
+  let api,setting,data,selectedDay,changing=false,reading=false;
+  $('autoOpen').hidden=false;
+
+  function displaySwitch(value){
+    setting=value;
+    toggle.disabled=changing||!value;
+    toggle.setAttribute('aria-checked',String(!!value?.enabled && value.confirmed));
+    $('autoLabel').textContent=!value?'Ulanish tasdiqlanmadi':!value.confirmed?'Holat tasdiqlanmadi':
+      value.enabled?'Avtomatik yuklash yoqilgan':'Avtomatik yuklash o‘chirilgan';
+    $('autoNote').textContent=value?.confirmed?noticeText:
+      'Tasdiq bo‘lmasa, yangi video yuborilmaydi. Yangilash tugmasini bosing.';
+  }
+
+  function renderDays(){
+    if(!data)return;
+    const grouped=new Map();
+    for(const entry of data.entries){
+      if(!grouped.has(entry.at))grouped.set(entry.at,[]);
+      grouped.get(entry.at).push(entry);
+    }
+    const days=[...grouped.keys()].sort();
+    const next=days.find(d=>Date.parse(d)>Date.now())||days.at(-1);
+    if(!grouped.has(selectedDay))selectedDay=next;
+    $('autoDays').replaceChildren();
+    for(const d of days){
+      const date=new Date(d);
+      const btn=el('button',dayLabel(date));
+      const items=grouped.get(d);
+      const confirmed=items.filter(e=>e.status!=='forecast').length;
+      btn.append(el('span',clock.format(date)+' · '+(confirmed?confirmed+' ta':'Taxminiy')));
+      btn.setAttribute('aria-pressed',d===selectedDay);
+      btn.onclick=()=>{selectedDay=d; renderDays();$('autoBody').scrollTop=0;};
+      $('autoDays').append(btn);
+    }
+    const activeDay=$('autoDays').querySelector('[aria-pressed=true]');
+    if(activeDay)$('autoDays').scrollLeft=activeDay.offsetLeft-$('autoDays').offsetLeft-8;
+    $('autoList').replaceChildren();
+    const entries=grouped.get(selectedDay)||[];
+    const scheduled=entries.filter(e=>e.status==='scheduled').length;
+    const manual=entries.filter(e=>e.status==='manual_public').length;
+    const forecast=entries.filter(e=>e.status==='forecast').length;
+    const past=Date.parse(selectedDay)<=Date.now();
+    const notes=[];
+    if(scheduled)notes.push(past?'Chiqish vaqti o‘tdi. Ommaviy holati hali tekshirilmagan.':
+      scheduled+' ta videoning chiqish vaqtini YouTube tasdiqladi.');
+    if(manual)notes.push(manual+' ta video qo‘lda chiqarilgan.');
+    if(forecast)notes.push(forecast+' ta taxminiy video. Tanlov yuklashgacha o‘zgarishi mumkin.');
+    if(!entries.length)notes.push('Hozircha navbatda video yo‘q.');
+    $('autoInfo').textContent=notes.join(' ');
+    for(const entry of entries){
+      const v=catalog.find(row=>row.src===entry.src);
+      const line=el('div',undefined,'autoEntry');
+      const image=el('img');
+      image.alt='';
+      if(v)getThumb(v.poster).then(url=>image.src=url).catch(()=>{});
+      const open=el('button');
+      const title=el('div',v?.title||'Video kutubxonada topilmadi');
+      if(v)title.append(el('span',v.category.name+' · '+time(Math.round(v.seconds))));
+      open.append(title);
+      open.disabled=!v;
+      open.onclick=()=>{
+        panel.close();
+        clearFilters();
+        section=uploaded.has(v.src)?'uploaded':'home';
+        list(v.src);
+        enter(v);
+      };
+      const label=entry.status==='forecast'?(uploaded.has(entry.src)?'Belgilangan':
+        setting?.confirmed&&!setting.enabled?'Pauzada':'Taxminiy'):
+        entry.status==='scheduled'&&past?'Tasdiq kutilmoqda':statuses[entry.status];
+      const badge=el('small',label||'Tekshiring');
+      badge.dataset.type=entry.status;
+      line.append(image,open,badge);
+      if(/^[\w-]{11}$/.test(entry.id||'')){
+        const link=el('a');
+        link.href='https://studio.youtube.com/video/'+entry.id+'/edit';
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        link.title='YouTube Studio’da ochish';
+        link.setAttribute('aria-label',link.title+' · '+v?.title);
+        link.append(icon('arrow-up-right'));
+        line.append(link);
+      }
+      $('autoList').append(line);
+    }
+    const stamp=new Date(data.updated);
+    $('autoTime').textContent='Jadval yangilandi · '+dayLabel(stamp)+' '+clock.format(stamp);
+  }
+
+  async function calendar(decodePanel){
+    const path='nizomovakmal2525-cpu/Quvonch_projects';
+    const sources=['https://api.github.com/repos/'+path+'/contents/panel.bin?ref=youtube-state',
+      'https://raw.githubusercontent.com/'+path+'/youtube-state/panel.bin'];
+    for(const url of sources){
+      try{
+        const reply=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(9000)});
+        if(!reply.ok)continue;
+        const raw=url===sources[0]?Uint8Array.from(atob((await reply.json()).content),c=>c.charCodeAt(0)):
+          new Uint8Array(await reply.arrayBuffer());
+        data=await decodePanel(vault.sync,raw);
+        renderDays();
+        return;
+      }catch{}
+    }
+    $('autoTime').textContent='Jadval yangilanmadi. Qayta urinib ko‘ring.';
+    if(!data)$('autoInfo').textContent='Jadvalni olib bo‘lmadi.';
+  }
+
+  async function reloadPanel(){
+    if(reading||changing)return;
+    reading=true;
+    $('autoRefresh').disabled=true;
+    if(!data)$('autoInfo').textContent='Jadval yuklanmoqda…';
+    try{
+      const mod=await import('./automation.js');
+      api??=await mod.controller(vault.sync);
+      await Promise.all([calendar(mod.decodePanel),api.read().then(value=>{
+        if(!changing){displaySwitch(value);renderDays();}
+      }).catch(()=>{if(!changing)displaySwitch(null);})]);
+    }catch{displaySwitch(null);$('autoInfo').textContent='Sahifani qayta oching.';}
+    finally{reading=false;$('autoRefresh').disabled=false;}
+  }
+  toggle.onclick=async()=>{
+    if(changing||!setting)return;
+    changing=true;
+    toggle.disabled=true;
+    $('autoLabel').textContent='Saqlanmoqda…';
+    try{
+      const result=await api.set(!setting.enabled,setting.id);
+      changing=false;
+      displaySwitch(result);
+      renderDays();
+    }catch{
+      changing=false;
+      displaySwitch(null);
+      $('autoNote').textContent='O‘zgarish tasdiqlanmadi. Yangilash tugmasi bilan holatni tekshiring.';
+    }
+  };
+  $('autoOpen').onclick=()=>{
+    video.pause();
+    selectedDay=null;
+    panel.showModal();
+    $('autoBody').scrollTop=0;
+    renderDays();
+    reloadPanel();
+  };
+  $('autoRefresh').onclick=reloadPanel;
+  setInterval(()=>{if(panel.open&&!document.hidden)reloadPanel();},60000);
+  document.addEventListener('visibilitychange',()=>{if(panel.open&&!document.hidden)reloadPanel();});
+}

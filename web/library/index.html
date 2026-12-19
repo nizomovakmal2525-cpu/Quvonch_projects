@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header>
@@ -15,6 +15,7 @@
     <button id="saved" aria-pressed="false"><i data-icon="bookmark"></i>Saqlanganlar <small id="stars"></small></button>
     <button id="uploaded" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>YouTube’ga yuklanganlar <small id="doneCount"></small></button>
   </nav>
+  <button id="autoOpen" hidden aria-haspopup="dialog" aria-controls="automation" title="Avtomatik yuklash"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/><path d="M11 13l4 2.5-4 2.5z" fill="currentColor"/></svg>Avto<span>yuklash</span></button>
   <button id="sync" title="Hisob va sinxronlash"><svg class="ico" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-.8-9.9A7 7 0 0 1 18.7 9a4.6 4.6 0 0 1-.7 9H6Z"/></svg>Sinxronlash</button>
   <button class="square" id="exit" title="Chiqish" aria-label="Chiqish"><svg class="ico" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg></button>
   <a class="editor" href="../"><i data-icon="video"></i>Video muharriri<i data-icon="arrow-up-right"></i></a>
@@ -78,6 +79,23 @@
   <p id="scope"></p>
   <div id="topicGrid"></div>
 </dialog>
+<dialog id="automation" aria-labelledby="autoTitle">
+  <div class="autoHead">
+    <div><h2 id="autoTitle">Avtomatik yuklash</h2><p>04:00 · Toshkent · Kuniga 10 tagacha</p></div>
+    <button class="square" id="autoRefresh" aria-label="Jadvalni yangilash" title="Yangilash"><i data-icon="rotate-cw"></i></button>
+    <form method="dialog"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button></form>
+  </div>
+  <div class="autoBox">
+    <div class="autoControl">
+      <strong id="autoLabel" role="status">Holat tekshirilmoqda…</strong>
+      <button id="autoSwitch" role="switch" aria-label="Yangi videolarni avtomatik yuklash" aria-checked="false" disabled></button>
+    </div>
+    <p id="autoNote">O‘chirsangiz, yangi yuklashlar to‘xtaydi. YouTube’da rejalashtirilgan videolar belgilangan vaqtda chiqadi.</p>
+  </div>
+  <div id="autoDays" aria-label="Chiqish kunlari"></div>
+  <div id="autoBody"><p id="autoInfo"></p><div id="autoList"></div></div>
+  <div class="autoFoot"><span id="autoTime" role="status"></span><a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube Studio <i data-icon="arrow-up-right"></i></a></div>
+</dialog>
 <dialog id="manual"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button><p>Matnni belgilang va nusxalang</p><textarea readonly rows="10"></textarea></dialog>
 <dialog id="devices" aria-labelledby="deviceTitle">
   <form method="dialog"><button class="square" aria-label="Yopish"><i data-icon="x"></i></button></form>
@@ -87,5 +105,5 @@
   <button class="primary" id="retry">Qayta ulanish</button>
   <button id="leave">Hisobdan chiqish</button>
 </dialog>
-<script src="app.js?v=7" defer></script>
+<script src="app.js?v=8" defer></script>
 </body></html>
