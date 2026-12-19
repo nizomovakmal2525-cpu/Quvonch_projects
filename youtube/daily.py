@@ -49,9 +49,18 @@ def target(now):
         return start.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
+def credit_first_release(state):
+    # The owner published the single trial manually for the Dec 20 Tashkent batch.
+    for item in state.values():
+        if item['status']=='trial':
+            item.update(status='manual_public', counted_for='2026-12-19T23:00:00Z')
+            return True
+    return False
+
+
 def choose(rows, state, checked, publish):
     used = {v['digest'] for v in state.values()}
-    remaining = LIMIT-sum(v.get('publish')==publish for v in state.values())
+    remaining = LIMIT-sum(v.get('counted_for',v.get('publish'))==publish for v in state.values())
     pool = {}
     used.update(r['digest'] for r in rows if r['src'] in checked)
     for row in rows:
@@ -219,7 +228,7 @@ def main():
     for row in library.rows:
         if ident(row['src']) in MANUAL:
             state.setdefault(row['src'],dict(status='manual',digest=row['digest'],timestamp=1797702243000))
-    if len(state)!=initial:
+    if credit_first_release(state) or len(state)!=initial:
         ledger.save()
     sync(worker['sync'],state)
     checked = sync(worker['sync'],state,False)
@@ -230,7 +239,8 @@ def main():
     publish = target(datetime.now(UTC))
     if publish:
         scheduled = [r for r in state.values() if r.get('publish')==publish and r['status']=='scheduled']
-        notice(f'{len(scheduled)} existing schedules at {publish}, {len(choose(library.rows,state,checked,publish))} slots to fill')
+        manual = sum(r.get('counted_for')==publish for r in state.values())
+        notice(f'{len(scheduled)} existing schedules at {publish}, {manual} manually published, {len(choose(library.rows,state,checked,publish))} slots to fill')
     if os.environ.get('MODE')=='check':
         for row in library.rows:
             library.read(row['src'])

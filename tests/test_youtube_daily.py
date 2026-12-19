@@ -11,6 +11,16 @@ import daily
 class DailyTest(unittest.TestCase):
     publish='2026-12-19T23:00:00Z'
 
+    def test_manual_trial_counts_once_for_first_batch_only(self):
+        state={str(n):dict(digest=str(n),publish=self.publish,status='scheduled') for n in range(9)}
+        state['trial']=dict(digest='trial',status='trial')
+        rows=[dict(src=str(n),digest=str(n)) for n in range(25)]
+        self.assertTrue(daily.credit_first_release(state))
+        self.assertFalse(daily.credit_first_release(state))
+        self.assertNotIn('publish',state['trial'])
+        self.assertEqual(daily.choose(rows,state,set(),self.publish),[])
+        self.assertEqual(len(daily.choose(rows,state,set(),'2026-12-20T23:00:00Z')),10)
+
     def test_tashkent(self):
         for h in (17,20,21,22):
             self.assertEqual(daily.target(datetime(2026,12,19,h,17,tzinfo=timezone.utc)),self.publish)
