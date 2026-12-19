@@ -25,7 +25,7 @@ def media(job):
     return data
 
 
-def upload(auth, job, video):
+def refresh(auth):
     token = urllib.parse.urlencode(dict(client_id=auth['client_id'],
         client_secret=auth['client_secret'],refresh_token=auth['refresh_token'],
         grant_type='refresh_token')).encode()
@@ -33,9 +33,16 @@ def upload(auth, job, video):
         response = json.load(r)
     if 'https://www.googleapis.com/auth/youtube.upload' not in response['scope'].split():
         raise ValueError()
+    return response['access_token']
+
+
+def submit(token, job, video, publish_at=None):
     snippet = {k:job[k] for k in ('title','description','tags')}
     snippet.update(categoryId='27', defaultLanguage='en', defaultAudioLanguage='en')
     metadata = {'snippet':snippet, 'status':{'privacyStatus':'private'}}
+    if publish_at:
+        snippet.update(defaultLanguage=job['language'],defaultAudioLanguage=job['language'])
+        metadata['status']['publishAt']=publish_at
     boundary = os.urandom(24).hex()
     marker = b'--'+boundary.encode()
     body = (marker+b'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+
@@ -43,9 +50,9 @@ def upload(auth, job, video):
             b'\r\nContent-Type: video/mp4\r\n\r\n'+video+b'\r\n'+marker+b'--\r\n')
     req = urllib.request.Request(
         'https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=multipart&notifySubscribers=false',
-        body, {'Authorization':'Bearer '+response['access_token'],
+        body, {'Authorization':'Bearer '+token,
                'Content-Type':'multipart/related; boundary='+boundary})
-    print('::notice::Submitting one private video', flush=True)
+
     with urllib.request.urlopen(req,timeout=150) as r:
         result = json.load(r)
     return {k:result.get(k) for k in ('id','status','snippet')}
@@ -60,7 +67,7 @@ def main():
         return
     job = json.loads(SealedBox(key).decrypt(base64.b64decode(packet)))
     reply = SealedBox(PublicKey(bytes.fromhex(job['reply'])))
-    result = upload(auth,job,media(job))
+    result = submit(refresh(auth),job,media(job))
     receipt = base64.b64encode(reply.encrypt(json.dumps(result).encode())).decode()
     print('::notice::Receipt '+receipt,flush=True)
     if not result['id'] or result['status']['privacyStatus']!='private':

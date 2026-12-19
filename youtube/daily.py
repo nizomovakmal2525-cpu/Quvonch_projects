@@ -1,0 +1,218 @@
+"""Schedule private uploads for public release at 04:00 Asia/Tashkent."""
+import base64
+import hashlib
+import json
+import os
+import secrets
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from nacl.public import SealedBox
+from private_test import recipient, refresh, submit
+
+ZONE = ZoneInfo('Asia/Tashkent')
+UTC = timezone.utc
+VAULT = Path('docs/vault')
+TRANSPORT = '427a459315135d6bc1202a35e88da0fcd8db72f6'
+MANUAL = set([
+    "02eb370fdd450d0209226dd07088d159fac426a42c6ba3ec20441dd0c5427b9c",
+    "a10286e09af337611ab2c233cff373bd064bb7dac8726fa7818b079cb1c37c23",
+    "bc89ff7a2d831658d964a3ad142a5c1b6ff0b5c94443c74d691654157e4b549e",
+    "a4e9210699dcc9edf3f3df4649fe23d5eea431008b1b1f4555a88508b5322fa7"
+])
+LIMIT = 10
+decode = base64.b64decode
+
+
+def notice(text):
+    print('::notice::'+text, flush=True)
+
+
+def ident(src):
+    return hashlib.sha256(src.encode()).hexdigest()
+
+
+def target(now):
+    local = now.astimezone(ZONE)
+    start = local.replace(hour=4, minute=0, second=0, microsecond=0)
+    if local >= start:
+        start += timedelta(days=1)
+    if timedelta(minutes=10) <= start-local <= timedelta(hours=8):
+        return start.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def choose(rows, state, checked, publish):
+    used = {v['digest'] for v in state.values()}
+    remaining = LIMIT-sum(v.get('publish')==publish for v in state.values())
+    pool = {}
+    used.update(r['digest'] for r in rows if r['src'] in checked)
+    for row in rows:
+        if row['src'] not in state and row['digest'] not in used:
+            pool[row['digest']] = row
+    return secrets.SystemRandom().sample(list(pool.values()), max(0,min(remaining,len(pool))))
+
+
+class Library:
+    def __init__(self, worker):
+        self.key = serialization.load_der_private_key(decode(worker['pk']), None)
+        self.envelopes = json.loads(Path('youtube/media-keys.json').read_text())
+        self.index = json.loads((VAULT/'index.json').read_text())
+        self.rows = []
+        for group in self.index['groups']:
+            for row in json.loads(self.read(group)):
+                row['digest'] = self.index[ident(row['src'])]
+                self.rows.append(row)
+
+    def read(self, name):
+        key = ident(name)
+        data = (VAULT/(key+'.bin')).read_bytes()
+        aes = self.key.decrypt(decode(self.envelopes[key]), padding.OAEP(
+            mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+        result = AESGCM(aes).decrypt(data[384:396], data[396:], name.encode())
+        if hashlib.sha256(result).hexdigest()!=self.index[key]:
+            raise ValueError('Integrity')
+        return result
+
+
+class Ledger:
+    """Optimistic writes on a separate branch. Reserve before POST, never retry ambiguous uploads."""
+    def __init__(self, worker):
+        self.aes = AESGCM(decode(worker['ledger']))
+        self.url = 'https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/records.bin'
+        result = self.request('?ref=youtube-state')
+        self.sha = result['sha']
+        raw = decode(result['content'])
+        self.state = json.loads(self.aes.decrypt(raw[:12],raw[12:],b'yt-state'))
+
+    def request(self, query='', data=None):
+        headers = {'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'}
+        req = urllib.request.Request(self.url+query,headers=headers,
+            method='PUT' if data else 'GET',data=json.dumps(data).encode() if data else None)
+        with urllib.request.urlopen(req,timeout=35) as resp:
+            return json.load(resp)
+
+    def save(self):
+        iv = os.urandom(12)
+        raw = iv+self.aes.encrypt(iv,json.dumps(self.state).encode(),b'yt-state')
+        result = self.request(data=dict(message='Update encrypted upload ledger',
+            sha=self.sha,branch='youtube-state',content=base64.b64encode(raw).decode()))
+        self.sha = result['content']['sha']
+
+
+def sync(code, state, write=True):
+    updates = [[name,r['timestamp']] for name,r in state.items() if 'timestamp' in r] if write else []
+    result = subprocess.run(['node','youtube/marks.mjs'], input=json.dumps(dict(sync=code,updates=updates)),
+        capture_output=True,text=True,env={'PATH':os.environ['PATH']},timeout=45,check=True)
+    data = json.loads(result.stdout)
+    if data['reads']<2 or (updates and not data['writes']):
+        raise RuntimeError('Sync unavailable')
+    return set(data['uploaded'])
+
+
+def accepted(result, publish, channel):
+    status = result.get('status') or {}
+    return (bool(result.get('id')) and result['snippet']['channelId']==channel
+            and status.get('uploadStatus') in ('uploaded','processed')
+            and status.get('privacyStatus')=='private'
+            and bool(status.get('publishAt'))
+            and datetime.fromisoformat(status['publishAt'].replace('Z','+00:00')) ==
+                datetime.fromisoformat(publish.replace('Z','+00:00')))
+
+
+def schedule(token, worker, library, ledger, checked, publish):
+    state = ledger.state
+    if any(v['status'] in ('pending','blocked') for v in state.values()):
+        raise RuntimeError('Unconfirmed upload requires review')
+    selected = choose(library.rows,state,checked,publish)
+    for i,row in enumerate(selected):
+        src = row['src']
+        if i:
+            checked |= sync(worker['sync'],state,False)
+        if src in checked:
+            continue
+        video = library.read(src)
+        job = dict(row,tags=[t.strip() for t in row['tags'].split(',') if t.strip()])
+        if target(datetime.now(UTC))!=publish:
+            break
+        record = dict(status='pending',publish=publish,digest=row['digest'])
+        state[src] = record
+        ledger.save()
+        try:
+            result = submit(token,job,video,publish)
+        except urllib.error.HTTPError as e:
+            if e.code in (400,401,403,429):
+                del state[src]
+                ledger.save()
+                try:
+                    reason = json.loads(e.read())['error']['errors'][0]['reason']
+                    if reason in ('quotaExceeded','uploadLimitExceeded','invalidPublishAt','forbidden',
+                                  'insufficientPermissions','invalidTags','invalidTitle','invalidDescription'):
+                        print('::error::YouTube '+reason)
+                except Exception:
+                    pass
+            raise
+        ok = accepted(result,publish,worker['channel'])
+        record.update(status='scheduled' if ok else 'blocked',id=result.get('id'))
+        if result.get('id') and result['status'].get('uploadStatus') in ('uploaded','processed'):
+            record['timestamp'] = int(time.time()*1000)
+        ledger.save()
+        if not ok:
+            print('::error::YouTube did not confirm the exact release time and channel. Stopping.')
+            raise RuntimeError()
+        notice('YouTube accepted schedule '+publish+' for item '+str(i+1))
+
+
+def main():
+    auth = json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
+    worker = json.loads(SealedBox(recipient(auth['refresh_token'],TRANSPORT)).decrypt(
+        Path('youtube/worker.sealed').read_bytes()))
+    token = refresh(auth)
+    library = Library(worker)
+    ledger = Ledger(worker)
+    state = ledger.state
+    initial = len(state)
+    for row in library.rows:
+        if ident(row['src']) in MANUAL:
+            state.setdefault(row['src'],dict(status='manual',digest=row['digest'],timestamp=1797702243000))
+    if len(state)!=initial:
+        ledger.save()
+    checked = sync(worker['sync'],state)
+    checked = sync(worker['sync'],state,False)
+    required = {n for n,v in state.items() if v['status'] in ('manual','trial')}
+    notice(f'{len(library.rows)} catalog entries, {len(checked)} synchronized upload marks')
+    if not required.issubset(checked):
+        raise RuntimeError('Missing upload marks')
+    publish = target(datetime.now(UTC))
+    if os.environ.get('MODE')=='check':
+        for row in library.rows:
+            library.read(row['src'])
+        notice('All videos verified. No uploads in check mode.')
+    elif publish:
+        try:
+            schedule(token,worker,library,ledger,checked,publish)
+        finally:
+            sync(worker['sync'],state)
+            count = sum(r.get('publish')==publish and r['status']=='scheduled' for r in state.values())
+            notice(f'{count} scheduled for {publish}')
+    else:
+        notice('Outside preparation window. No uploads.')
+
+
+if __name__=='__main__':
+    try:
+        main()
+    except urllib.error.HTTPError as err:
+        print('::error::HTTP '+str(err.code)+' from '+urllib.parse.urlsplit(err.url).hostname)
+        raise SystemExit(1)
+    except Exception as err:
+        import traceback
+        print('::error::'+type(err).__name__+' at '+','.join(str(f.lineno) for f in traceback.extract_tb(err.__traceback__) if f.filename.endswith('daily.py')))
+        raise SystemExit(1)

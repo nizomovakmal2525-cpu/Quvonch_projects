@@ -1,0 +1,40 @@
+name: YouTube 04-00 Tashkent
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [check, schedule]
+        default: check
+        description: Verify library and sync or schedule the next release
+permissions:
+  contents: write
+concurrency:
+  group: youtube-tashkent
+  cancel-in-progress: false
+jobs:
+  daily:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /youtube/
+            /docs/library/schnorr.js
+            /docs/vault/*.bin
+            /docs/vault/index.json
+            !/docs/vault/view/
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: python -m pip install pynacl==1.6.2 cryptography
+      - name: Sync uploaded marks and prepare 04:00 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+          MODE: ${{ inputs.mode || 'schedule' }}
+        run: python youtube/daily.py

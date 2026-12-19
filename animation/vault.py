@@ -49,9 +49,12 @@ def add_viewer(owner, password, viewer, viewer_password):
     account['viewer']=make_account(viewer,viewer_password,reader=dict(pubkey=pubkey,aes=b64(derive('encrypt:'))))
     ACCOUNT.write_text(json.dumps(account)+'\n')
 
-def seal(data,name,public):
+def seal(data,name,public,worker=None):
     nonce=os.urandom(12)
     key=os.urandom(32)
+    if worker:
+        pub,keys=worker
+        keys[hashlib.sha256(name.encode()).hexdigest()]=b64(pub.encrypt(key,oaep))
     return public.encrypt(key,oaep)+nonce+AESGCM(key).encrypt(nonce,data,name.encode())
 
 def compact_archive(name, data, sources):
@@ -88,6 +91,11 @@ def publish_to(rows,folder,account,viewer=False):
     processed=set()
     manifest=folder/'index.json'
     index=json.loads(manifest.read_text()) if manifest.exists() else {}
+    worker=None
+    envelopes=ROOT/'youtube/media-keys.json'
+    if not viewer and folder==ROOT/'docs/vault' and envelopes.exists():
+        worker=(ser.load_pem_public_key(envelopes.with_name('media.pem').read_bytes()),
+                json.loads(envelopes.read_text()))
     def put(name,data):
         ident=hashlib.sha256(name.encode()).hexdigest()
         digest=hashlib.sha256(data).hexdigest()
@@ -95,7 +103,8 @@ def publish_to(rows,folder,account,viewer=False):
         if index.get(ident)==digest and path.exists():
             return
         temp=path.with_suffix('.tmp')
-        temp.write_bytes(seal(data,name,public))
+        eligible=name.startswith('catalog/') or name.lower().endswith('.mp4')
+        temp.write_bytes(seal(data,name,public,worker if eligible else None))
         temp.replace(path)
         index[ident]=digest
     # A separate encrypted catalog per batch allows appending without decrypting older entries.
@@ -130,6 +139,8 @@ def publish_to(rows,folder,account,viewer=False):
     for path in ([] if viewer else SOURCE.glob('Quvonch-*')):
         if path.name not in processed:
             put(path.name,path.read_bytes())
+    if worker:
+        envelopes.write_text(json.dumps(worker[1],indent=1)+'\n')
     manifest.write_text(json.dumps(index,indent=1)+'\n')
 
 if __name__=='__main__':
