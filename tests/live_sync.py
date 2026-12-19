@@ -133,7 +133,7 @@ def check(browser):
     notice('Fresh profile restored correct upload and bookmark after both peers closed')
     # Only the disposable account created in fixture.py can sign these test events.
     fresh.evaluate('''async () => {
-      const controller=await (await import('./automation.js')).controller(studio.sync);
+      const controller=await (await import('./automation.js?v=3')).controller(studio.sync);
       await controller.set(true,null);
     }''')
     fresh.click('#autoOpen')
@@ -179,6 +179,15 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(channel='chrome')
         try:
             check(browser)
+        except Exception as exc:
+            import traceback
+            line = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename==__file__][-1]
+            print(f'::error::Sync test {type(exc).__name__} at line {line.lineno} {line.line}')
+            for ctx in browser.contexts:
+                for page in ctx.pages:
+                    if page.locator('#automation').is_visible():
+                        print('::warning::'+page.locator('#automation').inner_text()[:200].replace('\n',' '))
+            raise
         finally:
             notice('Acknowledged by ' + (', '.join(sorted(accepted)) or 'none'))
             notice('Events received from ' + (', '.join(sorted(received)) or 'none'))
