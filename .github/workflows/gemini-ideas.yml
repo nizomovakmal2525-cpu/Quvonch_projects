@@ -1,0 +1,55 @@
+name: Gemini Studio ideas
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [queue, test]
+        default: queue
+        description: Process the owner queue or test one isolated idea
+permissions:
+  contents: write
+concurrency:
+  group: gemini-studio
+  cancel-in-progress: false
+jobs:
+  ideas:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /youtube/
+            /docs/library/idea-*.js
+            /docs/library/schnorr.js
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - if: inputs.mode != 'test'
+        run: python -m pip install pynacl==1.6.2 cryptography
+      - name: Receive signed ideas and send encrypted results
+        env:
+          MODE: ${{ inputs.mode || 'queue' }}
+          GH_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_OAUTH_JSON: ${{ inputs.mode != 'test' && secrets.YOUTUBE_OAUTH_JSON || '' }}
+        run: |
+          if [ "$MODE" = test ]; then
+            node youtube/gemini.mjs
+          else
+            python - <<'PY' | env -u YOUTUBE_OAUTH_JSON node youtube/gemini.mjs
+            import os,json,sys
+            from pathlib import Path
+            sys.path.insert(0,'youtube')
+            from daily import SealedBox,recipient,TRANSPORT
+            auth=json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
+            worker=json.loads(SealedBox(recipient(auth['refresh_token'],TRANSPORT)).decrypt(Path('youtube/worker.sealed').read_bytes()))
+            print(worker['sync'])
+          PY
+          fi

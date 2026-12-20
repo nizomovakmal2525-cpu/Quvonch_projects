@@ -32,7 +32,7 @@ function exchange(url,pubkey,events=[]){
     };
   });
 }
-export async function ideaStore(sync,reader){
+export async function ideaStore(sync,reader,storage=localStorage){
   const secret=reader?null:await hash('youtube-control-sign:'+sync);
   const pubkey=reader?reader.control:hex(schnorr.getPublicKey(secret));
   const seed=reader?unpack(reader.calendar):await hash('youtube-panel:'+sync);
@@ -59,10 +59,10 @@ export async function ideaStore(sync,reader){
   function persist(){
     const active=new Set([...rows.values()].map(r=>r.version));
     for(const id of log.keys())if(!active.has(id)&&!pending.has(id))log.delete(id);
-    localStorage.setItem(saved,JSON.stringify({events:[...log.values()],pending:[...pending]}));
+    storage.setItem(saved,JSON.stringify({events:[...log.values()],pending:[...pending]}));
   }
   async function restore(){
-    const cached=JSON.parse(localStorage.getItem(saved)||'{}');
+    const cached=JSON.parse(storage.getItem(saved)||'{}');
     await merge(cached.events||[]);
     if(!reader)for(const id of cached.pending||[])if(log.has(id))pending.add(id);
   }
