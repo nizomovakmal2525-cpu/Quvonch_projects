@@ -20,13 +20,12 @@ def session():
     auth=json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
     worker=json.loads(SealedBox(recipient(auth['refresh_token'],TRANSPORT)).decrypt(
         Path('youtube/worker.sealed').read_bytes()))
-    salt,iv=os.urandom(24),os.urandom(12)
-    pw=secrets.token_hex(32)
-    key=hashlib.pbkdf2_hmac('sha256',('studio-test\0'+pw).encode(),salt,1200000,32)
-    raw=json.dumps({k:worker[k] for k in ('pk','sync')}).encode()
-    wrapped=AESGCM(key).encrypt(iv,raw,b'studio-v1')
-    b=lambda d:base64.b64encode(d).decode()
-    return pw,dict(salt=b(salt),iv=b(iv),rounds=1200000,wrapped=b(wrapped)),worker['sync']
+    from fixture import account,vault
+    from unittest.mock import patch
+    make=vault.make_account
+    with patch.object(vault,'make_account',lambda *a,**kw:make(*a,sync=worker['sync'],**kw)):
+        password,files=account()
+    return password,files,worker['sync']
 
 def test():
     password,account,sync=session()
@@ -50,9 +49,13 @@ def test():
                     return route.abort()
                 route.fulfill(response=response)
             p.route('**/*',pin)
-            p.route('**/account.json',lambda r:r.fulfill(json=account))
+            def fixture(r):
+                path=urlsplit(r.request.url).path.split('/Quvonch_projects/')[1]
+                r.fulfill(body=account[path],content_type='application/octet-stream')
+            p.route('**/account.json',fixture)
+            p.route('**/vault/**',fixture)
             p.goto(url)
-            p.fill('#user','studio-test')
+            p.fill('#user','fixture')
             p.fill('#password',password)
             p.click('#enter')
             p.click('.tools .filmOpen')
