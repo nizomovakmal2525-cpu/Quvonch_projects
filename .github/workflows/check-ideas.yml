@@ -34,6 +34,17 @@ jobs:
           for model in ['openai/gpt-4.1-mini','openai/gpt-4o-mini']:
               r=requests.post('https://models.github.ai/inference/chat/completions',headers={'Authorization':'Bearer '+os.environ['MODELS']},json={'model':model,'messages':[{'role':'user','content':'Return a JSON object containing one What If video title.'}],'response_format':{'type':'json_object'},'max_tokens':80},timeout=40)
               print('::notice::',model,r.status_code)
-              if r.ok and r.json()['choices'][0]['message']['content']:
+              try:
+                  import json
+                  print('::notice::Response format',r.headers.get('Content-Type'),len(r.content),list(r.json())[:8])
+                  title=json.loads(r.json()['choices'][0]['message']['content'])
+                  assert isinstance(title,dict) and title
+              except Exception as e:
+                  print('::notice::Invalid result',type(e).__name__)
+                  continue
+              if title:
+                  print('::notice::Confirmed valid text generation')
                   break
+          else:
+              raise SystemExit(1)
           PY
