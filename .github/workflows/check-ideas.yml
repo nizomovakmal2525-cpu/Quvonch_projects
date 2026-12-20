@@ -1,0 +1,39 @@
+name: Check idea providers
+on: workflow_dispatch
+permissions:
+  contents: read
+  models: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: python -m pip install requests
+      - name: Check text generation and Vibi capabilities
+        env:
+          VIBI: ${{ secrets.VIBI_IDEAS_API_KEY }}
+          MODELS: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import requests,os
+          key=os.environ['VIBI']
+          if key:
+              r=requests.get('https://api.vibi.pro/v1/auth/me',headers={'xi-api-key':key},allow_redirects=False,timeout=20)
+              print('::notice::Vibi account HTTP',r.status_code)
+          else:
+              print('::notice::Vibi ideas key not set')
+          for url in ['https://api.vibi.pro/openapi.json','https://vibi.pro/docs','https://api.vibi.pro/v1/models']:
+              try:
+                  r=requests.get(url,timeout=12)
+                  print('::notice::',url,r.status_code,[s for s in ['chat/completions','gemini','openai','claude','gpt-','text-generation','llm/'] if s in r.text.lower()])
+                  if 'openapi' in url and r.ok:
+                      print('::notice::Text paths', [p for p in r.json()['paths'] if any(x in p for x in ['chat','text','llm','model','responses'])][:25])
+              except Exception:
+                  print('::notice::Reference unavailable')
+          for model in ['openai/gpt-4.1-mini','openai/gpt-4o-mini']:
+              r=requests.post('https://models.github.ai/inference/chat/completions',headers={'Authorization':'Bearer '+os.environ['MODELS']},json={'model':model,'messages':[{'role':'user','content':'Return a JSON object containing one What If video title.'}],'response_format':{'type':'json_object'},'max_tokens':80},timeout=40)
+              print('::notice::',model,r.status_code)
+              if r.ok and r.json()['choices'][0]['message']['content']:
+                  break
+          PY
