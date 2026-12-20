@@ -4,6 +4,10 @@ on:
     - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
     inputs:
+      envelope:
+        description: Optional encrypted, owner-signed Studio relay event
+        required: false
+        type: string
       mode:
         description: Check connections or process owner orders
         type: choice
@@ -50,5 +54,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PARTIAL_MEDIA: '1'
           PYTHONPATH: animation:youtube:.
+          STUDIO_EVENT: ${{ inputs.envelope }}
           MODE: ${{ inputs.mode || 'queue' }}
         run: python youtube/production.py

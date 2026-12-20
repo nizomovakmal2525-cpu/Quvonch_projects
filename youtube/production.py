@@ -26,7 +26,8 @@ class Hold(Exception):
 
 
 def commands(sync,complete=None):
-    result = subprocess.run(['node','youtube/film_commands.mjs'],input=json.dumps(dict(sync=sync,complete=complete)),
+    envelope=os.environ.pop('STUDIO_EVENT','') if os.getenv('MODE')=='queue' else ''
+    result = subprocess.run(['node','youtube/film_commands.mjs'],input=json.dumps(dict(sync=sync,complete=complete,envelope=envelope)),
         text=True,env={'PATH':os.environ['PATH']},capture_output=True,timeout=50,check=True)
     if not complete:
         return {r['id']:r for r in json.loads(result.stdout) if UUID.fullmatch(r['id'])}
