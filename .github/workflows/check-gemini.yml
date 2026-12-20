@@ -1,0 +1,58 @@
+name: Gemini idea test
+on: workflow_dispatch
+permissions: {}
+jobs:
+  sample:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check Gemini and generate one public example
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, re, sys, urllib.request, urllib.error
+          key=os.environ.pop('GEMINI_API_KEY','').strip()
+          if not key:
+              sys.exit('::error::GEMINI_API_KEY missing')
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):
+                  return None
+          def call(path,body=None):
+              req=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/'+path,
+                  data=json.dumps(body).encode() if body else None,
+                  headers={'x-goog-api-key':key,'Content-Type':'application/json'})
+              try:
+                  with urllib.request.build_opener(NoRedirect).open(req,timeout=40) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  raw=e.read(16384).decode(errors='replace').lower()
+                  labels=['api_key_invalid','api_key_service_blocked','service_disabled','permission_denied','resource_exhausted','quota','limit: 0','billing','expired','invalid_argument','not_found','location','retry','unavailable']
+                  sys.exit('::error::Gemini HTTP '+str(e.code)+' '+', '.join(x for x in labels if x in raw))
+              except Exception as e:
+                  sys.exit('::error::Gemini request failed '+type(e).__name__)
+          models=[m['name'] for m in call('models?pageSize=100')['models']
+                  if 'generateContent' in m.get('supportedGenerationMethods',[]) and
+                  re.fullmatch(r'models/gemini-[0-9.]+-flash(-lite)?(-preview)?',m['name'])]
+          if not models:
+              sys.exit('::error::No compatible Flash model listed')
+          model=min(models,key=lambda s:('preview' in s,'lite' not in s))
+          print('::notice::Selected '+model,flush=True)
+          fields=['title','uz','hook']
+          config={'maxOutputTokens':768,'responseMimeType':'application/json',
+                  'responseSchema':{'type':'OBJECT','properties':{k:{'type':'STRING'} for k in fields},'required':fields}}
+          prompt='Create one original public science Short idea about oceans or space. title is a concise English question starting with What If and ending with ?. uz is a natural Uzbek Latin translation beginning with Agar. hook is a punchy English opening line of 8 words or less.'
+          data=call(model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':config})
+          try:
+              sample=data['candidates'][0]
+              idea=json.loads(''.join(p.get('text','') for p in sample['content']['parts'] if not p.get('thought')))
+              assert sample['finishReason']=='STOP' and set(idea)==set(fields)
+              assert all(isinstance(v,str) and 0<len(v.strip())<=180 and v.isprintable() and key not in v for v in idea.values())
+              assert idea['title'].startswith('What If ') and idea['title'].endswith('?')
+              assert idea['uz'].startswith('Agar ') and len(idea['hook'].split())<=8
+          except Exception:
+              sys.exit('::error::Gemini response failed sample checks')
+          for name in fields:
+              print('::notice::'+name+' '+idea[name].replace('%','%25'))
+          PY
