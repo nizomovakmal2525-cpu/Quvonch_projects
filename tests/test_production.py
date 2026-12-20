@@ -94,3 +94,17 @@ class ProductionTest(unittest.TestCase):
         self.assertEqual(guest['rows'],[dict(title='Test')])
         self.assertNotIn('balance',guest)
         self.assertNotIn('task',guest['jobs'][self.job['id']])
+
+    def test_short_draft_gets_one_correction_but_custom_script_is_preserved(self):
+        def answer(text):
+            response=MagicMock(ok=True)
+            response.json.return_value=dict(candidates=[dict(content=dict(parts=[
+                dict(text=json.dumps(dict(script=text)))]))])
+            return response
+        with patch.dict('os.environ',GEMINI_API_KEY='test'),patch.object(prod.requests,'post') as post:
+            post.side_effect=[answer('short'),answer('correct '*120),answer('ignored')]
+            plan=prod.draft(dict(self.c,mode='topic'),[])
+            self.assertEqual(len(plan['script'].split()),120)
+            custom=prod.draft(dict(self.c,mode='script',script='my script'),[])
+            self.assertEqual(custom['script'],'my script')
+            self.assertEqual(post.call_count,3)
