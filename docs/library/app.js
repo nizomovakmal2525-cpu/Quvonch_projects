@@ -776,7 +776,7 @@ for(const button of document.querySelectorAll('.ideaOpen'))button.onclick=async(
   video.pause();
   $('ideas').showModal();
   try{
-    ideasModule??=import('./ideas.js?v=1').then(m=>m.setup(vault,()=>catalog));
+    ideasModule??=import('./ideas.js?v=2').then(m=>m.setup(vault,()=>catalog));
     await (await ideasModule)();
   }catch{
     ideasModule=null;

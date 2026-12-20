@@ -1,4 +1,4 @@
-import {ideaStore} from './idea-sync.js';
+import {ideaStore} from './idea-sync.js?v=2';
 import {generate,categories,near} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
 const $=id=>document.getElementById('idea'+id);
@@ -36,6 +36,25 @@ async function compose(plan,model,avoid){
 export async function setup(vault,catalog){
   const guest=!!vault.reader;
   const store=await ideaStore(vault.sync,vault.reader);
+  const queue=guest?null:await ideaStore('gemini:'+vault.sync);
+  let pending=false;
+  function jobStatus(){
+    if(!queue)return;
+    const jobs=[...queue.rows.values()].sort((a,b)=>b.created-a.created);
+    const job=jobs.find(j=>['waiting','working'].includes(j.status)&&Date.now()-j.created<86400000)||jobs[0];
+    if(!job)return;
+    const errors={quota:'Gemini limiti tugadi.',auth:'API ruxsatini tekshiring.',format:'Model javobi to‘liq emas.',
+      duplicate:'O‘xshash mavzular chiqarib tashlandi.',delivery:'Yetkazish tasdiqlanmadi.',network:'Gemini bilan aloqa uzildi.',
+      interrupted:'Takroriy sarfni oldini olish uchun qayta yuborilmadi.'};
+    const expired=Date.now()-job.created>=86400000;
+    pending=!expired&&['waiting','working'].includes(job.status);
+    const text=job.status==='done'?'Tayyor · Yangi bo‘limini oching.':
+      job.status==='failed'?(errors[job.reason]||'Xato yuz berdi.'):expired?'Kutish vaqti tugadi.':
+      job.status==='working'?'Yaratilmoqda…':'Navbatda · Oynani yopishingiz mumkin.';
+    $('Job').hidden=false;
+    $('Job').textContent='Gemini · '+(job.made||0)+' / '+job.count+' · '+text;
+    mode();
+  }
   const rows=()=>[...store.rows.values()].sort((a,b)=>b.created-a.created);
   let tab='new',stats=null,trends=[],busy=false,reading=false,edited=null,chartDate='';
   const notice=t=>$('Notice').textContent=t;
@@ -48,10 +67,12 @@ export async function setup(vault,catalog){
     $('Refresh').disabled=true;
     try{
       const before=rows().map(r=>r.version).join();
-      connection(await store.refresh());
+      const [ok,queued]=await Promise.all([store.refresh(),queue?queue.refresh():true]);
+      connection(ok&&queued);
+      jobStatus();
       if(!edited&&!busy&&rows().map(r=>r.version).join()!==before)render();
     }catch{connection(false);}
-    finally{reading=false;$('Refresh').disabled=false;}
+    finally{reading=false;$('Refresh').disabled=false;mode();}
   }
   async function save(batch,target,message){
     if(guest||busy)return;
@@ -159,11 +180,14 @@ export async function setup(vault,catalog){
     $('TopicBox').hidden=m!=='Custom';$('Topic').required=m==='Custom';
     $('Hint').textContent=hints[m]+(m==='Smart AI'?(stats?' 28 kunlik hisobot ulandi.':' Hisobot yo‘q. Hozircha tanlovlar tarixi ishlatiladi.'):
       m==='Trending'?(trends.length?' '+chartDate:' Chart olinmadi. Keyinroq qayta oching.'):'')+
-      ($('Engine').value==='local'?' Mahalliy rejada syujet qoliplari takrorlanishi mumkin.':'');
-    $('Generate').disabled=busy||(!$('SeedBox').hidden&&!sources.length);
+      ($('Engine').value==='local'?' Mahalliy rejada syujet qoliplari takrorlanishi mumkin.':
+       $('Engine').value==='gemini'?' Mavzu va reja Google Gemini’ga yuboriladi. GitHub Actions har 5 daqiqada navbatni tekshiradi. Kechikish mumkin.':'');
+    $('Generate').disabled=busy||($('Engine').value==='gemini'&&(pending||reading))||(!$('SeedBox').hidden&&!sources.length);
   }
   async function create(previous){
     if(guest||busy||edited)return;
+    const gemini=$('Engine').value==='gemini';
+    if(gemini&&(pending||reading)){notice('Navbatni tekshirish tugashini kuting.');return;}
     const m=$('Mode').value;
     const source=(m==='Similar'?catalog():trends)[$('Seed').value];
     const opt=previous?{mode:'Similar',category:previous.category,count:1,seconds:previous.seconds,seed:previous.title}:
@@ -175,6 +199,24 @@ export async function setup(vault,catalog){
     let batch=[],model;
     try{
       const plans=generate(opt,catalog(),items,stats);
+      if(gemini){
+        const exclusions=[...new Set([...catalog(),...Object.values(stats?.meta||{})].map(v=>v.title))].slice(-250);
+        const briefs=Array.from({length:opt.count},(_,i)=>{
+          const plan=plans[i];
+          return {category:plan?.category||opt.category||opt.origin||categories[i%categories.length],
+            title:plan?.title||opt.seed||'Original science experiment',scores:plan?.scores||[50,50,50,50]};
+        });
+        const job={id:crypto.randomUUID(),created:Date.now(),status:'waiting',count:opt.count,
+          seconds:opt.seconds,mode:opt.mode,source:opt.seed||'',link:opt.link||'',plans:briefs,exclusions,
+          replace:previous?.id,replaceVersion:previous?.version};
+        notice('Gemini navbatiga yuborilmoqda…');
+        const confirmed=await queue.save([job]);
+        jobStatus();
+        connection(confirmed);
+        notice(confirmed?'':'Sinxronlash tasdiqlanmadi. Shu qurilmada yangilash tugmasini bosing.');
+        tab='new';$('Search').value='';render();
+        return;
+      }
       if($('Engine').value==='chrome'){
         model=await LanguageModel.create();
         for(const plan of plans){
@@ -187,6 +229,7 @@ export async function setup(vault,catalog){
         }
       }else batch=plans;
     }catch{
+      if(gemini){notice('So‘rov saqlanmadi. Ulanish va brauzer xotirasini tekshiring.');return;}
       if(!batch.length)notice('Model javob bermadi. Mahalliy rejani tanlab ko‘ring.');
       if(!batch.length)return;
     }finally{model?.destroy();busy=false;mode();}
@@ -197,7 +240,7 @@ export async function setup(vault,catalog){
   }
   $('Refresh').onclick=refresh;
   $('Search').oninput=()=>{edited=null;render();};
-  if(guest)$('Form').remove();
+  if(guest){$('Form').remove();$('Job').remove();}
   else{
     $('Form').hidden=false;
     for(const c of categories)$('Category').add(new Option(c,c));
@@ -209,6 +252,7 @@ export async function setup(vault,catalog){
     }).catch(()=>{});
   }
   render();
+  jobStatus();
   setInterval(()=>{if(document.getElementById('ideas').open&&!document.hidden&&!edited)refresh();},45000);
   return async()=>{
     if(!guest){

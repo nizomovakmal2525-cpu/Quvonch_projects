@@ -179,6 +179,14 @@ def check(browser):
     viewer.keyboard.press('Escape')
     mobile.keyboard.press('Escape')
     fresh.click('.tools .ideaOpen')
+    fresh.wait_for_selector('#ideaEngine')
+    assert fresh.input_value('#ideaEngine')=='gemini'
+    # This random fixture signing key is never accepted by the production worker.
+    fresh.fill('#ideaCount','1')
+    fresh.click('#ideaGenerate')
+    fresh.wait_for_selector('#ideaJob:has-text("Navbatda")')
+    assert fresh.is_disabled('#ideaGenerate')
+    fresh.select_option('#ideaEngine','local')
     fresh.fill('#ideaCount','2')
     fresh.click('#ideaGenerate')
     fresh.wait_for_function("document.querySelector('#ideaNotice').textContent.includes('yangi g‘oya saqlandi')")
@@ -189,7 +197,9 @@ def check(browser):
         page.wait_for_selector('#ideaList article')
         page.locator('#ideaTabs button').nth(2).click()
         page.wait_for_selector('#ideaList article')
-    assert viewer.locator('#ideaForm,#ideaList button').count()==0
+    assert viewer.locator('#ideaForm,#ideaList button,#ideaJob').count()==0
+    mobile.wait_for_selector('#ideaJob:has-text("Navbatda")')
+    notice('Gemini request synced between owner devices and remained hidden from guest')
     assert mobile.locator('#ideaList button').count()>0
     assert viewer.inner_text('#ideaList h3')==fresh.inner_text('#ideaList h3')
     notice('Owner created and approved ideas. Mobile and read-only guest received the same idea.')

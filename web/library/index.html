@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header>
@@ -128,9 +128,10 @@
       <label id="ideaSeedBox" hidden>Manba<select id="ideaSeed"></select></label>
       <label id="ideaTopicBox" hidden>Inglizcha mavzu va o‘zbekcha tarjimasi<input id="ideaTopic" placeholder="Your next paycheck / Keyingi maoshing" maxlength="130"></label>
       <div id="ideaHint"></div>
-      <label>What If · English<select id="ideaEngine"><option value="local">Mahalliy reja</option></select></label>
+      <label>What If · English<select id="ideaEngine"><option value="gemini" selected>Gemini 2.5 Flash Lite</option><option value="local">Mahalliy reja</option></select></label>
       <button class="ideaPrimary" id="ideaGenerate">✦ G‘oyalar yaratish</button>
     </form>
+    <div id="ideaJob" role="status" hidden></div>
     <div id="ideaNotice" role="status"></div>
     <div id="ideaTabs"></div>
     <input type="search" id="ideaSearch" placeholder="G‘oya yoki kategoriyani qidirish…" aria-label="G‘oyalarni qidirish">
@@ -144,5 +145,5 @@
   </div>
   <div id="statsContent" aria-live="polite"></div>
 </dialog>
-<script src="app.js?v=13" defer></script>
+<script src="app.js?v=14" defer></script>
 </body></html>
