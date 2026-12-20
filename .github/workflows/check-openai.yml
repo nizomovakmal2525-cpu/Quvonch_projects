@@ -33,9 +33,19 @@ jobs:
               with urllib.request.build_opener(NoRedirect).open(request,timeout=45) as response:
                   result=json.load(response)
           except urllib.error.HTTPError as e:
+              raw=e.read(16384).decode("utf8",errors="replace")
+              if e.code==429:
+                  labels=["quota","billing","credit","rate limit","rate_limit","too many requests","retry","tokens per min","requests per min","spend limit","cloudflare","usage limit","balance"]
+                  print("::notice::429 details "+str([v for v in labels if v in raw.lower()]))
+                  print("::notice::Response type "+("JSON" if "json" in e.headers.get("Content-Type","") else "other"))
+                  for name in ("Retry-After","x-ratelimit-remaining-requests","x-ratelimit-remaining-tokens"):
+                      x=e.headers.get(name,"")
+                      if x.isdigit():
+                          print("::notice::"+name+" "+x[:10])
               try:
-                  err=json.load(e)["error"]
+                  err=json.loads(raw)["error"]
                   code=err.get("code") or err.get("type")
+                  print("::notice::Error fields "+str([k for k in ("code","type","message") if k in err]))
               except Exception:
                   code=None
               known={"invalid_api_key","insufficient_quota","rate_limit_exceeded","model_not_found","invalid_request_error","billing_hard_limit_reached","unsupported_country_region_territory","permission_denied","invalid_json_schema","account_deactivated","insufficient_permissions"}
