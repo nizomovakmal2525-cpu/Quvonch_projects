@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Read-only OAuth check or refresh the monitor
+        description: OAuth check, public refresh or Gemini examples
         type: choice
-        options: [check, refresh]
+        options: [check, refresh, examples]
         default: check
 permissions:
   contents: write

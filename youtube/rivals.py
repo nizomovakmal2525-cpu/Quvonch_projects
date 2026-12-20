@@ -61,7 +61,7 @@ def delta(points,hours=1,column=1):
         return None
     if hours==1:
         return round((last[column]-prior[column])*3600/elapsed,1)
-    if abs(elapsed-hours*3600)>DAY:
+    if abs(elapsed-hours*3600)>min(DAY,hours*3600*.1):
         return None
     return last[column]-prior[column]
 
@@ -127,8 +127,12 @@ def refresh(get,s,now):
             s['seeds']=fresh
             s['discovered']=stamp(now)
     seeds=s.get('seeds',{})
+    # Bound hourly refresh costs even if every discovery returns new channels.
+    pool=set(seeds)|favorites
+    recent=sorted(previous.values(),key=lambda v:(v['channel'] in tracked or v['channel']==own,v['score']),reverse=True)
+    pool.update(v['id'] for v in [r for r in recent if now-r['at']<30*DAY][:1800])
     ids=set(seeds.values())|tracked|{own}
-    ids.update(v['channel'] for k,v in previous.items() if k in favorites or v['at']>=now-30*DAY)
+    ids.update(previous[k]['channel'] for k in pool if k in previous)
     channels={}
     for batch in batches(ids):
         for item in get('channels',id=batch,part='snippet,statistics,contentDetails',maxResults=50)['items']:
@@ -141,7 +145,6 @@ def refresh(get,s,now):
             channels[cid]=dict(id=cid,name=item['snippet']['title'],subs=subs,total=total,count=count,
                 playlist=item['contentDetails']['relatedPlaylists']['uploads'],history=hist,
                 week=delta(hist,168),growth=delta(hist,24,2))
-    pool=set(seeds)|favorites|{k for k,v in previous.items() if now-v['at']<30*DAY}
     # Poll newest uploads for followed channels and the most frequent discovery results.
     top=[k for k,_ in Counter(seeds.values()).most_common(12)]
     sampled=({own}|tracked|set(top))&channels.keys()
@@ -268,7 +271,7 @@ def persist(store,s,public=True):
         guest={k:s[k] for k in ('updated','own','following','favorites','channels','videos','reports','results')}
         store.write('view/rivals.bin',packed(guest))
 
-def run(get,store,own,now,force=False):
+def run(get,store,own,now,force=False,examples=False):
     raw=store.read('rivals.bin',True)
     s=json.loads(gzip.decompress(raw)) if raw else dict(own=own,following={},favorites=[],reports={},results={},seen={},commands={})
     assert s['own']==own
@@ -296,7 +299,12 @@ def run(get,store,own,now,force=False):
             if c['active']:
                 if len(s['following'])>=40 and ref not in s['following']:
                     continue
-                value=resolve(get,ref)
+                try:
+                    value=resolve(get,ref)
+                except urllib.error.HTTPError as e:
+                    if e.code not in (400,404):
+                        raise
+                    value=None
                 s['following'][ref]=value if value!=own else None
             else:
                 s['following'].pop(ref,None)
@@ -316,6 +324,14 @@ def run(get,store,own,now,force=False):
     if reload or force or s.get('updated',0)//3600!=now//3600:
         refresh(get,s,now)
         changed=True
+    if examples:
+        sample=max((v for v in s['videos'].values() if v['channel']!=own),
+                   key=lambda v:(bool(re.search('what if',v['title'],re.I)),v['score']))
+        for kind in ('video','ideas','channel','compare'):
+            ref=sample['id'] if kind in ('video','ideas') else sample['channel']
+            key=kind+':'+ref
+            if key not in s['results'] and key not in s['commands']:
+                pending.append((key,kind,ref,None))
     if not changed and not pending:
         return
     day=stamp(now)
@@ -333,6 +349,7 @@ def run(get,store,own,now,force=False):
         try:
             result.update(analyze(s,kind,ref))
             del result['error']
+            print('::notice::Gemini '+kind+' OK '+('video input' if result.get('watched') else 'public data'))
         except Exception as e:
             result['error']='Gemini HTTP '+str(e.code) if isinstance(e,urllib.error.HTTPError) else (
                 'Ma’lumot yoki Gemini javobi yetishmadi')
@@ -351,7 +368,7 @@ def main():
     auth=json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
     worker=json.loads(SealedBox(recipient(auth['refresh_token'],TRANSPORT)).decrypt(
         Path('youtube/worker.sealed').read_bytes()))
-    run(get,Films(worker['sync']),worker['channel'],int(time.time()),os.environ.get('MODE')=='refresh')
+    run(get,Films(worker['sync']),worker['channel'],int(time.time()),os.environ.get('MODE')=='refresh',os.environ.get('MODE')=='examples')
 
 if __name__=='__main__':
     try:
