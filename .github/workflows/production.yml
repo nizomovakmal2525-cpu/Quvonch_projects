@@ -1,0 +1,54 @@
+name: Studio video production
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check connections or process owner orders
+        type: choice
+        options: [check, queue]
+        default: check
+permissions:
+  contents: write
+concurrency:
+  group: studio-video-production
+  cancel-in-progress: false
+jobs:
+  production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /youtube/
+            /animation/
+            /docs/library/idea-sync.js
+            /docs/library/schnorr.js
+            /docs/vault/index.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: animation/requirements.txt
+      - run: |
+          python -m pip install -r animation/requirements.txt pynacl==1.6.2
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libcairo2 fonts-noto-color-emoji fonts-dejavu-core
+      - name: Process encrypted Studio queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+          VIBI_API_KEY: ${{ secrets.VIBI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PARTIAL_MEDIA: '1'
+          PYTHONPATH: animation:youtube:.
+          MODE: ${{ inputs.mode || 'queue' }}
+        run: python youtube/production.py

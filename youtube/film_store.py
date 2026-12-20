@@ -1,0 +1,76 @@
+"""Encrypted, role-specific media outside the Pages deployment."""
+import base64
+import gzip
+import hashlib
+import json
+import os
+import urllib.error
+import urllib.request
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+def digest(data):
+    return hashlib.sha256(data).digest()
+
+def key(sync, guest=False):
+    seed = digest(('youtube-panel:'+sync).encode()) if guest else sync.encode()
+    return digest(b'film-v1:'+seed)
+
+def crypt(sync, path, data, guest=False):
+    iv = os.urandom(12)
+    return iv+AESGCM(key(sync,guest)).encrypt(iv,data,path.encode())
+
+def decrypt(sync,path,data,guest=False):
+    return AESGCM(key(sync,guest)).decrypt(data[:12],data[12:],path.encode())
+
+class Films:
+    def __init__(self,sync):
+        self.sync=sync
+        self.base='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/films/'
+        self.branch='youtube-state'
+        self.shas={}
+
+    def request(self,path,body=None,raw=False):
+        headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'}
+        if raw:
+            headers['Accept']='application/vnd.github.raw+json'
+        req=urllib.request.Request(self.base+path+('' if body else '?ref='+self.branch),
+          headers=headers,method='PUT' if body else 'GET',data=json.dumps(body).encode() if body else None)
+        with urllib.request.urlopen(req,timeout=100) as resp:
+            return resp.read() if raw else json.load(resp)
+
+    def read(self,path,missing=False):
+        try:
+            raw=self.request(path,raw=True)
+        except urllib.error.HTTPError as e:
+            if missing and e.code==404:
+                return None
+            raise
+        return decrypt(self.sync,path,raw,path.startswith('view/'))
+
+    def write(self,path,data):
+        if path not in self.shas:
+            try:
+                self.shas[path]=self.request(path)['sha']
+            except urllib.error.HTTPError as e:
+                if e.code!=404:
+                    raise
+        raw=crypt(self.sync,path,data,path.startswith('view/'))
+        body=dict(branch=self.branch,message='Update encrypted Studio media',content=base64.b64encode(raw).decode())
+        if path in self.shas:
+            body['sha']=self.shas[path]
+        result=self.request(path,body)
+        self.shas[path]=result['content']['sha']
+
+    def load(self):
+        raw=self.read('index.bin',True)
+        return json.loads(gzip.decompress(raw)) if raw else dict(jobs={},rows=[])
+
+    def save(self,state):
+        def encode(data):
+            return gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode())
+        self.write('index.bin',encode(state))
+        guest=dict(jobs={k:{f:v[f] for f in ('title','status','progress','created','stage','id') if f in v}
+                         for k,v in state['jobs'].items()},
+                   rows=[{k:v for k,v in row.items() if k not in ('cost','digest','publishMode','eligible','archive')}
+                         for row in state['rows']])
+        self.write('view/index.bin',encode(guest))

@@ -93,7 +93,7 @@ def choose(rows, state, checked, publish, seed=None, limit=LIMIT):
 def fetch_files(names):
     # Scheduled polls only need the catalog plus selected media from the pinned checkout.
     if os.getenv('PARTIAL_MEDIA')=='1':
-        paths = ['/docs/vault/'+ident(n)+'.bin' for n in names]
+        paths = ['/docs/vault/'+ident(n)+'.bin' for n in names if not n.startswith('films/')]
         if paths:
             subprocess.run(['git','sparse-checkout','add','--stdin'],input='\n'.join(paths)+'\n',
                            text=True,check=True,capture_output=True,timeout=240)
@@ -112,6 +112,11 @@ class Library:
                 self.rows.append(row)
 
     def read(self, name):
+        if name.startswith('films/'):
+            data = self.films.read(name[6:])
+            if hashlib.sha256(data).hexdigest()!=self.film_hashes[name]:
+                raise ValueError('Film integrity')
+            return data
         key = ident(name)
         data = (VAULT/(key+'.bin')).read_bytes()
         aes = self.key.decrypt(decode(self.envelopes[key]), padding.OAEP(
@@ -314,6 +319,11 @@ def main():
         Path('youtube/worker.sealed').read_bytes()))
     token = refresh(auth)
     library = Library(worker)
+    from film_store import Films
+    library.films = Films(worker['sync'])
+    additions = [v for v in library.films.load()['rows'] if v.get('eligible')]
+    library.film_hashes = {v['src']:v['digest'] for v in additions}
+    library.rows.extend(additions)
     ledger = Ledger(worker)
     state = ledger.state
     initial = len(state)
