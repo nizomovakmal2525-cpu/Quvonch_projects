@@ -2,49 +2,36 @@ name: Check idea providers
 on: workflow_dispatch
 permissions:
   contents: read
-  models: read
 jobs:
   check:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 3
     steps:
       - run: python -m pip install requests
-      - name: Check text generation and Vibi capabilities
+      - name: Read Vibi account and model capabilities without paid generation
         env:
           VIBI: ${{ secrets.VIBI_IDEAS_API_KEY }}
-          MODELS: ${{ github.token }}
         run: |
           python - <<'PY'
-          import requests,os
-          key=os.environ['VIBI']
-          if key:
-              r=requests.get('https://api.vibi.pro/v1/auth/me',headers={'xi-api-key':key},allow_redirects=False,timeout=20)
-              print('::notice::Vibi account HTTP',r.status_code)
-          else:
-              print('::notice::Vibi ideas key not set')
-          for url in ['https://api.vibi.pro/openapi.json','https://vibi.pro/docs','https://api.vibi.pro/v1/models']:
-              try:
-                  r=requests.get(url,timeout=12)
-                  print('::notice::',url,r.status_code,[s for s in ['chat/completions','gemini','openai','claude','gpt-','text-generation','llm/'] if s in r.text.lower()])
-                  if 'openapi' in url and r.ok:
-                      print('::notice::Text paths', [p for p in r.json()['paths'] if any(x in p for x in ['chat','text','llm','model','responses'])][:25])
-              except Exception:
-                  print('::notice::Reference unavailable')
-          for model in ['openai/gpt-4.1-mini','openai/gpt-4o-mini']:
-              r=requests.post('https://models.github.ai/inference/chat/completions',headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Authorization':'Bearer '+os.environ['MODELS']},json={'model':model,'messages':[{'role':'user','content':'Return a JSON object containing one What If video title.'}],'response_format':{'type':'json_object'},'max_tokens':80},timeout=40)
-              print('::notice::',model,r.status_code,r.headers.get('Content-Type'),len(r.content),r.text[:90] if 'html' in r.headers.get('Content-Type','') else '')
-              try:
-                  import json
-                  print('::notice::Response format',r.headers.get('Content-Type'),len(r.content),list(r.json())[:8])
-                  title=json.loads(r.json()['choices'][0]['message']['content'])
-                  assert isinstance(title,dict) and title
-              except Exception as e:
-                  print('::notice::Invalid result',type(e).__name__)
-                  continue
-              if title:
-                  print('::notice::Confirmed valid text generation')
-                  break
-          else:
-              print('::warning::No verified GitHub completion')
+          import requests,os,re
+          key=os.environ['VIBI'].strip()
+          if not key:
+              raise SystemExit('::error::VIBI_IDEAS_API_KEY is missing')
+          for path in ('auth/me','models'):
+              r=requests.get('https://api.vibi.pro/v1/'+path,headers={'xi-api-key':key},allow_redirects=False,timeout=20)
+              if r.status_code!=200:
+                  raise SystemExit('::error::Vibi '+path+' HTTP '+str(r.status_code))
+              data=r.json()
+              if path=='auth/me':
+                  if not isinstance(data,dict) or 'credit_balance' not in data:
+                      raise SystemExit('::error::Account status unavailable')
+                  print('::notice::Vibi account confirmed')
+              else:
+                  rows=data if isinstance(data,list) else data.get('models',[])
+                  candidates=[m.get('model_id','') for m in rows if isinstance(m,dict)]
+                  count=sum(bool(re.search('gpt|gemini|claude|deepseek|llama|qwen',m,re.I)) for m in candidates if isinstance(m,str))
+                  print('::notice::Models',len(candidates),'possible text models',count)
+                  if not count:
+                      print('::warning::No text model identified in default provider list')
           PY
