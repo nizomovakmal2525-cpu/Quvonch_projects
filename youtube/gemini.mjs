@@ -109,12 +109,12 @@ async function main(){
   const trial=process.env.MODE==='test';
   const sync=trial?randomBytes(32).toString('base64'):readFileSync(0,'utf8').trim();
   if(!sync)throw Error('auth');
-  const queue=await ideaStore('gemini:'+sync,null,storage);
+  let queue=await ideaStore('gemini:'+sync,null,storage);
   const ideas=await ideaStore(sync,null,storage);
   if(trial){
     await deliver(queue,[{id:randomUUID(),status:'waiting',created:Date.now(),count:1,seconds:55,
       mode:'Smart AI',source:'',link:'',exclusions:[],plans:[{title:'What If a Comet Grew a Second Tail?',category:categories[0],scores:[80,84,85,73]}]}]);
-    queue.rows.clear();
+    queue=await ideaStore('gemini:'+sync,null,storage);
   }
   if(!await queue.refresh())throw Error('network');
   const pending=[...queue.rows.values()].filter(j=>['waiting','working'].includes(j.status)&&
