@@ -1,0 +1,56 @@
+name: OpenAI idea test
+on: workflow_dispatch
+permissions: {}
+jobs:
+  sample:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Generate one short public example and validate the bilingual fields
+        env:
+          OPENAI_API_KEY: ${{ secrets.GPT_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          key = os.environ.pop("OPENAI_API_KEY", "").strip()
+          if not key:
+              sys.exit("::error::GPT_API_KEY missing")
+          fields = ("title", "uz", "hook")
+          body = {
+              "model": "gpt-4.1-mini", "store": False, "max_completion_tokens": 220,
+              "messages": [{"role":"user", "content":"Invent one original, visually striking educational 55-second science Short about gravity or sound. title: a short English question starting with What If and ending with a question mark. uz: natural Uzbek Latin translation starting with Agar. hook: punchy English opening line of 8 words or less. This is a public example."}],
+              "response_format": {"type":"json_schema","json_schema":{"name":"idea","strict":True,
+                  "schema":{"type":"object","properties":{k:{"type":"string"} for k in fields},
+                            "required":list(fields),"additionalProperties":False}}}
+          }
+          request = urllib.request.Request("https://api.openai.com/v1/chat/completions",
+              data=json.dumps(body).encode(),headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+          try:
+              with urllib.request.build_opener(NoRedirect).open(request,timeout=45) as response:
+                  result=json.load(response)
+          except urllib.error.HTTPError as e:
+              try:
+                  err=json.load(e)["error"]
+                  code=err.get("code") or err.get("type")
+              except Exception:
+                  code=None
+              known={"invalid_api_key","insufficient_quota","rate_limit_exceeded","model_not_found","invalid_request_error","billing_hard_limit_reached","unsupported_country_region_territory","permission_denied","invalid_json_schema","account_deactivated","insufficient_permissions"}
+              sys.exit(f"::error::OpenAI HTTP {e.code} {code if code in known else 'unclassified'}")
+          except Exception as e:
+              sys.exit("::error::OpenAI request failed "+type(e).__name__)
+          try:
+              reply=result["choices"][0]
+              idea=json.loads(reply["message"]["content"])
+              assert reply["finish_reason"]=="stop" and set(idea)==set(fields)
+              assert all(isinstance(v,str) and 0<len(v.strip())<=180 and v.isprintable() and key not in v for v in idea.values())
+              assert idea["title"].startswith("What If ") and idea["title"].endswith("?")
+              assert idea["uz"].startswith("Agar ") and len(idea["hook"].split())<=8
+          except Exception:
+              sys.exit("::error::OpenAI sample failed format checks")
+          for k in fields:
+              print("::notice::"+k+" "+idea[k].replace("%","%25"))
+          PY
