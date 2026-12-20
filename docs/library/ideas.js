@@ -105,8 +105,8 @@ export async function setup(vault,catalog){
     }
     item.append(head,el('h3',r.title),el('p',r.uz),el('blockquote',r.hook));
     const chips=el('div','','ideaScores');
-    ['Qiziqarlilik','Originallik','Animatsiya','Ilmiy asos'].forEach((k,i)=>chips.append(el('span',k+' '+r.scores[i])));
-    item.append(chips,el('small',r.engine+' · '+r.mode+' · Taxminiy ballar / 100'));
+    if(r.scores)['Qiziqarlilik','Originallik','Animatsiya','Ilmiy asos'].forEach((k,i)=>chips.append(el('span',k+' '+r.scores[i])));
+    item.append(chips,el('small',r.engine+' · '+r.mode+(r.scores?' · Taxminiy ballar / 100':'')));
     const detail=el('details');
     detail.append(el('summary','Ssenariy va YouTube ma’lumotlari'));
     if(r.source)detail.append(el('b','Manba'),el('p',r.source));
@@ -138,7 +138,7 @@ export async function setup(vault,catalog){
     const form=el('form','','ideaEdit');
     for(const [k,label] of Object.entries(fields)){
       const l=el('label',label),input=el('textarea');
-      input.name=k;input.required=true;input.rows=k==='script'?7:2;input.maxLength=k==='title'?100:4000;
+      input.name=k;input.required=!r.brief||['title','uz','hook'].includes(k);input.rows=k==='script'?7:2;input.maxLength=k==='title'?100:4000;
       input.value=r[k];l.append(input);form.append(l);
     }
     const submit=el('button','Saqlash','ideaPrimary');

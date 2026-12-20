@@ -1,7 +1,7 @@
 import {ideaStore} from './idea-sync.js?v=3';
 import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
-import {media} from './film-media.js';
+import {media} from './film-media.js?v=2';
 const defaults={seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
   review:true,music:true,effects:true,subtitles:true};
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
@@ -299,5 +299,23 @@ export async function setup(vault,catalog,refresh){
       await update(false);
     });
   },30000);
-  return {videos:async()=>(await load()).rows};
+  async function fromRivals(batch){
+    if(guest||locked||!batch.length||batch.length>10)throw Error('busy');
+    await guard(async()=>{
+      await connect();
+      dialog.showModal();
+      filter='all';
+      editId=null;
+      const group=uuid(),created=Date.now();
+      await store.refresh();
+      const used=new Set([...store.rows.values()].filter(r=>r.action!=='cancel').map(r=>r.ideaId));
+      batch=batch.filter(v=>!used.has(v.id));
+      if(!batch.length){draw();return msg('Bu g‘oyalar avval navbatga qo‘shilgan.');}
+      const options={...pref(),review:true,publish:'library'};
+      await send(batch.map((v,i)=>({id:uuid(),group,created,priority:created+i,action:'start',
+        mode:'ideas',topic:v.title,script:v.hook,variation:'1/1',settings:options,category:'',ideaId:v.id})));
+      showIdeas();
+    });
+  }
+  return {videos:async()=>(await load()).rows,fromRivals};
 }
