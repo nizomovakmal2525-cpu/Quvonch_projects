@@ -1,0 +1,23 @@
+name: Idea trends
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '42 3,9,15,21 * * *'
+permissions:
+  contents: write
+concurrency: idea-trends
+jobs:
+  chart:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: youtube
+      - run: python -m pip install pynacl==1.6.2 cryptography
+      - run: python youtube/trends.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANALYTICS_JSON: ${{ secrets.YOUTUBE_ANALYTICS_JSON }}
