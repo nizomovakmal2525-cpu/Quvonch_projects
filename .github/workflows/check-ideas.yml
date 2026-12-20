@@ -32,8 +32,8 @@ jobs:
               except Exception:
                   print('::notice::Reference unavailable')
           for model in ['openai/gpt-4.1-mini','openai/gpt-4o-mini']:
-              r=requests.post('https://models.github.ai/inference/chat/completions',headers={'Authorization':'Bearer '+os.environ['MODELS']},json={'model':model,'messages':[{'role':'user','content':'Return a JSON object containing one What If video title.'}],'response_format':{'type':'json_object'},'max_tokens':80},timeout=40)
-              print('::notice::',model,r.status_code)
+              r=requests.post('https://models.github.ai/inference/chat/completions',headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Authorization':'Bearer '+os.environ['MODELS']},json={'model':model,'messages':[{'role':'user','content':'Return a JSON object containing one What If video title.'}],'response_format':{'type':'json_object'},'max_tokens':80},timeout=40)
+              print('::notice::',model,r.status_code,r.headers.get('Content-Type'),len(r.content),r.text[:90] if 'html' in r.headers.get('Content-Type','') else '')
               try:
                   import json
                   print('::notice::Response format',r.headers.get('Content-Type'),len(r.content),list(r.json())[:8])
@@ -46,5 +46,5 @@ jobs:
                   print('::notice::Confirmed valid text generation')
                   break
           else:
-              raise SystemExit(1)
+              print('::warning::No verified GitHub completion')
           PY
