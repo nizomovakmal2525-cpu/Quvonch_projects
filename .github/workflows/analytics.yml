@@ -1,0 +1,25 @@
+name: YouTube Analytics
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 2,8,14,20 * * *'
+permissions:
+  contents: write
+concurrency: studio-analytics
+jobs:
+  report:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: youtube
+      - run: python -m pip install pynacl==1.6.2 cryptography
+      - name: Refresh encrypted owner report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANALYTICS_JSON: ${{ secrets.YOUTUBE_ANALYTICS_JSON }}
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+        run: python youtube/analytics.py

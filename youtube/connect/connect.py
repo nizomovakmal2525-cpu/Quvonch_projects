@@ -31,9 +31,9 @@ def config(path):
     }}
 
 
-def authorize(client):
+def authorize(client, scopes=(SCOPE,)):
     flow = InstalledAppFlow.from_client_config(
-        client, [SCOPE], autogenerate_code_verifier=True)
+        client, list(scopes), autogenerate_code_verifier=True)
     credentials = flow.run_local_server(
         host="127.0.0.1", port=0, timeout_seconds=300,
         authorization_prompt_message=None, access_type="offline",
@@ -42,8 +42,8 @@ def authorize(client):
     if not credentials.refresh_token:
         raise ValueError("No offline permission")
     credentials.refresh(Request())
-    if credentials.granted_scopes and SCOPE not in credentials.granted_scopes:
-        raise ValueError("Missing upload permission")
+    if credentials.granted_scopes and not set(scopes).issubset(credentials.granted_scopes):
+        raise ValueError("Missing permission")
     return json.dumps(dict(client_id=credentials.client_id,
                            client_secret=credentials.client_secret,
                            refresh_token=credentials.refresh_token))
@@ -59,7 +59,9 @@ def gh(*args, payload=None):
                           text=True, capture_output=True, timeout=90)
 
 
-def main():
+def main(analytics=False):
+    name = "YOUTUBE_ANALYTICS_JSON" if analytics else NAME
+    scopes = ["https://www.googleapis.com/auth/"+s for s in ("youtube.readonly","yt-analytics.readonly")] if analytics else [SCOPE]
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
@@ -71,7 +73,7 @@ def main():
         listing = gh("secret", "list", "--repo", REPO, "--json", "name")
         if listing.returncode:
             raise ValueError()
-        existing = any(s["name"] == NAME for s in json.loads(listing.stdout))
+        existing = any(s["name"] == name for s in json.loads(listing.stdout))
         path = filedialog.askopenfilename(parent=root, title="Yangi Desktop app JSON faylini tanlang",
                                           filetypes=[("Google OAuth", "*.json")])
         if not path:
@@ -79,15 +81,21 @@ def main():
         problem = "Quvonch Studio loyihasining yangi Desktop app JSON faylini tanlang."
         client = config(path)
         problem = "Google ruxsatini tekshiring. Yangi JSON bilan qayta urinib ko‘ring."
-        secret = authorize(client)
+        secret = authorize(client, scopes)
         action = "almashtirilsinmi" if existing else "saqlansinmi"
-        if not messagebox.askyesno(TITLE, f"{REPO}\nGitHub Actions Secrets ichida {NAME} {action}?\n"
-                                    "Bu ruxsat kanalga video yuklash imkonini beradi.", parent=root):
+        if not messagebox.askyesno(TITLE, f"{REPO}\nGitHub Actions Secrets ichida {name} {action}?\n"
+                                    + ("Kanal va statistika faqat o‘qiladi." if analytics else "Bu ruxsat kanalga video yuklash imkonini beradi."), parent=root):
             return
         problem = "GitHub sirni saqlamadi. GitHub ruxsatlarini tekshiring."
-        if gh("secret", "set", NAME, "--repo", REPO, payload=secret).returncode:
+        if gh("secret", "set", name, "--repo", REPO, payload=secret).returncode:
             raise ValueError()
-        messagebox.showinfo(TITLE, "Ruxsat saqlandi. Video yuklanmadi.", parent=root)
+        if analytics:
+            problem = "Ruxsat saqlandi. GitHub Actions ichida YouTube Analytics ni ishga tushiring."
+            if gh("workflow","run","analytics.yml","--ref","main","--repo",REPO).returncode:
+                raise ValueError()
+            messagebox.showinfo(TITLE,"Ruxsat saqlandi. Hisobot so‘raldi. Bir necha daqiqadan keyin Statistikani oching.",parent=root)
+        else:
+            messagebox.showinfo(TITLE, "Ruxsat saqlandi. Video yuklanmadi.", parent=root)
     except Exception:
         messagebox.showerror(TITLE, problem, parent=root)
     finally:
@@ -95,4 +103,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(analytics=sys.argv[1:] == ["--analytics"])

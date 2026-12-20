@@ -744,3 +744,28 @@ connectDevices(vault.sync);
   setInterval(()=>{if(panel.open&&!document.hidden)reloadPanel();},60000);
   document.addEventListener('visibilitychange',()=>{if(panel.open&&!document.hidden)reloadPanel();});
 }
+
+if(!viewer){
+  $('statsOpen').hidden=false;
+  $('statsClose').onclick=()=>$('stats').close();
+  $('statsOpen').onclick=()=>{
+    video.pause();
+    $('stats').showModal();
+    $('statsRefresh').click();
+  };
+  const mobileStats=$('statsOpen').cloneNode(true);
+  mobileStats.id='statsMobile';
+  mobileStats.onclick=$('statsOpen').onclick;
+  document.querySelector('.download').after(mobileStats);
+  $('statsRefresh').onclick=async()=>{
+    const content=$('statsContent');
+    content.textContent='Hisobot olinmoqda…';
+    $('statsRefresh').disabled=true;
+    try{
+      const {report}=await import('./analytics.js?v=1');
+      await report(content,vault.sync,catalog);
+    }catch{
+      content.textContent='Hisobotni ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.';
+    }finally{$('statsRefresh').disabled=false;}
+  };
+}

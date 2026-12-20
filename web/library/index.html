@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header>
@@ -23,7 +23,7 @@
 <main>
 <aside>
   <div class="tools">
-    <div class="line"><h1>Kutubxona <small id="count"></small></h1><button class="square" id="refresh" title="Yangilash" aria-label="Yangilash"><i data-icon="rotate-cw"></i></button></div>
+    <div class="line"><h1>Kutubxona <small id="count"></small></h1><button hidden id="statsOpen" aria-haspopup="dialog" aria-controls="stats"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16M6 16V9m6 7V4m6 12v-5"/></svg>Statistika</button><button class="square" id="refresh" title="Yangilash" aria-label="Yangilash"><i data-icon="rotate-cw"></i></button></div>
     <button id="chooseTopic" class="topicButton" aria-haspopup="dialog" aria-controls="topics">Kategoriyalar</button>
     <div class="search"><i data-icon="search"></i><input type="search" id="query" aria-label="Video qidirish" placeholder="Video qidirish…"><button id="filter" aria-expanded="false" aria-controls="filters" title="Filtrlar" aria-label="Filtrlar"><i data-icon="sliders-horizontal"></i></button></div>
     <div id="filters" hidden>
@@ -111,5 +111,12 @@
   <button class="primary" id="retry">Qayta ulanish</button>
   <button id="leave">Hisobdan chiqish</button>
 </dialog>
-<script src="app.js?v=11" defer></script>
+<dialog id="stats" aria-labelledby="statsTitle">
+  <div class="line"><h2 id="statsTitle">YouTube Analytics</h2>
+    <button id="statsRefresh" class="square" aria-label="Hisobotni yangilash"><i data-icon="rotate-cw"></i></button>
+    <button id="statsClose" class="square" aria-label="Yopish">✕</button>
+  </div>
+  <div id="statsContent" aria-live="polite"></div>
+</dialog>
+<script src="app.js?v=12" defer></script>
 </body></html>
