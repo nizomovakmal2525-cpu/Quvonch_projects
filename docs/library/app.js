@@ -21,6 +21,8 @@ for (const i of document.querySelectorAll('[data-icon]')) i.replaceWith(icon(i.d
 const video = $('player');
 const vault=window.studio;
 const viewer=!!vault.reader;
+const filmPanel=import('./production.js?v=1').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+  .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
   video.setAttribute('controlslist','nodownload');
@@ -129,7 +131,9 @@ async function copy(text,notice='Nusxalandi'){
 }
 $('manual').querySelector('button').onclick=()=>$('manual').close();
 function fields(v){
-  return [['Video nomi',v.title],['O‘zbekcha nomi',v.uz],['Tavsif',v.description],['Teglar',v.tags]].filter(([,text])=>text);
+  return [['Video nomi',v.title],['O‘zbekcha nomi',v.uz],['Tavsif',v.description],['Teglar',v.tags],['Ssenariy',v.script],
+    ['Yaratilgan vaqt',v.created&&new Date(v.created).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent'})],
+    ['Bella',!viewer&&v.cost!=null?v.cost+' kredit':'']].filter(([,text])=>text);
 }
 function full(v){
   return fields(v).map(([label,text])=>label+'\n'+text).join('\n\n');
@@ -158,7 +162,7 @@ function showDetails(v){
     $('metadata').append(field);
   }
   if(!v.description || !v.tags) $('metadata').append(el('p','YouTube matnlari hali to‘liq emas.'));
-  $('info').replaceChildren(...[packName(v),v.language==='uz'?'O‘zbekcha':'Inglizcha',time(Math.round(v.seconds)),(v.bytes/1000000).toFixed(1)+' MB'].map(s=>el('span',s)));
+  $('info').replaceChildren(...[packName(v),v.language==='uz'?'O‘zbekcha':v.language==='ru'?'Ruscha':'Inglizcha',time(Math.round(v.seconds)),(v.bytes/1000000).toFixed(1)+' MB'].map(s=>el('span',s)));
   const topic=el('button',v.category.name,'detailTopic');
   topic.prepend(topicIcon(v.category));
   topic.onclick=()=>choose(v.category.name);
@@ -404,7 +408,8 @@ async function refresh(manual=false){
   if(busy)return;
   busy=true;
   try{
-    const text=await vault.catalog();
+    const [base,extra]=await Promise.all([vault.catalog(),filmPanel.then(p=>p?.videos())]);
+    const text=extra?.length?JSON.stringify([...extra,...JSON.parse(base)]):base;
     if(text===previous){if(manual)toast('Kutubxona yangilangan');return;}
     const records=JSON.parse(text);
     const first=!previous;

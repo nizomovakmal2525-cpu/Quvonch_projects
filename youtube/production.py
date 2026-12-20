@@ -115,14 +115,20 @@ def voice(store,state,j,v):
         return store.read(path)
     text=j['plan']['script']
     if not j.get('requested'):
-        state['balance']=account(v)
+        state.update(balance=account(v),balanceAt=time.time())
         if j['estimate']>state['balance']:
             raise Hold('Vibi krediti yetarli emas')
         j['voice']=bella(v)
         j['requested']=True
         store.save(state)
-        result=v.request(BASE+'/v1/text-to-speech/'+j['voice'],dict(provider='elevenlabs',model_id='eleven_v3',
-                         text=text,language_code=j['settings']['language']))
+        try:
+            result=v.request(BASE+'/v1/text-to-speech/'+j['voice'],dict(provider='elevenlabs',model_id='eleven_v3',
+                             text=text,language_code=j['settings']['language']))
+        except RuntimeError as exc:
+            if re.fullmatch(r'Vibi HTTP (400|401|403|402|422|429)',str(exc)):
+                j['requested']=False
+                raise Hold(str(exc)) from None
+            raise
         j['task']=str(result.get('id') or '')
         store.save(state)
     if not re.fullmatch('[a-zA-Z0-9_-]+',j.get('task','')):
@@ -177,6 +183,8 @@ def reconcile(state,c):
         j.update(status='cancelled',stage='Bekor qilindi')
     elif action!='sort':
         if not j.get('requested'):
+            if action=='retry' and not j.get('plan'):
+                j['draftPending']=False
             if action=='regenerate':
                 j.pop('plan',None)
                 j['draftPending']=False
@@ -299,7 +307,7 @@ def main():
         except Exception as exc:
             if j['status']=='ready':
                 raise
-            label=str(exc) if isinstance(exc,Hold) else j['stage']+' · '+type(exc).__name__
+            label=str(exc) if isinstance(exc,Hold) else j.get('stage','Video')+' · '+type(exc).__name__
             j.update(status='error',stage=label)
             print('::warning::Production item stopped: '+type(exc).__name__)
         store.save(state)

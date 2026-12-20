@@ -1,0 +1,270 @@
+import {ideaStore} from './idea-sync.js?v=2';
+import {generate,categories} from './idea-engine.js';
+import {loadStats} from './analytics.js?v=2';
+import {media} from './film-media.js';
+const defaults={seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
+  review:true,music:true,effects:true,subtitles:true};
+const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
+const uuid=()=>crypto.randomUUID();
+const button=(text,fn,cls='')=>Object.assign(node('button',text,cls),{onclick:fn,type:'button'});
+const fmt=n=>Number(n).toLocaleString('uz-UZ',{maximumFractionDigits:1});
+const states={queued:'Navbatda',working:'Jarayonda',review:'Tasdiqlash',paused:'Pauzada',ready:'Tayyor',error:'Xato',cancelled:'Bekor qilingan'};
+const labels={title:'Sarlavha',script:'Ssenariy',uz:'O‘zbekcha nomi',description:'Tavsif',tags:'Teglar'};
+const form=`
+<div class="filmLine"><b>Yangi video</b><button type="button" id="filmReset">Quvonch Standard</button></div>
+<label>Manba<select name="mode"><option value="auto">Smart AI · Avtomatik</option><option value="ideas">AI g‘oyalardan tanlash</option><option value="topic">O‘z mavzum</option><option value="script">Tayyor ssenariy</option></select></label>
+<label hidden>Mavzu<textarea name="topic" rows="2" maxlength="350"></textarea></label>
+<label hidden>Ssenariy<textarea name="script" rows="5" maxlength="3000"></textarea></label>
+<div id="filmIdeas" hidden></div>
+<label>Kategoriya<select name="category"><option value="">AI tanlasin</option></select></label>
+<div class="filmGrid">
+<label>Soni<input type="number" name="count" min="1" max="100" value="1" required></label>
+<label>Soniyalar<input type="number" name="seconds" min="15" max="59" required></label>
+<label>Til<select name="language"><option value="en">English</option><option value="uz">O‘zbekcha</option><option value="ru">Русский</option></select></label>
+<label>Format<select name="ratio"><option>9:16</option><option>16:9</option><option>1:1</option></select></label>
+<label>Sifat<select name="quality"><option value="1080">1080p</option><option value="720">720p</option></select></label>
+<label>Kadr/soniya<select name="fps"><option>24</option><option>30</option><option>60</option></select></label>
+</div>
+<div class="filmChecks"><label><input type="checkbox" name="subtitles">Subtitr</label><label><input type="checkbox" name="music">Musiqa</label><label><input type="checkbox" name="effects">Effektlar</label></div>
+<label>Tayyor bo‘lganda<select name="publish"><option value="library">Faqat kutubxonaga</option><option value="review">Tasdiqlasam YouTube navbatiga</option><option value="auto">Avto yuklash navbatiga</option></select></label>
+<label class="filmReview"><input type="checkbox" name="review">Bella’dan oldin ssenariyni tasdiqlayman</label>
+<p id="filmEstimate"></p>
+<button class="filmPrimary" id="filmCreate">Navbatga qo‘shish</button>
+<button type="button" id="filmSave">Sozlamalarimni saqlash</button>
+<p>Gemini mavzu va matndan sahnalar tuzadi. Vibi matnni Bella ovozida o‘qiydi. 10 ta tugmasi saqlangan sozlamalar bilan Smart AI’ni ishlatadi.</p>`;
+
+export async function setup(vault,catalog,refresh){
+  const guest=!!vault.reader,load=await media(vault);
+  const dialog=node('dialog','','filmDialog');
+  dialog.id='production';
+  dialog.setAttribute('aria-label','Video yaratish');
+  dialog.innerHTML=`<div class="filmTop"><div><small>QUVONCH STUDIO / 2D</small><h2>${guest?'Video navbati':'Video yaratish'}</h2></div><button id="filmClose" aria-label="Yopish">×</button></div>
+    <div class="filmNotice" role="status"></div>
+    <div class="filmBody">${guest?'':'<form>'+form+'</form>'}
+    <section><div class="filmLine"><b>Ishlar navbati</b><button id="filmRefresh">↻ Yangilash</button></div>
+    <p id="filmBalance"></p><p>GitHub Actions har 10 daqiqada tekshiradi. Kechikish mumkin. Pauza va bekor qilish bosqichlar orasida ishlaydi.</p>
+    <div id="filmFilters"></div><div id="filmQueue"></div></section></div>`;
+  document.body.append(dialog);
+  const $=s=>dialog.querySelector(s),f=$('form'),input=k=>f.elements.namedItem(k);
+  let state={rows:[],jobs:{}},store,ideas,stats,connecting,locked=false,filter='all',editId,dirty=false;
+  const msg=text=>$('.filmNotice').textContent=text;
+  const pref=()=>({...defaults,...store?.rows.get('preferences')?.settings});
+  function fill(settings){
+    for(const [k,v] of Object.entries(settings)){
+      if(typeof v==='boolean')input(k).checked=v;
+      else input(k).value=v;
+    }
+    estimate();
+  }
+  const settings=()=>Object.fromEntries(Object.entries(defaults).map(([k,v])=>
+    [k,typeof v==='boolean'?input(k).checked:typeof v==='number'?Number(input(k).value):input(k).value]));
+  const selected=()=>[...$('#filmIdeas').querySelectorAll(':checked')].map(box=>ideas.rows.get(box.value));
+  const price=n=>fmt(n*(state.rate||1));
+  function estimate(){
+    if(guest)return;
+    const mode=input('mode').value;
+    input('topic').parentNode.hidden=!['topic','script'].includes(mode);
+    input('script').parentNode.hidden=mode!=='script';
+    input('topic').required=!input('topic').parentNode.hidden;
+    input('script').required=mode==='script';
+    $('#filmIdeas').hidden=mode!=='ideas';
+    input('count').disabled=['ideas','script'].includes(mode);
+    if(input('count').disabled)input('count').value=mode==='script'?1:selected().length;
+    else if(input('count').value==='0')input('count').value=1;
+    const n=Number(input('count').value);
+    const chars=mode==='script'?input('script').value.length:n*settings().seconds*13;
+    $('#filmEstimate').textContent='Bella · ≈ '+price(chars)+' kredit / '+n+' ta. '+
+      (settings().review?'Tasdiqqacha ovoz xarajati yo‘q.':'Tasdiqsiz kredit sarflanadi!');
+  }
+  function showIdeas(){
+    const list=$('#filmIdeas');
+    list.replaceChildren();
+    const used=new Set([...store.rows.values()].filter(r=>r.action!=='cancel').map(r=>r.ideaId));
+    for(const idea of ideas.rows.values()){
+      if(!idea.title||!['new','favorite','approved','queued'].includes(idea.status)||used.has(idea.id))continue;
+      const l=node('label');
+      l.append(Object.assign(node('input'),{type:'checkbox',value:idea.id}),node('span',idea.title));
+      list.append(l);
+    }
+    if(!list.childElementCount)list.textContent='AI G‘oyalar bo‘limida yangi g‘oya saqlang.';
+  }
+  async function connect(){
+    if(guest)return;
+    if(!connecting)connecting=(async()=>{
+      [store,ideas]=await Promise.all([ideaStore('production:'+vault.sync),ideaStore(vault.sync)]);
+      const [ok,,data]=await Promise.all([store.refresh(),ideas.refresh(),loadStats(vault.sync).catch(()=>null)]);
+      stats=data;
+      showIdeas();
+      if(!dirty)fill(pref());
+      if(!ok)msg('Sinxronlash kechikmoqda. Yangilashni bosing.');
+    })().catch(e=>{connecting=null;throw e;});
+    return connecting;
+  }
+  async function guard(fn){
+    if(locked)return;
+    locked=true;
+    dialog.setAttribute('aria-busy','true');
+    try{await fn();}
+    catch(e){msg(e.name==='InputError'?e.message:'Amal bajarilmadi. Yangilab qayta urinib ko‘ring.');}
+    finally{locked=false;dialog.removeAttribute('aria-busy');}
+  }
+  function reject(message){throw Object.assign(Error(message),{name:'InputError'});}
+  async function send(batch){
+    if(guest||!batch.length)return;
+    msg('Saqlanmoqda…');
+    const ok=await store.save(batch);
+    msg(ok?'Saqlandi · '+batch.length+' ta. Server navbatini kuting.':'Qurilmada saqlandi. Server tasdiqlamadi. Yangilashni bosing.');
+    editId=null;
+    draw();
+    return ok;
+  }
+  async function create(ten){
+    await connect();
+    const s=ten?pref():settings(),mode=ten?'auto':input('mode').value;
+    const n=ten?10:Number(input('count').value);
+    if(!Number.isInteger(n)||n<1||n>100)reject('1–100 ta video tanlang.');
+    const previous=[...store.rows.values()].filter(r=>r.topic).map(r=>({title:r.topic,category:r.category}));
+    const batch=mode==='ideas'?selected():mode==='auto'?generate({mode:'Smart AI',count:n,...s},
+      catalog(),[...ideas.rows.values()].filter(x=>x.title).concat(previous),stats):[];
+    const group=uuid(),created=Date.now();
+    if(!s.review&&state.balance!=null&&state.balance<=0)reject('Vibi krediti yetarli emas.');
+    if(mode==='script'&&(input('script').value.trim().split(/\s+/).length/s.seconds<1.3||input('script').value.trim().split(/\s+/).length/s.seconds>3.05))reject('Matnni '+Math.ceil(s.seconds*1.3)+'–'+Math.floor(s.seconds*3.05)+' so‘zga moslang.');
+    const rows=Array.from({length:n},(_,i)=>{
+      const item=batch[i];
+      const topic=mode==='auto'?item?.title||'Original science experiment '+(i+1):mode==='ideas'?item.title:input('topic').value.trim();
+      const script=mode==='script'?input('script').value.trim():mode==='ideas'?item.script:'';
+      if(!topic||mode==='script'&&!script)reject('Mavzu va matnni tekshiring.');
+      return {id:uuid(),group,created,priority:created+i,action:'start',mode,topic,script,variation:(i+1)+'/'+n,
+        settings:s,category:s.category||item?.category||'',ideaId:mode==='ideas'?item.id:undefined};
+    });
+    filter='all';
+    await send(rows);
+    showIdeas();estimate();
+  }
+  function change(j,action,extra={}){
+    const c=store.rows.get(j.id);
+    if(!c||c.version!==j.version)reject('Navbat yangilangan. Qaytadan oching.');
+    return {...c,action,...extra};
+  }
+  function editor(j,card){
+    const form=node('div','','filmEdit'),p=structuredClone(j.plan);
+    for(const [k,text] of Object.entries(labels)){
+      const l=node('label',text),a=node('textarea');
+      a.value=p[k];a.rows=k==='script'?7:2;
+      a.oninput=()=>{p[k]=a.value;total.textContent='Bella · ≈ '+price(p.script.length)+' kredit';};
+      l.append(a);form.append(l);
+    }
+    for(const [i,scene] of p.scenes.entries()){
+      const l=node('label',(i+1)+' · '+scene.symbol+' '+scene.motion),a=node('input');
+      a.value=scene.label;a.maxLength=70;a.oninput=()=>scene.label=a.value;
+      l.append(a);form.append(l);
+    }
+    const total=node('p','Bella · ≈ '+price(p.script.length)+' kredit');
+    form.append(total,button('Tasdiqlash va yaratish',()=>guard(()=>send([change(j,'approve',{plan:p})])),'filmPrimary'),
+      button('Yopish',()=>{editId=null;draw();}));
+    card.append(form);
+  }
+  function draw(){
+    if(editId)return;
+    $('#filmBalance').textContent=guest?'Domenus · Faqat ko‘rish':state.balance==null?'Bella · Balans kutilmoqda':
+      'Vibi · '+fmt(state.balance)+' kredit  /  Bella ≈ '+fmt((state.rate||1)*100)+' kredit / 100 belgi';
+    estimate();
+    const list=$('#filmQueue'),tabs=$('#filmFilters');
+    list.replaceChildren();tabs.replaceChildren();
+    const jobs={...state.jobs};
+    if(store)for(const c of store.rows.values()){
+      if(!c.topic)continue;
+      const j=jobs[c.id];
+      if(!j||j.changed<c.changed){
+        const status=({pause:'paused',cancel:'cancelled',release:'ready'})[c.action]||'queued';
+        jobs[c.id]={...c,status,stage:'Server tasdig‘i kutilmoqda',title:j?.title||c.topic,progress:j?.progress||0};
+      }
+    }
+    const items=Object.values(jobs).sort((a,b)=>(a.priority<0||b.priority<0?a.priority-b.priority:b.created-a.created||a.priority-b.priority));
+    const filtered=items.filter(j=>filter==='all'||j.status===filter);
+    for(const [key,label] of Object.entries({all:'Hammasi',...states})){
+      const n=key==='all'?items.length:items.filter(j=>j.status===key).length;
+      if(n||key===filter)tabs.append(button(label+' '+n,()=>{filter=key;draw();},key===filter?'current':''));
+    }
+    const groups=new Set();
+    if(!filtered.length)list.append(node('div',guest?'Hozircha video yo‘q':'Mavzu tanlang yoki Smart AI bilan boshlang. Ssenariylar shu yerda chiqadi.','filmEmpty'));
+    for(const j of filtered){
+      const card=node('article','','filmItem '+j.status);
+      const row=state.rows.find(v=>v.id===j.id);
+      const controls=node('div','','filmControls');
+      card.append(node('small',new Date(j.created).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent'})+' · '+states[j.status]),
+        node('h3',j.title),Object.assign(node('progress'),{value:j.progress,max:100}),node('p',j.stage+' · '+j.progress+'%'));
+      if(row)controls.append(button('▷ Tomosha qilish',async()=>{
+        dialog.close();await refresh();location.hash=encodeURIComponent(row.src);window.onhashchange();
+      }));
+      if(!guest&&store&&store.rows.get(j.id)?.version===j.version){
+        const act=(label,action,extra)=>controls.append(button(label,()=>guard(()=>send([change(j,action,extra)]))));
+        if(j.estimate)card.append(node('p',j.cost!=null?'Bella · '+fmt(j.cost)+' kredit':'Bella · ≈ '+fmt(j.estimate)+' kredit'));
+        if(row?.publishMode==='review'&&!row.eligible)act('YouTube navbatiga qo‘shish','release');
+        if(row)card.append(node('p',row.eligible?'Avto yuklashga ruxsat berilgan':'Faqat kutubxonada'));
+        if(j.status==='review'||j.status==='error'&&j.plan&&!j.requested){
+          controls.append(button('Ko‘rish va tahrirlash',()=>{if(!editId){editId=j.id;editor(j,card);}},'filmPrimary'));
+          const batch=items.filter(x=>x.group===j.group&&x.status==='review');
+          if(batch.length>1&&!groups.has(j.group)){
+            groups.add(j.group);
+            const cost=fmt(batch.reduce((n,x)=>n+x.estimate,0));
+            controls.append(button(batch.length+' tasini tasdiqlash · ≈ '+cost,()=>guard(()=>
+              send(batch.map(x=>change(x,'approve',{plan:x.plan}))))));
+          }
+        }
+        if(['review','error'].includes(j.status)&&!j.requested)act('Qayta yaratish','regenerate');
+        if(j.status==='error')act('Qayta urinish','retry');
+        if(j.status==='paused')act('Davom etish','resume');
+        if(['queued','working'].includes(j.status)){
+          act('Pauza','pause');
+          act('↑ Oldinga','sort',{priority:-Date.now()});
+        }
+        if(!['ready','cancelled'].includes(j.status))act('Bekor qilish','cancel');
+      }
+      card.append(controls);list.append(card);
+    }
+  }
+  async function update(force){
+    state=await load();
+    if(force&&store){
+      await Promise.all([store.refresh(),ideas.refresh()]);
+      showIdeas();
+    }
+    if(state.offline)msg('Server holati olinmadi. Keyinroq yangilang.');
+    draw();
+  }
+  function open(ten){
+    guard(async()=>{
+      document.getElementById('player').pause();
+      dialog.showModal();
+      msg('Navbat ochilmoqda…');
+      await Promise.all([connect(),update(false)]);
+      if(!guest&&ten){await create(true);$('#filmQueue').scrollTop=0;}
+      else{if(!state.offline)msg('');draw();}
+    });
+  }
+  if(!guest){
+    for(const c of categories)input('category').add(new Option(c,c));
+    fill(defaults);
+    f.oninput=()=>{dirty=true;estimate();};
+    f.onsubmit=e=>{e.preventDefault();guard(()=>create(false));};
+    $('#filmReset').onclick=()=>fill(defaults);
+    $('#filmSave').onclick=()=>guard(async()=>{
+      if(!f.reportValidity())return;
+      await connect();
+      if(await send([{...store.rows.get('preferences'),id:'preferences',settings:settings()}]))msg('Shaxsiy sozlamalar saqlandi.');
+    });
+  }
+  $('#filmClose').onclick=()=>dialog.close();
+  dialog.onclose=()=>{editId=null;};
+  $('#filmRefresh').onclick=()=>guard(()=>update(true));
+  for(const b of document.querySelectorAll('.filmOpen')){
+    if(guest)b.textContent='▷ Video navbati';
+    b.onclick=()=>open(false);
+  }
+  if(!guest)for(const b of document.querySelectorAll('.filmTen')){
+    b.hidden=false;b.onclick=()=>open(true);
+  }
+  setInterval(()=>{if(dialog.open&&!document.hidden&&!editId)guard(async()=>{if(store)await store.refresh();await update(false);});},30000);
+  return {videos:async()=>(await load()).rows};
+}
