@@ -28,12 +28,26 @@ def check(browser):
         time.sleep(3)
     assert len(orders)==1 and orders[0]['settings']['review'] and orders[0]['settings']['publish']=='library'
     notice('Server independently read and verified exactly one signed request with review enabled')
+    offline_topic='What If Gravity Stopped for One Minute?'
+    p.fill('#production [name=topic]',offline_topic)
+    p.context.set_offline(True)
+    p.click('#filmCreate')
+    p.wait_for_selector('.filmNotice:has-text("qurilmada saqlandi")',timeout=35000)
+    p.click('#filmClose')
+    p.context.set_offline(False)
+    for _ in range(6):
+        p.wait_for_timeout(3000)
+        recovered=received(sync,offline_topic)
+        if recovered:
+            break
+    assert len(recovered)==1 and recovered[0]['action']=='start'
+    notice('Offline order delivered exactly once after reconnect with panel closed')
     p.close()
     mobile=profile(browser,390)
     mobile.locator('.filmOpen:visible').first.click()
-    mobile.wait_for_selector('.filmItem',timeout=45000)
+    mobile.locator('.filmItem').filter(has_text=topic).wait_for(timeout=45000)
     assert topic in mobile.inner_text('#filmQueue')
-    mobile.get_by_text('Bekor qilish',exact=True).click()
+    mobile.locator('.filmItem').filter(has_text=topic).get_by_text('Bekor qilish',exact=True).click()
     mobile.wait_for_selector('#production:not([aria-busy])',timeout=40000)
     for _ in range(3):
         orders=received(sync,topic)

@@ -13,7 +13,9 @@ async function zip(bytes,expand=false){
 }
 function exchange(url,pubkey,events=[]){
   return new Promise(resolve=>{
-    const ws=new WebSocket(url), results=[], pending=new Set(events.map(e=>e.id));
+    let ws;
+    try{ws=new WebSocket(url);}catch{return resolve(null);}
+    const results=[], pending=new Set(events.map(e=>e.id));
     const end=data=>{clearTimeout(timer);resolve(data);ws.close();};
     const timer=setTimeout(()=>end(null),11000);
     ws.onclose=ws.onerror=()=>{clearTimeout(timer);resolve(null);};
@@ -68,6 +70,9 @@ export async function ideaStore(sync,reader,storage=localStorage){
   }
   async function flush(){
     if(reader||!pending.size)return;
+    const active=new Set([...rows.values()].map(r=>r.version));
+    for(const id of pending)if(!active.has(id))pending.delete(id);
+    if(!pending.size){persist();return;}
     const ids=[...pending];
     const replies=await Promise.all(urls.map(url=>exchange(url,pubkey,ids.map(id=>log.get(id)))));
     if(replies.filter(Boolean).length>=2)for(const id of ids)pending.delete(id);
@@ -108,5 +113,5 @@ export async function ideaStore(sync,reader,storage=localStorage){
     return !pending.size;
   }
   await restore();
-  return reader?{rows,refresh}:{rows,refresh,save};
+  return reader?{rows,refresh}:{rows,refresh,save,waiting:id=>id?pending.has(id):pending.size>0};
 }

@@ -1,4 +1,4 @@
-import {ideaStore} from './idea-sync.js?v=2';
+import {ideaStore} from './idea-sync.js?v=3';
 import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
 import {media} from './film-media.js';
@@ -88,15 +88,34 @@ export async function setup(vault,catalog,refresh){
     }
     if(!list.childElementCount)list.textContent='AI G‘oyalar bo‘limida yangi g‘oya saqlang.';
   }
+  let restoring;
+  function restoreOrders(){
+    return restoring??=ideaStore('production:'+vault.sync).catch(err=>{restoring=null;throw err;});
+  }
+  const offline='Buyurtma qurilmada saqlandi. Aloqa tiklanganda avtomatik yuboriladi. Sahifani ochiq qoldiring.';
+  function delivery(ok){
+    if(!ok)msg(offline);
+    else if($('.filmNotice').textContent===offline)msg('Buyurtma yuborildi. Server tasdig‘i kutilmoqda.');
+  }
+  async function retryPending(){
+    if(guest||locked||document.hidden||!navigator.onLine)return;
+    const queue=await restoreOrders();
+    if(!queue.waiting())return;
+    await guard(async()=>{
+      await queue.refresh();
+      delivery(!queue.waiting());
+      if(dialog.open)draw();
+    });
+  }
   async function connect(){
     if(guest)return;
     if(!connecting)connecting=(async()=>{
-      [store,ideas]=await Promise.all([ideaStore('production:'+vault.sync),ideaStore(vault.sync)]);
+      [store,ideas]=await Promise.all([restoreOrders(),ideaStore(vault.sync)]);
       const [ok,,data]=await Promise.all([store.refresh(),ideas.refresh(),loadStats(vault.sync).catch(()=>null)]);
       stats=data;
       showIdeas();
       if(!dirty)fill(pref());
-      if(!ok)msg('Sinxronlash kechikmoqda. Yangilashni bosing.');
+      if(!ok&&store.waiting())delivery(false);
     })().catch(e=>{connecting=null;throw e;});
     return connecting;
   }
@@ -113,7 +132,7 @@ export async function setup(vault,catalog,refresh){
     if(guest||!batch.length)return;
     msg('Saqlanmoqda…');
     const ok=await store.save(batch);
-    msg(ok?'Saqlandi · '+batch.length+' ta. Server navbatini kuting.':'Qurilmada saqlandi. Server tasdiqlamadi. Yangilashni bosing.');
+    msg(ok?'Yuborildi · '+batch.length+' ta. Server tasdig‘i kutilmoqda.':offline);
     editId=null;
     draw();
     return ok;
@@ -177,7 +196,7 @@ export async function setup(vault,catalog,refresh){
       const j=jobs[c.id];
       if(!j||j.changed<c.changed){
         const status=({pause:'paused',cancel:'cancelled',release:'ready'})[c.action]||'queued';
-        jobs[c.id]={...c,status,stage:'Server tasdig‘i kutilmoqda',title:j?.title||c.topic,progress:j?.progress||0};
+        jobs[c.id]={...c,status,stage:store.waiting(c.version)?'Qurilmada saqlandi · yuborish kutilmoqda':'Server tasdig‘i kutilmoqda',title:j?.title||c.topic,progress:j?.progress||0};
       }
     }
     const items=Object.values(jobs).sort((a,b)=>(a.priority<0||b.priority<0?a.priority-b.priority:b.created-a.created||a.priority-b.priority));
@@ -229,6 +248,7 @@ export async function setup(vault,catalog,refresh){
     if(force&&store){
       await Promise.all([store.refresh(),ideas.refresh()]);
       showIdeas();
+      delivery(!store.waiting());
     }
     if(state.offline)msg('Server holati olinmadi. Keyinroq yangilang.');
     draw();
@@ -240,7 +260,7 @@ export async function setup(vault,catalog,refresh){
       msg('Navbat ochilmoqda…');
       await Promise.all([connect(),update(false)]);
       if(!guest&&ten){await create(true);$('#filmQueue').scrollTop=0;}
-      else{if(!state.offline)msg('');draw();}
+      else{if(store?.waiting())delivery(false);else if(!state.offline)msg('');draw();}
     });
   }
   if(!guest){
@@ -265,6 +285,18 @@ export async function setup(vault,catalog,refresh){
   if(!guest)for(const b of document.querySelectorAll('.filmTen')){
     b.hidden=false;b.onclick=()=>open(true);
   }
-  setInterval(()=>{if(dialog.open&&!document.hidden&&!editId)guard(async()=>{if(store)await store.refresh();await update(false);});},30000);
+  if(!guest){
+    const resume=()=>retryPending().catch(()=>msg('Navbatni tiklab bo‘lmadi. Yangilashni bosing.'));
+    window.addEventListener('online',resume);
+    document.addEventListener('visibilitychange',resume);
+    setInterval(resume,20000);
+    resume();
+  }
+  setInterval(()=>{
+    if(dialog.open&&!document.hidden&&!editId)guard(async()=>{
+      if(store){await store.refresh();delivery(!store.waiting());}
+      await update(false);
+    });
+  },30000);
   return {videos:async()=>(await load()).rows};
 }

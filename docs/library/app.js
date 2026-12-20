@@ -21,7 +21,7 @@ for (const i of document.querySelectorAll('[data-icon]')) i.replaceWith(icon(i.d
 const video = $('player');
 const vault=window.studio;
 const viewer=!!vault.reader;
-const filmPanel=import('./production.js?v=1').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=2').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
