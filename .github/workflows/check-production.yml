@@ -1,0 +1,24 @@
+name: Check Chrome video orders
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tests
+            youtube
+            docs/library
+            web
+            animation
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: python -m pip install playwright==1.52.0 cryptography
+      - name: Test public Pages site with isolated Chrome profiles and real relays
+        run: python -u tests/live_production.py

@@ -1,0 +1,60 @@
+"""A disposable Chrome order must reach the regular queue reader without manual forwarding."""
+import json
+import subprocess
+import time
+import traceback
+from live_sync import profile, notice, sync_playwright, accepted
+
+def received(sync,topic):
+    result=subprocess.run(['node','youtube/film_commands.mjs'],input=json.dumps(dict(sync=sync)),
+        text=True,capture_output=True,timeout=50,check=True)
+    return [c for c in json.loads(result.stdout) if c.get('topic')==topic]
+
+def check(browser):
+    p=profile(browser,1280)
+    p.click('.tools .filmOpen')
+    p.wait_for_selector('#production:not([aria-busy])',timeout=50000)
+    sync=p.evaluate('studio.sync')
+    topic='What If the Moon Were a Perfect Mirror?'
+    p.select_option('#production [name=mode]','topic')
+    p.fill('#production [name=topic]',topic)
+    p.click('#filmCreate')
+    p.wait_for_selector('.filmItem',timeout=40000)
+    notice('Chrome submitted the creation form. '+p.inner_text('.filmNotice'))
+    for _ in range(3):
+        orders=received(sync,topic)
+        if orders:
+            break
+        time.sleep(3)
+    assert len(orders)==1 and orders[0]['settings']['review'] and orders[0]['settings']['publish']=='library'
+    notice('Server independently read and verified exactly one signed request with review enabled')
+    p.close()
+    mobile=profile(browser,390)
+    mobile.locator('.filmOpen:visible').first.click()
+    mobile.wait_for_selector('.filmItem',timeout=45000)
+    assert topic in mobile.inner_text('#filmQueue')
+    mobile.get_by_text('Bekor qilish',exact=True).click()
+    mobile.wait_for_selector('#production:not([aria-busy])',timeout=40000)
+    for _ in range(3):
+        orders=received(sync,topic)
+        if len(orders)==1 and orders[0]['action']=='cancel':
+            break
+        time.sleep(3)
+    assert len(orders)==1 and orders[0]['action']=='cancel'
+    notice('Fresh phone profile restored the job and the worker received cancellation')
+    guest=profile(browser,390,True)
+    guest.locator('.filmOpen:visible').first.click()
+    assert guest.locator('#filmCreate,.filmTen:visible,#production form').count()==0
+    notice('Read-only controls verified. No generation or charges.')
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(channel='chrome') as browser:
+            try:
+                check(browser)
+            except Exception as e:
+                line=[f for f in traceback.extract_tb(e.__traceback__) if f.filename==__file__][-1]
+                print(f'::error::{type(e).__name__} at {line.lineno} {line.line}')
+                raise
+            finally:
+                notice('Acknowledgments '+str(len(accepted)))
