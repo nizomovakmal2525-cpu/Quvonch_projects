@@ -762,10 +762,24 @@ if(!viewer){
     content.textContent='Hisobot olinmoqda…';
     $('statsRefresh').disabled=true;
     try{
-      const {report}=await import('./analytics.js?v=1');
+      const {report}=await import('./analytics.js?v=2');
       await report(content,vault.sync,catalog);
     }catch{
       content.textContent='Hisobotni ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.';
     }finally{$('statsRefresh').disabled=false;}
   };
 }
+
+let ideasModule;
+$('ideaClose').onclick=()=>$('ideas').close();
+for(const button of document.querySelectorAll('.ideaOpen'))button.onclick=async()=>{
+  video.pause();
+  $('ideas').showModal();
+  try{
+    ideasModule??=import('./ideas.js?v=1').then(m=>m.setup(vault,()=>catalog));
+    await (await ideasModule)();
+  }catch{
+    ideasModule=null;
+    $('ideaState').textContent='G‘oyalarni ochib bo‘lmadi. Brauzerni yangilang.';
+  }
+};

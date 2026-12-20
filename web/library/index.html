@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <header>
@@ -24,6 +24,7 @@
 <aside>
   <div class="tools">
     <div class="line"><h1>Kutubxona <small id="count"></small></h1><button hidden id="statsOpen" aria-haspopup="dialog" aria-controls="stats"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16M6 16V9m6 7V4m6 12v-5"/></svg>Statistika</button><button class="square" id="refresh" title="Yangilash" aria-label="Yangilash"><i data-icon="rotate-cw"></i></button></div>
+    <button class="ideaOpen" aria-haspopup="dialog" aria-controls="ideas"><span>✦</span> AI G‘oyalar <span>↗</span></button>
     <button id="chooseTopic" class="topicButton" aria-haspopup="dialog" aria-controls="topics">Kategoriyalar</button>
     <div class="search"><i data-icon="search"></i><input type="search" id="query" aria-label="Video qidirish" placeholder="Video qidirish…"><button id="filter" aria-expanded="false" aria-controls="filters" title="Filtrlar" aria-label="Filtrlar"><i data-icon="sliders-horizontal"></i></button></div>
     <div id="filters" hidden>
@@ -51,6 +52,7 @@
       <button id="start" aria-label="Videoni ijro etish"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z" fill="white"/></svg></button>
       <button class="square" id="save" aria-label="Saqlash" title="Saqlash"><i data-icon="bookmark"></i></button>
     </div>
+    <button class="ideaOpen mobileIdea" aria-haspopup="dialog" aria-controls="ideas"><span>✦</span> AI G‘oyalar <span>↗</span></button>
     <div class="download"><a id="mp4" class="primary" download><i data-icon="download"></i>MP4 yuklab olish</a><a id="zip" download><i data-icon="folder-archive"></i>ZIP</a></div>
   </div>
   <section class="detail">
@@ -111,6 +113,30 @@
   <button class="primary" id="retry">Qayta ulanish</button>
   <button id="leave">Hisobdan chiqish</button>
 </dialog>
+<dialog id="ideas" aria-labelledby="ideasTitle">
+  <div class="ideaHead"><h2 id="ideasTitle">✦ AI G‘oyalar</h2>
+    <button id="ideaRefresh" class="square" aria-label="G‘oyalarni yangilash"><i data-icon="rotate-cw"></i></button>
+    <button id="ideaClose" class="square" aria-label="Yopish">✕</button>
+  </div>
+  <div id="ideaBody">
+    <div id="ideaState" role="status">G‘oyalar olinmoqda…</div>
+    <form hidden id="ideaForm">
+      <label>Rejim<select id="ideaMode"><option>Smart AI</option><option>Random</option><option>Trending</option><option>Similar</option><option>Custom</option></select></label>
+      <label>Kategoriya<select id="ideaCategory"><option value="">Barchasi</option></select></label>
+      <label>Soni<input id="ideaCount" type="number" required min="1" max="100" value="5"></label>
+      <label>Soniya<input id="ideaSeconds" type="number" required min="50" max="59" value="55"></label>
+      <label id="ideaSeedBox" hidden>Manba<select id="ideaSeed"></select></label>
+      <label id="ideaTopicBox" hidden>Inglizcha mavzu va o‘zbekcha tarjimasi<input id="ideaTopic" placeholder="Your next paycheck / Keyingi maoshing" maxlength="130"></label>
+      <div id="ideaHint"></div>
+      <label>What If · English<select id="ideaEngine"><option value="local">Mahalliy reja</option></select></label>
+      <button class="ideaPrimary" id="ideaGenerate">✦ G‘oyalar yaratish</button>
+    </form>
+    <div id="ideaNotice" role="status"></div>
+    <div id="ideaTabs"></div>
+    <input type="search" id="ideaSearch" placeholder="G‘oya yoki kategoriyani qidirish…" aria-label="G‘oyalarni qidirish">
+    <div id="ideaList"></div>
+  </div>
+</dialog>
 <dialog id="stats" aria-labelledby="statsTitle">
   <div class="line"><h2 id="statsTitle">YouTube Analytics</h2>
     <button id="statsRefresh" class="square" aria-label="Hisobotni yangilash"><i data-icon="rotate-cw"></i></button>
@@ -118,5 +144,5 @@
   </div>
   <div id="statsContent" aria-live="polite"></div>
 </dialog>
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=13" defer></script>
 </body></html>

@@ -163,10 +163,21 @@ export function render(root,data,catalog,period='28',all=false){
   root.append(list);
 }
 
-export async function report(root,sync,catalog){
+export async function loadStats(sync){
   const url='https://raw.githubusercontent.com/'+repo+'/youtube-state/analytics.bin';
   const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
-  if(response.status===404){
+  if(response.status===404)return null;
+  if(!response.ok)throw Error('Network');
+  const raw=await response.arrayBuffer();
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('youtube-analytics:'+sync));
+  const key=await crypto.subtle.importKey('raw',hash,'AES-GCM',false,['decrypt']);
+  const result=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12));
+  return JSON.parse(new TextDecoder().decode(result));
+}
+
+export async function report(root,sync,catalog){
+  const data=await loadStats(sync);
+  if(!data){
     const box=node('div','','statBox');
     box.append(node('h3','Kanal statistikasini ulash'),
       node('p','1. Quvonch Studio loyihasida YouTube Analytics API xizmatini yoqing.'),
@@ -180,10 +191,5 @@ export async function report(root,sync,catalog){
     root.replaceChildren(box);
     return;
   }
-  if(!response.ok)throw Error('Network');
-  const raw=await response.arrayBuffer();
-  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('youtube-analytics:'+sync));
-  const key=await crypto.subtle.importKey('raw',hash,'AES-GCM',false,['decrypt']);
-  const result=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12));
-  render(root,JSON.parse(new TextDecoder().decode(result)),catalog);
+  render(root,data,catalog);
 }

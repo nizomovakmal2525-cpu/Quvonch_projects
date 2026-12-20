@@ -174,6 +174,25 @@ def check(browser):
     assert viewer.inner_text('#autoSummary')=='00:07 · Toshkent · Kuniga 6 tagacha'
     assert fresh.input_value('#dailyTime')=='00:07' and fresh.input_value('#dailyCount')=='6'
     notice('Daily count and time synced from desktop and phone. Guest had no editable fields.')
+    # New fixture-only ideas must be readable on other devices without granting write access.
+    fresh.keyboard.press('Escape')
+    viewer.keyboard.press('Escape')
+    mobile.keyboard.press('Escape')
+    fresh.click('.tools .ideaOpen')
+    fresh.fill('#ideaCount','2')
+    fresh.click('#ideaGenerate')
+    fresh.wait_for_function("document.querySelector('#ideaNotice').textContent.includes('yangi g‘oya saqlandi')")
+    fresh.locator('#ideaList article').first.get_by_text('Tasdiqlash',exact=True).click()
+    fresh.wait_for_selector('#ideaList article:has-text("Navbatga qo‘shish")')
+    for page in [viewer,mobile]:
+        page.locator('.ideaOpen:visible').first.click()
+        page.wait_for_selector('#ideaList article')
+        page.locator('#ideaTabs button').nth(2).click()
+        page.wait_for_selector('#ideaList article')
+    assert viewer.locator('#ideaForm,#ideaList button').count()==0
+    assert mobile.locator('#ideaList button').count()>0
+    assert viewer.inner_text('#ideaList h3')==fresh.inner_text('#ideaList h3')
+    notice('Owner created and approved ideas. Mobile and read-only guest received the same idea.')
     viewer.close()
     notice('Owner paused on desktop and resumed on mobile. Guest saw both states without write access.')
 
