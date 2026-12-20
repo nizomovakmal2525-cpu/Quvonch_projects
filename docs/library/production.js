@@ -281,6 +281,7 @@ export async function setup(vault,catalog,refresh){
   for(const b of document.querySelectorAll('.filmOpen')){
     if(guest)b.textContent='▷ Video navbati';
     b.onclick=()=>open(false);
+    b.parentElement.hidden=false;
   }
   if(!guest)for(const b of document.querySelectorAll('.filmTen')){
     b.hidden=false;b.onclick=()=>open(true);

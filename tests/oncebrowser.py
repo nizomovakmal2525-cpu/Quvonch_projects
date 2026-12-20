@@ -64,6 +64,8 @@ def test():
             p.fill('#user','fixture')
             p.fill('#password',password)
             p.click('#enter')
+            p.wait_for_selector('.tools .filmTen:visible')
+            p.wait_for_selector('.row',state='attached')
             p.click('.tools .filmOpen')
             p.wait_for_selector('#production:not([aria-busy])')
             assert topic not in p.inner_text('#filmQueue')
