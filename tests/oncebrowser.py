@@ -20,11 +20,17 @@ def session():
     auth=json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
     worker=json.loads(SealedBox(recipient(auth['refresh_token'],TRANSPORT)).decrypt(
         Path('youtube/worker.sealed').read_bytes()))
-    from fixture import account,vault
-    from unittest.mock import patch
-    make=vault.make_account
-    with patch.object(vault,'make_account',lambda *a,**kw:make(*a,sync=worker['sync'],**kw)):
-        password,files=account()
+    from fixture import account
+    password,files=account()
+    entry=json.loads(files['account.json'])
+    decode=base64.b64decode
+    key=hashlib.pbkdf2_hmac('sha256',('fixture\0'+password).encode(),decode(entry['salt']),entry['rounds'],32)
+    inner=json.loads(AESGCM(key).decrypt(decode(entry['iv']),decode(entry['wrapped']),b'studio-v1'))
+    inner['sync']=worker['sync']
+    iv=os.urandom(12)
+    entry['wrapped']=base64.b64encode(AESGCM(key).encrypt(iv,json.dumps(inner).encode(),b'studio-v1')).decode()
+    entry['iv']=base64.b64encode(iv).decode()
+    files['account.json']=json.dumps(entry).encode()
     return password,files,worker['sync']
 
 def test():
