@@ -182,6 +182,7 @@ def check(browser):
     fresh.wait_for_selector('#ideaEngine')
     assert fresh.input_value('#ideaEngine')=='gemini'
     # This random fixture signing key is never accepted by the production worker.
+    fresh.wait_for_selector('#ideaRefresh:enabled')
     fresh.fill('#ideaCount','1')
     fresh.click('#ideaGenerate')
     fresh.wait_for_selector('#ideaJob:has-text("Navbatda")')
@@ -218,6 +219,8 @@ if __name__ == '__main__':
             print(f'::error::Sync test {type(exc).__name__} at line {line.lineno} {line.line}')
             for ctx in browser.contexts:
                 for page in ctx.pages:
+                    if page.locator('#ideas').is_visible():
+                        print('::warning::'+' '.join(page.inner_text(k) for k in ('#ideaState','#ideaNotice')))
                     if page.locator('#automation').is_visible():
                         print('::warning::'+page.locator('#automation').inner_text()[:200].replace('\n',' '))
             raise

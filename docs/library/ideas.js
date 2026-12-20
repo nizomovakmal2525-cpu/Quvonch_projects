@@ -64,6 +64,7 @@ export async function setup(vault,catalog){
   async function refresh(){
     if(busy||reading)return;
     reading=true;
+    mode();
     $('Refresh').disabled=true;
     try{
       const before=rows().map(r=>r.version).join();
