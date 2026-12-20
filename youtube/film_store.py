@@ -25,7 +25,7 @@ def decrypt(sync,path,data,guest=False):
 class Films:
     def __init__(self,sync):
         self.sync=sync
-        self.base='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/films/'
+        self.base='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/films-v2/'
         self.branch='youtube-state'
         self.shas={}
 
@@ -45,7 +45,7 @@ class Films:
             if missing and e.code==404:
                 return None
             raise
-        return decrypt(self.sync,path,raw,path.startswith('view/'))
+        return decrypt(self.sync,path,base64.b64decode(raw),path.startswith('view/'))
 
     def write(self,path,data):
         if path not in self.shas:
@@ -54,7 +54,7 @@ class Films:
             except urllib.error.HTTPError as e:
                 if e.code!=404:
                     raise
-        raw=crypt(self.sync,path,data,path.startswith('view/'))
+        raw=base64.b64encode(crypt(self.sync,path,data,path.startswith('view/')))
         body=dict(branch=self.branch,message='Update encrypted Studio media',content=base64.b64encode(raw).decode())
         if path in self.shas:
             body['sha']=self.shas[path]
