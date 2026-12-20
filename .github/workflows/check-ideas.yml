@@ -37,4 +37,16 @@ jobs:
                           print('::notice::Model family',family)
                   if not count:
                       print('::warning::No text model identified in default provider list')
+          # Filter the documented model list, without submitting a generation request.
+          for provider in ('minimax','capcut','openai'):
+              r=requests.get('https://api.vibi.pro/v1/models',params={'provider':provider},
+                             headers={'xi-api-key':key},allow_redirects=False,timeout=15)
+              if r.status_code!=200:
+                  print('::notice::',provider,'HTTP',r.status_code)
+                  continue
+              data=r.json()
+              rows=data if isinstance(data,list) else data.get('models',[])
+              ids=[m.get('model_id') or m.get('id','') for m in rows if isinstance(m,dict)]
+              chat=sum(bool(re.search('gpt|gemini|claude|deepseek|llama|qwen|chat|MiniMax-M[0-9]',str(m),re.I)) for m in ids)
+              print('::notice::',provider,'models',len(ids),'possible text models',chat,'same list',ids==candidates)
           PY
