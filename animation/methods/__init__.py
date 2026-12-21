@@ -104,19 +104,30 @@ def frames(programs,shots,s,timeline):
                 stop()
 
 
+def gemini_post(url,**kwargs):
+    for attempt in range(3):
+        r=requests.post(url,**kwargs)
+        if attempt==2:
+            return r
+        if r.status_code==429:
+            # Avoid retry storms when the daily allowance is exhausted.
+            if attempt or 'perday' in r.text.lower():
+                return r
+            time.sleep(62)
+        elif r.status_code in (500,502,503,504):
+            time.sleep((5,15)[attempt])
+        else:
+            return r
+
+
 def ask(text,image=None,*,structured=False):
     parts=[dict(text=text)]
     if image:
         parts.append(dict(inlineData=dict(mimeType='image/jpeg',data=base64.b64encode(image).decode())))
-    for delay in (0,5,15):
-        if delay:
-            time.sleep(delay)
-        r=requests.post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
+    r=gemini_post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
             headers={'x-goog-api-key':os.environ['GEMINI_API_KEY'].strip()},timeout=170,allow_redirects=False,
             json=dict(contents=[dict(parts=parts)],generationConfig=dict(temperature=.25,thinkingConfig=dict(thinkingBudget=0),
                 maxOutputTokens=2048 if image else 24000,responseMimeType='application/json' if image or structured else 'text/plain')))
-        if r.status_code not in (500,502,503,504):
-            break
     if not r.ok:
         raise Rejected('Gemini HTTP '+str(r.status_code))
     candidate=r.json()['candidates'][0]
@@ -159,7 +170,8 @@ def program(key,shots,s,feedback):
             try:
                 rows.update(studio.validate(key,chunk,json.loads(raw)))
             except (AttributeError,KeyError,TypeError,ValueError,OverflowError) as exc:
-                raise Rejected('Sahna rejasi yaroqsiz · '+type(exc).__name__) from None
+                reason=str(exc) if type(exc) is ValueError else type(exc).__name__
+                raise Rejected('Sahna rejasi yaroqsiz · '+reason[:90]) from None
         return studio.compile_program(key,rows)
     code=ask(brief(key,shots,s)+"""
 Write ONLY JavaScript function BODY, no HTML or markdown. It receives THREE (r160), w and h (pixel

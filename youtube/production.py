@@ -102,7 +102,7 @@ Avoid these titles {json.dumps(avoid[-100:],ensure_ascii=False)}"""
                 maxOutputTokens=8192,responseSchema=shape)
     def ask(text,shape):
         config['responseSchema']=shape
-        r=requests.post(url,headers={'x-goog-api-key':os.environ['GEMINI_API_KEY'].strip()},
+        r=methods.gemini_post(url,headers={'x-goog-api-key':os.environ['GEMINI_API_KEY'].strip()},
             json=dict(contents=[dict(parts=[dict(text=text)])],generationConfig=config),timeout=90,allow_redirects=False)
         if not r.ok:
             raise Hold('Gemini HTTP '+str(r.status_code))

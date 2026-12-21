@@ -152,7 +152,7 @@ function scopeView(row,p,u){
   line(sx,y,sx+len,y,'#288965',1);
   text(['A','B','Σ'][j],sx-24,y+7,21,C[1]);
   const f=q=>{
-   const a=q*cycles*tau-p*tau*2,b=amp*Math.sin(a+phase*rad);
+   const a=q*cycles*tau-p*tau*2,b=amp*Math.sin(a*(row.ratio??1)+phase*rad);
    return y-ampPx*[Math.sin(a),b,Math.sin(a)+b][j]
   };
   c.beginPath();for(let k=0;k<=480;k++)c.lineTo(sx+k*len/480,f(k/480));

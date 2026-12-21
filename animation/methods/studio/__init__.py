@@ -10,7 +10,7 @@ RULES = {
     'op40': 'Bauhaus. Explain with geometric constructions. Blue, jade, yellow, ink, white. For amounts use exact area ratios. Choose distinct arrangements, transformations and comparisons.',
     'op41': 'Scale zoom. Flat vector illustrations. Blue, mint, yellow, coral, cream. Build nested views with a distinct new subject at each scale. Camera zooms toward the first layer. The lens guide and locator are automatic.',
     'op44': 'Blueprint. Show large precise working parts, joints, orthographic cross sections, center lines and moving arrows. White, pale blue, signal yellow, dark blue, white. Place the key moving part first for a callout. Use hatch for cut material.',
-    'op76': 'Oscilloscope. Illustrate the subject in luminous line diagrams above the automatic plot. Order of colors is green, mint, white, dark green, mint. Set signal=[cycles,second amplitude,phase start degrees,phase end degrees]. The plot shows two sine waves and their exact sum. Single wave: use zero second amplitude. Use relative values and change according to narration.',
+    'op76': 'Oscilloscope. Illustrate the subject in luminous line diagrams above the automatic plot. Order of colors is green, mint, white, dark green, mint. Set signal=[cycles,second amplitude,phase start degrees,phase end degrees]. The plot shows two sine waves and their exact sum. Set optional ratio for frequency B divided by frequency A (e.g. 2 for octave). Single wave: use zero second amplitude. Use relative values and change according to narration.',
     'op93': 'Thermal imaging. Use recognizable close-up silhouettes composed of layers. Color indices 0..4 represent cold through hot. Each layer can warm/cool to a different final color index via endHeat. The engine simulates thermal diffusion. Choose scan for visible-to-IR reveal, meter to track first object, or spread for heat diffusion.',
 }
 SHAPES = 'disc ring rect triangle line arrow hatch gear spring wheel planet star ripple grid bar arc'.split()
@@ -59,11 +59,12 @@ def validate(key,shots,data):
         out=[]
         for item in layers:
             shape=item['shape']
+            shape={'rectangle':'rect','circle':'disc','ellipse':'disc'}.get(shape,shape)
             if shape not in SHAPES and not (shape.startswith(('M','m')) and len(shape)<=600 and PATH.fullmatch(shape)):
                 raise ValueError('unsupported shape')
             part=dict(shape=shape)
             for k in ['x','y','w','h']:
-                part[k]=number(item[k],0,140)
+                part[k]=number(item[k],.01 if k in ('w','h') else 0,140)
             for k,default,lo,hi in [('color',0,0,4),('angle',0,-720,720),('dx',0,-120,120),
                                     ('dy',0,-120,120),('turn',0,-1440,1440),('scale',1,.01,6),
                                     ('endHeat',item.get('color',0),0,4)]:
@@ -71,7 +72,7 @@ def validate(key,shots,data):
             if type(part['color']) is not int:
                 raise ValueError('invalid palette index')
             out.append(part)
-        if not any(abs(a['dx'])+abs(a['dy'])+abs(a['turn'])+abs(a['scale']-1)>.05 for a in out):
+        if not any(abs(a['dx'])+abs(a['dy'])+abs(a['turn'])+abs(a['scale']-1)+(abs(a['endHeat']-a['color']) if key=='op93' else 0)>.05 for a in out):
             raise ValueError('static drawing')
         row=dict(layers=out)
         for k in ['title','detail']:
@@ -79,6 +80,7 @@ def validate(key,shots,data):
             if not 1<=len(row[k])<=40:
                 raise ValueError('shorten heading or detail')
         if key=='op76':
+            row['ratio']=number(scene.get('ratio',1),.1,8)
             freq,amp,a,b=scene['signal']
             row['signal']=[number(freq,.1,20),number(amp,0,4),number(a,-720,720),number(b,-720,720)]
         if key=='op93':
