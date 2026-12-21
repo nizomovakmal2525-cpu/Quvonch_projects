@@ -1,3 +1,4 @@
+import json
 import io
 import sys
 import unittest
@@ -54,3 +55,56 @@ class Methods(unittest.TestCase):
         stats=style_stats(rows,{'a':dict(id='123')},data)
         self.assertEqual(set(stats),{'op08','op10'})
         self.assertEqual(stats['op10']['views'],42)
+
+    @staticmethod
+    def scene(index):
+        parts=[dict(shape='circle',x=x,y=50,w=20,h=20,dx=5) for x in [20,50,80]]
+        return dict(index=index,layers=parts,title='Example',detail='Example fact',
+                    mode='spread',signal=[2,1,0,90],ratio=2)
+
+    @patch.object(methods,'guide')
+    @patch.object(methods,'ask')
+    def test_studio_preserves_absolute_indices_and_only_runs_engine(self,ask,guide):
+        shots=[dict(index=i,narration='New topic') for i in range(7,20)]
+        rows=[self.scene(i) for i in range(7,20)]
+        rows[0]['title']='throw Error("example")'
+        for key in ('op40','op41','op44','op76','op93'):
+            ask.side_effect=[json.dumps(dict(scenes=x)) for x in [rows[:12],rows[12:]]]
+            program=methods.program(key,shots,dict(language='en'),'')
+            self.assertEqual(program['code'],methods.studio.ENGINE)
+            self.assertNotIn(rows[0]['title'],program['code'])
+            self.assertEqual(list(program['design']['rows']),list(range(7,20)))
+            self.assertEqual(program['design']['style'],key)
+            if key=='op76':
+                self.assertEqual(program['design']['rows'][7]['ratio'],2)
+
+    def test_studio_invalid_drawings(self):
+        for issue in ['static','order','path','ratio','empty','nan']:
+            row=self.scene(0)
+            parts=row['layers']
+            if issue=='static':
+                for part in parts:
+                    part.pop('dx')
+            elif issue=='order':
+                row['index']=1
+            elif issue=='path':
+                parts[0]['shape']='M0 0;alert(1)'
+            elif issue=='ratio':
+                row['ratio']=0
+            elif issue=='empty':
+                parts[0]['w']=0
+            else:
+                parts[0]['x']=float('nan')
+            with self.subTest(issue=issue),self.assertRaises(ValueError):
+                methods.studio.validate('op76',[dict(index=0)],dict(scenes=[row]))
+
+    @patch.object(methods.time,'sleep')
+    @patch.object(methods.requests,'post')
+    def test_gemini_waits_only_for_transient_limits(self,post,sleep):
+        from unittest.mock import Mock
+        ok=Mock(status_code=200)
+        daily=Mock(status_code=429,text='RequestsPerDay')
+        post.side_effect=[Mock(status_code=429,text='RequestsPerMinute'),ok,daily]
+        self.assertIs(methods.gemini_post('test'),ok)
+        self.assertIs(methods.gemini_post('test'),daily)
+        sleep.assert_called_once_with(62)
