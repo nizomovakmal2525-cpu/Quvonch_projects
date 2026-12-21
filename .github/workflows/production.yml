@@ -11,7 +11,7 @@ on:
       mode:
         description: Check connections or process owner orders
         type: choice
-        options: [check, queue, sample-audio, samples]
+        options: [check, queue, sample-audio, samples, style-check]
         default: check
 permissions:
   contents: write
@@ -31,6 +31,7 @@ jobs:
           sparse-checkout: |
             /youtube/
             /animation/
+            /docs/library/methods.json
             /docs/library/idea-sync.js
             /docs/library/automation.js
             /docs/library/schnorr.js
@@ -47,7 +48,14 @@ jobs:
           python -m pip install -r animation/requirements.txt pynacl==1.6.2
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg libcairo2 fonts-noto-color-emoji fonts-dejavu-core
+      - name: Check drawing engine without Bella
+        if: inputs.mode == 'style-check'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PYTHONPATH: animation:youtube:.
+        run: python youtube/method_check.py
       - name: Process encrypted Studio queue
+        if: inputs.mode != 'style-check'
         env:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

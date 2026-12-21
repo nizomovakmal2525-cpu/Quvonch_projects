@@ -1,0 +1,44 @@
+// Only run inside the disposable offline container. No Node bindings in the page.
+const {chromium}=require('playwright');
+const {once}=require('events');
+const fs=require('fs');
+async function main(){
+  const job=JSON.parse(fs.readFileSync(0,'utf8'));
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+  try {
+    const page=await browser.newPage({serviceWorkers:'block'});
+    await page.route('**/*',r=>r.abort());
+    await page.addScriptTag({path:'/app/node_modules/three/build/three.min.js'});
+    await page.evaluate(({programs,w,h,shots})=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext('2d',{alpha:false});
+      const draws=programs.map(({code})=>new Function('THREE','w','h','shots','"use strict";\n'+code)(window.THREE,w,h,shots));
+      window.frame=({index,group,p,t,caption})=>{
+        ctx.reset();
+        ctx.save();
+        draws[group](ctx,index,p,t,shots[index]);
+        ctx.restore();
+        if(caption){
+          const size=Math.min(w,h)*.048;
+          ctx.font='bold '+size+'px sans-serif';
+          ctx.textAlign='center';
+          const width=Math.min(w*.9,ctx.measureText(caption).width+size);
+          ctx.fillStyle='rgba(0,0,0,.82)';
+          ctx.fillRect((w-width)/2,h*.85-size,width,size*1.4);
+          ctx.fillStyle='white';
+          ctx.fillText(caption,w/2,h*.85,width-size*.5);
+        }
+        return canvas.toDataURL('image/jpeg',.93).split(',')[1];
+      };
+    },{...job,frames:null});
+    for(const frame of job.frames){
+      const data=Buffer.from(await page.evaluate(f=>window.frame(f),frame),'base64');
+      if(!data.length||data.length>8000000)throw Error();
+      const size=Buffer.alloc(4);
+      size.writeUInt32BE(data.length);
+      if(!process.stdout.write(Buffer.concat([size,data])))await once(process.stdout,'drain');
+    }
+  }finally{await browser.close();}
+}
+main().catch(e=>{process.stderr.write(String(e.message).slice(0,300));process.exit(1);});
