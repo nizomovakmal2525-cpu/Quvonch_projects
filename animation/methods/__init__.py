@@ -16,6 +16,7 @@ from threading import Timer
 import requests
 from PIL import Image, ImageChops, ImageStat
 from animation import film
+from . import studio
 
 ROOT=Path(__file__).resolve().parent
 VERSION='439b98af08b04400f8fd8a8dd19cd773c0c96532'
@@ -103,7 +104,7 @@ def frames(programs,shots,s,timeline):
                 stop()
 
 
-def ask(text,image=None):
+def ask(text,image=None,*,structured=False):
     parts=[dict(text=text)]
     if image:
         parts.append(dict(inlineData=dict(mimeType='image/jpeg',data=base64.b64encode(image).decode())))
@@ -113,7 +114,7 @@ def ask(text,image=None):
         r=requests.post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
             headers={'x-goog-api-key':os.environ['GEMINI_API_KEY'].strip()},timeout=170,allow_redirects=False,
             json=dict(contents=[dict(parts=parts)],generationConfig=dict(temperature=.25,thinkingConfig=dict(thinkingBudget=0),
-                maxOutputTokens=2048 if image else 24000,responseMimeType='application/json' if image else 'text/plain')))
+                maxOutputTokens=2048 if image else 24000,responseMimeType='application/json' if image or structured else 'text/plain')))
         if r.status_code not in (500,502,503,504):
             break
     if not r.ok:
@@ -147,6 +148,19 @@ def authored(key,shots,s):
 
 
 def program(key,shots,s,feedback):
+    if key in studio.RULES:
+        guide(key)
+        rows={}
+        # Bound each response for long narrations. Preserve absolute scene numbers in mixes.
+        for start in range(0,len(shots),12):
+            chunk=shots[start:start+12]
+            prompt=studio.instructions(key,chunk,s['language'],feedback)
+            raw=ask(prompt,structured=True)
+            try:
+                rows.update(studio.validate(key,chunk,json.loads(raw)))
+            except (AttributeError,KeyError,TypeError,ValueError,OverflowError) as exc:
+                raise Rejected('Sahna rejasi yaroqsiz · '+type(exc).__name__) from None
+        return studio.compile_program(key,rows)
     code=ask(brief(key,shots,s)+"""
 Write ONLY JavaScript function BODY, no HTML or markdown. It receives THREE (r160), w and h (pixel
 dimensions), shots (all scenes). Define reusable drawing helpers then end with:
@@ -198,7 +212,10 @@ def audit(key,shots,s,images,*,reviewed=False):
         return None
     buf=io.BytesIO()
     sheet.save(buf,'JPEG',quality=90)
-    report=json.loads(ask(brief(key,shots,s)+"""
+    contract=brief(key,shots,s)
+    if key in studio.RULES and not reviewed:
+        contract+='\nPortrait Studio adaptation: '+studio.RULES[key]+' Evaluate the illustrated action, readability and characteristic style. The sample film story, props and landscape framing are not required.'
+    report=json.loads(ask(contract+"""
 Review actual rendered pairs (two frames per shot in row-major order, ignore unused black cells).
 Fail any shot missing key visual rules, blank, repetitive, unrelated to narration or poorly composed.
 Do not approve on labels alone. Return JSON {"approved":[absolute indices of ONLY passing shots],
@@ -216,7 +233,12 @@ def prepare(plan,s,store=None,uid=None):
     shots=storyboard(plan)
     artwork=authored(ids[0],shots,s) if len(ids)==1 else None
     path='programs/'+str(uid)+'.bin'
-    fingerprint=hashlib.sha256(json.dumps([VERSION,shots,s,ids]+([artwork] if artwork else []),sort_keys=True).encode()).hexdigest()
+    version=[VERSION,shots,s,ids]
+    if artwork:
+        version.append(artwork)
+    elif any(key in studio.RULES for key in ids):
+        version.append(studio.VERSION)
+    fingerprint=hashlib.sha256(json.dumps(version,sort_keys=True).encode()).hexdigest()
     if store:
         cache=json.loads(store.read(path,True) or '{}')
         if cache.get('fingerprint')==fingerprint and [p['key'] for p in cache['programs']]==ids:
@@ -228,8 +250,8 @@ def prepare(plan,s,store=None,uid=None):
                   for x in segment for p in (.25,.73)]
         feedback=''
         for attempt in range(2):
-            candidate=artwork or program(key,segment,s,feedback)
             try:
+                candidate=artwork or program(key,segment,s,feedback)
                 feedback=audit(key,segment,s,list(frames([candidate],shots,s,timeline)),reviewed=artwork is not None)
             except Rejected as exc:
                 if attempt or str(exc).startswith('Gemini'):

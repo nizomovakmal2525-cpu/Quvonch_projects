@@ -15,7 +15,7 @@ async function main(){
       const canvas=document.createElement('canvas');
       canvas.width=w;canvas.height=h;
       const ctx=canvas.getContext('2d',{alpha:false});
-      const draws=programs.map(({code})=>new Function('THREE','w','h','shots','"use strict";\n'+code)(window.THREE,w,h,shots));
+      const draws=programs.map(({code,design})=>new Function('THREE','w','h','shots','design','"use strict";\n'+code)(window.THREE,w,h,shots,design));
       window.frame=({index,group,p,t,caption})=>{
         ctx.reset();
         ctx.save();

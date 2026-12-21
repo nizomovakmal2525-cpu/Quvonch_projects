@@ -1,25 +1,56 @@
-"""Offline drawing container + Gemini integration probe, no library writes or voice service."""
-import tempfile
+"""Exercise new topics in the actual offline renderer, without Vibi or library access."""
+import os
 import subprocess
+import tempfile
 from pathlib import Path
+
 from animation import methods, film
 
-s=dict(style='op40',ratio='16:9',quality=720,seconds=15,language='uz',fps=24,
-       subtitles=False,music=False,effects=False)
-p=dict(script='A red circle rolls across the yellow plane.\nA black triangle balances on a rising blue square.\nA grid splits into rotating rings.',
-       scenes=[dict(label=x) for x in ['Roll','Balance','Split']])
-methods.build()
-print('::notice::Drawing container built',flush=True)
-import os
-os.environ['METHOD_TEST']='1'
-list(methods.frames([dict(code='return (ctx)=>ctx.fillRect(0,0,w,h)')],[],s,[dict(group=0,index=0)]))
-print('::notice::Canvas probe passed',flush=True)
-programs=methods.prepare(p,s)
-print('::notice::Guide and preview audit passed',flush=True)
-with tempfile.TemporaryDirectory() as tmp:
-    folder=Path(tmp)
+TOPICS={
+ 'op40':['A square garden starts with a single blue tile.',
+         'Double each side and four tiles fit in the same pattern.',
+         'Triple both sides and nine tiles fill the new square.'],
+ 'op41':['From orbit a hurricane looks like a pinwheel above the ocean.',
+         'Zoom into its swirling arms and a calm circular eye appears.',
+         'Deep inside the eye a tiny research plane flies between two cloud walls.'],
+ 'op44':['A bicycle pedal turns the large front chainring.',
+         'The chain pulls a smaller sprocket around at the rear.',
+         'Spokes carry the rotation out to the rim of the wheel.'],
+ 'op76':['A tuning fork vibrates at a low frequency.',
+         'The next fork vibrates twice as fast, one octave higher.',
+         'Strike both together and their vibrations combine in the air.'],
+ 'op93':['A mug of hot tea leaves a warm ring on a cold table.',
+         'Lift the mug and heat spreads outward from the ring.',
+         'The last warm patch fades as the table cools.'],
+}
+
+
+def check(key,lines,folder):
+    s=dict(style=key,ratio='9:16',quality=720,seconds=15,language='en',fps=24,
+           subtitles=True,music=False,effects=False)
+    plan=dict(script='\n'.join(lines),scenes=[dict(label=x.split()[0]) for x in lines])
+    programs=methods.prepare(plan,s)
+    assert programs[0]['design']['style']==key
     src=folder/'test.wav'
-    subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=5',str(src)],check=True)
-    out=methods.render(folder,src,s,p,programs,lambda i:None)
+    subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=7',str(src)],check=True)
+    out=methods.render(folder,src,s,plan,programs,lambda i:None)
     film.verify(out,s)
-print('::notice::Bauhaus test MP4 verified, synthetic audio only')
+    subprocess.run(['ffmpeg','-loglevel','error','-i',str(out),'-vf','fps=1,scale=270:-2,tile=4x2',
+                    '-frames:v','1','style-check/'+key+'.jpg'],check=True)
+
+
+if __name__=='__main__':
+    methods.build()
+    os.environ['METHOD_TEST']='1'
+    Path('style-check').mkdir(exist_ok=True)
+    errors=0
+    for key,lines in TOPICS.items():
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                check(key,lines,Path(tmp))
+            print(f'::notice::{key} new topic passed visual audit and MP4 verification',flush=True)
+        except Exception as exc:
+            errors+=1
+            reason=str(exc) if isinstance(exc,methods.Rejected) else type(exc).__name__
+            print(f'::error::{key} {reason}',flush=True)
+    raise SystemExit(errors)

@@ -58,6 +58,12 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PYTHONPATH: animation:youtube:.
         run: python youtube/method_check.py
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.mode == 'style-check'
+        with:
+          name: style-check
+          path: style-check/*.jpg
+          retention-days: 3
       - name: Process encrypted Studio queue
         if: inputs.mode != 'style-check'
         env:
