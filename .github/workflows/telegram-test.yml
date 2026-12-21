@@ -1,0 +1,41 @@
+name: Telegram bot test
+on: workflow_dispatch
+permissions: {}
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send one private test and verify Telegram receipt
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          token = os.environ['TOKEN'].strip()
+          chat = os.environ['CHAT'].strip()
+          if not token or not chat.isdecimal() or int(chat) <= 0:
+              raise SystemExit('::error::Missing bot token or invalid private chat ID')
+          text = '✅ Quvonch Studio — AI Autopilot\nSinov xabari. Telegram bot GitHub Actions orqali ishlayapti!'
+          try:
+              request = urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',
+                  data=json.dumps(dict(chat_id=chat,text=text)).encode(),
+                  headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  data = json.load(response)
+              message = data['result']
+              verified = (data['ok'] and message['message_id'] > 0 and message['chat']['type']=='private'
+                          and str(message['chat']['id'])==chat and message['text']==text)
+          except urllib.error.HTTPError as error:
+              print('::error::Telegram HTTP '+str(error.code))
+              raise SystemExit(1)
+          except Exception:
+              print('::error::No confirmed receipt. Check Telegram before sending again.')
+              raise SystemExit(1)
+          if not verified:
+              print('::error::Telegram receipt did not match')
+              raise SystemExit(1)
+          print('::notice::Telegram confirmed one test message in the configured private chat.')
+          PY
