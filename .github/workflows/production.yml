@@ -11,7 +11,7 @@ on:
       mode:
         description: Check connections or process owner orders
         type: choice
-        options: [check, queue]
+        options: [check, queue, sample-audio, samples]
         default: check
 permissions:
   contents: write
@@ -59,4 +59,9 @@ jobs:
           PYTHONPATH: animation:youtube:.
           STUDIO_EVENT: ${{ inputs.envelope }}
           MODE: ${{ inputs.mode || 'queue' }}
-        run: python youtube/production.py
+        run: |
+          if [[ "$MODE" == sample-audio || "$MODE" == samples ]]; then
+            python youtube/showcase_run.py
+          else
+            python youtube/production.py
+          fi
