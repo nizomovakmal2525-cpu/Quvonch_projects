@@ -23,7 +23,13 @@ const vault=window.studio;
 const viewer=!!vault.reader;
 const styleNames={scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',blueprint:'Texnik chizma',wave:'To‘lqinlar',classic:'Quvonch Classic'};
 for(const [key,title] of Object.entries(styleNames))document.getElementById('styleKind').add(new Option(title,key));
-const filmPanel=import('./production.js?v=7').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+import('./methods.js?v=46').then(m=>m.methods).then(rows=>{
+  for(const {id,uz,num} of [...rows,{id:'opMix',uz:'Aralash usullar'}]){
+    styleNames[id]=uz;
+    $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
+  }
+}).catch(()=>{});
+const filmPanel=import('./production.js?v=8').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -305,7 +311,7 @@ function list(prefer=active?.src,scroll=true){
   const kind=$('durationKind').value,style=$('styleKind').value;
   const order=$('order').value;
   visible=catalog.filter(v=>(section==='saved'?marks.has(v.src):uploaded.has(v.src)===(section==='uploaded'))&&(!lang||v.language===lang)&&
-    (!kind||(v.ratio==='16:9'?'long':'short')===kind)&&(!style||(v.style||'classic')===style)&&
+    (!kind||(v.ratio==='16:9'?'long':'short')===kind)&&(!style||(v.style||'classic')===style||v.methods?.includes(style))&&
     (!pack||String(v.pack)===pack)&&query.every(word=>v.search.includes(word)));
   topicMenu(visible);
   if(chosen)visible=[...groups.get(chosen)];
@@ -810,7 +816,7 @@ let autopilot;
 for(const button of document.querySelectorAll('.pilotOpen'))button.onclick=async()=>{
   video.pause();
   try{
-    autopilot??=import('./autopilot.js?v=3').then(async m=>m.setup(vault,()=>catalog,()=>uploaded,await filmPanel));
+    autopilot??=import('./autopilot.js?v=4').then(async m=>m.setup(vault,()=>catalog,()=>uploaded,await filmPanel));
     await (await autopilot)();
   }catch{
     autopilot=null;toast('Autopilot ochilmadi. Sahifani yangilang.');

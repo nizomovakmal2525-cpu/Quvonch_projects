@@ -13,7 +13,7 @@ import requests
 import autopilot as pilot
 from datetime import datetime
 from daily import Ledger, sync
-from animation import film, previews
+from animation import film, previews, methods
 from animation.library import category, TOPICS
 from animation.vibi import Vibi, BASE
 from animation.vibi_secret import api_key
@@ -40,10 +40,11 @@ def commands(sync,complete=None):
 def validate(s):
     if not (s['ratio'] in film.SIZES and s['fps'] in (24,30,60) and s['quality'] in (720,1080)
             and type(s['seconds']) is int and 15<=s['seconds']<=(180 if s['ratio']=='16:9' else 59)
-            and s.get('style','classic') in (*film.styles.COLORS,'auto','classic') and s['language'] in LANG
+            and s.get('style','classic') in (*film.styles.COLORS,*methods.CAT,'auto','classic','opAuto','opMix') and s['language'] in LANG
             and s['publish'] in ('library','review','auto')
             and all(type(s[k]) is bool for k in ['review','subtitles','music','effects'])):
         raise Hold('Video sozlamalari xato')
+    methods.keys(s)
 
 
 def scene_count(s):
@@ -78,6 +79,15 @@ Avoid these titles {json.dumps(avoid[-100:],ensure_ascii=False)}"""
         shape['properties']['style']=dict(type='STRING',enum=list(film.styles.COLORS))
         shape['required'].append('style')
         prompt+='\nChoose a visual style. scale for astronomy, stick for people or movement, micro for life or cells, blueprint for machines, wave for physics or sound. For equally relevant choices favor styles in this ranking by 28-day average views: '+json.dumps(c.get('preferred',[]))
+    if s.get('style')=='opAuto':
+        shape['properties']['style']=dict(type='STRING',enum=list(methods.CAT))
+        shape['required'].append('style')
+        prompt+=' Choose exactly one method suited to the subject and plan shots for it. '+json.dumps(
+            {k:x['name'] for k,x in methods.CAT.items()})
+        prompt+=' For equally suitable methods prefer this ranking by mean views: '+json.dumps(c.get('preferred',[]))
+    elif methods.keys(s):
+        prompt+=' Plan successive chapters of equal scene count for these visual methods in order: '+json.dumps(
+            [methods.CAT[k]['name'] for k in methods.keys(s)])
     prompt+='\nStyle: '+s.get('style','classic')+'. Use different motion and subject symbols for each shot.'
     url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent'
     config=dict(responseMimeType='application/json',thinkingConfig=dict(thinkingBudget=0),
@@ -279,9 +289,9 @@ def process(store,state,j,c,v,old):
     p=j['plan']
     j.update(title=p['title'],estimate=round(len(p['script'])*state.get('rate',1),2))
     check_plan(p,s,titles)
-    if s.get('style')=='auto':
+    if s.get('style') in ('auto','opAuto'):
         selected=p.get('style')
-        if selected not in film.styles.COLORS:
+        if selected not in (methods.CAT if s['style']=='opAuto' else film.styles.COLORS):
             raise Hold('Animatsiya uslubini qayta tanlang')
         j['selectedStyle']=selected
     else:
@@ -306,6 +316,12 @@ def process(store,state,j,c,v,old):
         return True
     if not current():
         return
+    programs=None
+    if methods.keys(s):
+        step('Usul · Yo‘riqnoma va kadrlar tekshiruvi',20)
+        programs=methods.prepare(p,s,store,uid)
+        if not current():
+            return
     step('Bella · Ovoz',25)
     raw=voice(store,state,j,v)
     if not current():
@@ -320,7 +336,10 @@ def process(store,state,j,c,v,old):
                 step(f'Animatsiya · {i+1}/{n}',38+round(i*40/(n-1)))
         if j.get('sample'):
             p={**p,'custom':True}
-        out=film.render(folder,src,s,p,progress)
+        if methods.keys(s):
+            out=methods.render(folder,src,s,p,programs,progress)
+        else:
+            out=film.render(folder,src,s,p,progress)
         if not current():
             return
         step('Sifat nazorati',85)
@@ -336,7 +355,7 @@ def process(store,state,j,c,v,old):
     src='films/'+uid+'.mp4'
     cat=category(src,dict(Title=p['title'],Tags=p['tags'],Category=c.get('category') if c.get('category') in TOPICS else None))
     state['rows'].insert(0,dict(**{k:p[k] for k in FIELDS},src=src,id=uid,poster='films/'+uid+'.jpg',pack=0,
-        category=cat,style=s.get('style','classic'),ratio=s['ratio'],seconds=s['seconds'],language=s['language'],bytes=len(video),group=j['group'],
+        category=cat,methods=methods.keys(s),style=s.get('style','classic'),ratio=s['ratio'],seconds=s['seconds'],language=s['language'],bytes=len(video),group=j['group'],
         eligible=s['publish']=='auto',publishMode=s['publish'],digest=hashlib.sha256(video).hexdigest(),
         cost=j.get('cost'),created=int(time.time()*1000)))
     j.update(status='ready',progress=100,stage='Tayyor')
@@ -414,7 +433,7 @@ def main():
         except Exception as exc:
             if j['status']=='ready':
                 raise
-            label=str(exc) if isinstance(exc,Hold) else j.get('stage','Video')+' · '+type(exc).__name__
+            label=str(exc) if isinstance(exc,(Hold,methods.Rejected)) else j.get('stage','Video')+' · '+type(exc).__name__
             j.update(status='error',stage=label)
             print('::warning::Production item stopped: '+type(exc).__name__)
         store.save(state)
@@ -448,7 +467,7 @@ def main():
             except Exception as exc:
                 if j['status']=='ready':
                     raise
-                j.update(status='error',stage=str(exc) if isinstance(exc,Hold) else 'Autopilot · '+type(exc).__name__)
+                j.update(status='error',stage=str(exc) if isinstance(exc,(Hold,methods.Rejected)) else 'Autopilot · '+type(exc).__name__)
                 print('::warning::Autopilot item stopped: '+type(exc).__name__)
             store.save(state)
             if j['status']=='error':

@@ -40,6 +40,17 @@ class ProductionTest(unittest.TestCase):
             self.assertEqual(job['status'],'review')
         self.v.request.assert_not_called()
 
+    def test_rejected_style_never_bills_or_falls_back(self):
+        self.job['settings'].update(style='op40',review=False)
+        self.job['plan']=self.plan
+        with patch.object(prod,'commands',return_value={self.c['id']:self.c}), \
+             patch.object(prod.methods,'prepare',side_effect=prod.methods.Rejected('audit')), \
+             patch.object(prod,'voice') as voice,patch.object(prod.film,'render') as legacy:
+            with self.assertRaises(prod.methods.Rejected):
+                prod.process(self.store,self.state,self.job,self.c,self.v,[])
+            voice.assert_not_called()
+            legacy.assert_not_called()
+
     def test_duplicate_blocked_before_billing(self):
         with self.assertRaises(prod.Hold):
             prod.check_plan(self.plan,self.s,['What if gravity doubled'])

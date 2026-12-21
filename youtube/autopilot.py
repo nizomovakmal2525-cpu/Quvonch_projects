@@ -26,7 +26,7 @@ def settings(sync):
     for key,limit in [('count',20),('target',500),('daily',10000000),('monthly',50000),('reserve',10000000)]:
         if type(c[key]) is not int or not (0 if key=='reserve' else 1)<=c[key]<=limit:
             raise ValueError(key)
-    if (c.get('format','short') not in ('short','long','mix') or c['mode'] not in ('smart','manual','random') or type(c['enabled']) is not bool
+    if (c.get('engine','auto') not in ('auto','opAuto') or c.get('format','short') not in ('short','long','mix') or c['mode'] not in ('smart','manual','random') or type(c['enabled']) is not bool
         or type(c['telegram']) is not bool or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',c['start'])
         or not isinstance(c['manual'],list) or not all(isinstance(x,str) for x in c['manual'])):
         raise ValueError('settings')
@@ -142,7 +142,7 @@ def plan(state,now):
     wide=mode=='long' or (mode=='mix' and slot%2==0)
     return dict(id=uid,group=str(group),created=stamp,priority=stamp,changed=stamp,version='pilot:'+uid,
         action='start',mode='auto',pilotDay=day,topic='Original science mystery',variation=f'{day}/{slot}',
-        signals=cues,settings=dict(style='auto',quality=1080,fps=30,seconds=180 if wide else 55,ratio='16:9' if wide else '9:16',review=False,
+        signals=cues,settings=dict(style=p['config'].get('engine','auto'),quality=1080,fps=30,seconds=180 if wide else 55,ratio='16:9' if wide else '9:16',review=False,
             subtitles=True,music=True,effects=True,publish='auto',language='en'))
 
 
@@ -152,7 +152,7 @@ def style_stats(rows,ledger,stats):
     titles={}
     for row in rows:
         vid=ledger.get(row['src'],{}).get('id')
-        style=row.get('style','classic')
+        style=row.get('methods') or [row.get('style','classic')]
         if vid:
             ids[vid]=style
         key=row['title'].casefold().strip()
@@ -164,10 +164,11 @@ def style_stats(rows,ledger,stats):
         style=ids.get(vid) or titles.get(name)
         if not style:
             continue
-        t=totals.setdefault(style,dict(n=0,views=0,gained=0))
-        t['n']+=1
-        t['views']+=item['views']
-        t['gained']+=item.get('subscribersGained',0)
+        for method in set(style):
+            t=totals.setdefault(method,dict(n=0,views=0,gained=0))
+            t['n']+=1
+            t['views']+=item['views']
+            t['gained']+=item.get('subscribersGained',0)
     return totals
 
 
@@ -218,7 +219,8 @@ def report(state,ledger,now):
 
 def public(p):
     return {**{k:p[k] for k in ('stock','pending','created','uploaded','updated','day','best')},
-        'config':{k:p['config'].get(k,'short') for k in ('enabled','count','start','target','mode','format')},
+        'config':{**{k:p['config'].get(k,'short') for k in ('enabled','count','start','target','mode','format')},
+                  'engine':p['config'].get('engine','auto')},
         'history':{d:{k:v[k] for k in ('stock','created','uploaded')} for d,v in p['history'].items()}}
 
 

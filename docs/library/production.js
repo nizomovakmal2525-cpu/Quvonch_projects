@@ -3,7 +3,7 @@ import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
 import {media} from './film-media.js?v=3';
 const looks={scale:['Kosmik masshtab','Sayyoralar va orbitalar'],stick:['Qahramon','Astra bilan sayohat'],micro:['Mikroskop','Hujayralar va mikroolam'],blueprint:['Texnik chizma','Mexanizm va energiya'],wave:['To‘lqinlar','Tovush va fizika']};
-const defaults={style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
+const defaults={mix:'',style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
   review:true,music:true,effects:true,subtitles:true};
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
 const uuid=()=>crypto.randomUUID();
@@ -19,9 +19,9 @@ const form=`
 <div id="filmIdeas" hidden></div>
 <label>Kategoriya<select name="category"><option value="">AI tanlasin</option></select></label>
 <div class="filmLooks">
-<div class="filmLine"><b>Animatsiya</b><small>5 USLUB</small></div>
+<div class="filmLine"><b>Animatsiya</b><button type="button" id="seeMethods" hidden>Usullar · 77</button></div>
 <label>Uslub<select name="style"><option value="auto">✦ Gemini tanlasin</option><option value="classic">Quvonch Classic</option></select></label>
-<div id="lookCards"></div>
+<input type="hidden" name="mix"><div id="lookCards"></div>
 <video id="lookDemo" muted loop playsinline hidden aria-label="Uslub namunasi"></video>
 <p id="lookCaption"></p>
 </div>
@@ -45,6 +45,11 @@ const form=`
 
 export async function setup(vault,catalog,refresh){
   const guest=!!vault.reader,load=await media(vault);
+  const {methods,gallery}=await import('./methods.js?v=46');
+  const rows=await methods.catch(()=>[]);
+  const names=Object.fromEntries(rows.map(m=>[m.id,m.uz]));
+  const methodName=(style,mix)=>style==='opMix'?mix.split(',').map(id=>names[id]).join(' → '):
+    style==='opAuto'?'Gemini 77 usuldan tanlaydi':names[style];
   const dialog=node('dialog','','filmDialog');
   dialog.id='production';
   dialog.setAttribute('aria-label','Video yaratish');
@@ -60,6 +65,7 @@ export async function setup(vault,catalog,refresh){
   const msg=text=>$('.filmNotice').textContent=text;
   const pref=()=>({...defaults,...store?.rows.get('preferences')?.settings});
   function fill(settings){
+    if(rows.length)input('style').querySelector('[value="opMix"]').disabled=!settings.mix;
     for(const [k,v] of Object.entries(settings)){
       if(typeof v==='boolean')input(k).checked=v;
       else input(k).value=v;
@@ -88,7 +94,8 @@ export async function setup(vault,catalog,refresh){
       demo.muted=true;
       demo.play().catch(()=>{demo.controls=true;});
     }else demo.pause();
-    $('#lookCaption').textContent=looks[key]?looks[key][1]+' · 3 s namuna':key==='auto'?'Gemini mavzuga mos uslubni tanlaydi. Namuna uchun uslubni bosing.':'Avvalgi animatsiya uslubi';
+    const title=methodName(key,input('mix').value);
+    $('#lookCaption').textContent=title?title+' · Ovozdan oldin kadrlar tekshiriladi.':looks[key]?looks[key][1]+' · 3 s namuna':key==='auto'?'Gemini mavzuga mos uslubni tanlaydi. Namuna uchun uslubni bosing.':'Avvalgi animatsiya uslubi';
     const mode=input('mode').value;
     input('topic').parentNode.hidden=!['topic','script'].includes(mode);
     input('script').parentNode.hidden=mode!=='script';
@@ -241,6 +248,8 @@ export async function setup(vault,catalog,refresh){
       card.append(node('small',new Date(j.created).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent'})+' · '+states[j.status]),
         node('h3',j.title),Object.assign(node('progress'),{value:j.progress,max:100}),node('p',j.stage+' · '+j.progress+'%'));
       const style=row?.style||j.selectedStyle||j.plan?.style||j.settings?.style;
+      const title=methodName(style,j.settings?.mix||row?.methods?.join(',')||'');
+      if(title)card.append(node('small',title+' · '+(row?.ratio||j.settings?.ratio||'')));
       if(looks[style])card.append(node('small',looks[style][0]+' · '+(row?.ratio||j.settings?.ratio||'')));
       if(row)controls.append(button('▷ Tomosha qilish',async()=>{
         dialog.close();await refresh();location.hash=encodeURIComponent(row.src);window.onhashchange();
@@ -282,10 +291,19 @@ export async function setup(vault,catalog,refresh){
     if(state.offline)msg('Server holati olinmadi. Keyinroq yangilang.');
     draw();
   }
-  function open(ten){
+  function selectMethod(key,mix){
+    const option=input('style').querySelector('[value="opMix"]');
+    option.disabled=!mix;
+    input('mix').value=mix;
+    input('style').value=key;
+    dirty=true;
+    estimate();
+  }
+  function open(ten,selection){
     guard(async()=>{
       document.getElementById('player').pause();
       dialog.showModal();
+      if(selection)selectMethod(...selection);
       msg('Navbat ochilmoqda…');
       await Promise.all([connect(),update(false)]);
       if(!guest&&ten){await create(true);$('#filmQueue').scrollTop=0;}
@@ -299,6 +317,11 @@ export async function setup(vault,catalog,refresh){
       item.dataset.key=key;
       item.setAttribute('aria-pressed','false');
       $('#lookCards').append(item);
+    }
+    if(rows.length){
+      input('style').add(new Option('✦ Gemini · 77 usul','opAuto'));
+      input('style').add(new Option('Aralash · Usullar bo‘limida tanlang','opMix'));
+      for(const m of rows)input('style').add(new Option('#'+m.num+' '+m.uz,m.id));
     }
     for(const [id,ratio,seconds] of [['filmShort','9:16',55],['filmLong','16:9',180]]){
       $('#'+id).onclick=()=>{input('ratio').value=ratio;input('seconds').value=seconds;dirty=true;estimate();};
@@ -317,6 +340,16 @@ export async function setup(vault,catalog,refresh){
       await connect();
       if(await send([{...store.rows.get('preferences'),id:'preferences',settings:settings()}]))msg('Shaxsiy sozlamalar saqlandi.');
     });
+  }
+  if(rows.length){
+    const show=gallery(rows,guest,load,(key,mix)=>{
+      if(dialog.open)selectMethod(key,mix);
+      else open(false,[key,mix]);
+    });
+    for(const b of document.querySelectorAll('.methodsOpen,#seeMethods')){
+      b.hidden=false;
+      b.onclick=()=>{ $('#lookDemo')?.pause();show(); };
+    }
   }
   $('#filmClose').onclick=()=>dialog.close();
   dialog.onclose=()=>{$('#lookDemo')?.pause();editId=null;};

@@ -12,7 +12,15 @@ def received(sync,topic):
 
 def check(browser):
     p=profile(browser,1280)
-    p.click('.tools .filmOpen')
+    p.click('.tools .methodsOpen')
+    assert p.locator('.methodGrid article').count()==77
+    p.fill('.methodTools input','Bauhaus')
+    assert p.locator('.methodGrid article:visible').count()==1
+    p.click('.methodGrid article:visible .methodMedia button')
+    p.wait_for_function("document.querySelector('.methodMedia video')?.readyState>=2",timeout=35000)
+    p.click('.methodGrid article:visible .filmPrimary')
+    assert p.input_value('#production [name=style]')=='op40'
+    notice('77 methods, Bauhaus search, source video playback and style selection passed')
     p.wait_for_selector('#production:not([aria-busy])',timeout=50000)
     sync=p.evaluate('studio.sync')
     topic='What If the Moon Were a Perfect Mirror?'
@@ -22,7 +30,7 @@ def check(browser):
     p.click('#lookCards [data-key=scale]')
     p.wait_for_function("document.getElementById('lookDemo').currentTime>0")
     p.click('#filmShort')
-    p.select_option('#production [name=style]','auto')
+    p.select_option('#production [name=style]','op40')
     p.select_option('#production [name=mode]','topic')
     p.fill('#production [name=topic]',topic)
     p.click('#filmCreate')
@@ -34,6 +42,7 @@ def check(browser):
             break
         time.sleep(3)
     assert len(orders)==1 and orders[0]['settings']['review'] and orders[0]['settings']['publish']=='library'
+    assert orders[0]['settings']['style']=='op40'
     notice('Server independently read and verified exactly one signed request with review enabled')
     offline_topic='What If Gravity Stopped for One Minute?'
     p.fill('#production [name=topic]',offline_topic)

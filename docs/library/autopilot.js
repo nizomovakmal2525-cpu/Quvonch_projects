@@ -62,6 +62,7 @@ export function setup(vault,catalog,uploaded,films){
     }
     const formats={short:'Shorts · ≈55 s',long:'Uzun · ≈180 s',mix:'Navbat bilan · ≈55 s va ≈180 s'};
     if(guest){
+      production.append(node('p',c.engine==='opAuto'?'Gemini · 77 usul':'Gemini · 5 uslub'));
       production.append(node('p',formats[c.format||'short']));
       production.append(node('p',c.start+' dan · kuniga '+c.count+' tagacha · zaxira '+c.target+' ta'));
     }else{
@@ -70,7 +71,13 @@ export function setup(vault,catalog,uploaded,films){
       format.setAttribute('aria-label','Avtomatik video formati');
       for(const [key,title] of Object.entries(formats))format.add(new Option(title,key));
       format.value=c.format||'short';
-      production.append(format);
+      const engine=node('select','');
+      engine.name='engine';
+      engine.setAttribute('aria-label','Animatsiya usullari');
+      engine.add(new Option('Gemini · 5 uslub','auto'));
+      engine.add(new Option('Gemini · 77 usul va kadr tekshiruvi','opAuto'));
+      engine.value=c.engine||'auto';
+      production.append(format,engine);
       toggle(production,'enabled','Avtomatik yaratish');
       fields(production,[['start','Toshkent vaqti'],['count','Kuniga, dona',20],['target','Zaxira, dona',500]]);
       production.append(node('p','Belgilangan vaqtdan keyingi server tekshiruvida boshlanadi. Zaxira to‘lsa yoki limitga yetsa to‘xtaydi.'));

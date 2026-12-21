@@ -53,3 +53,26 @@
 #lookDemo{width:100%;height:184px;object-fit:contain;background:#100f23;border-radius:12px}
 #lookDemo[hidden]{display:none}
 #lookCaption{font-size:12px}
+.filmBar{flex-wrap:wrap}
+.filmBar .methodsOpen{flex-basis:100%;border:1px solid #d8d1fe;background:white}
+.methodGallery[open]{display:flex;flex-direction:column;height:min(92dvh,960px);width:min(1120px,96vw);overflow:hidden;border:0}
+.methodTools,.methodMix,.methodActions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.methodMix,.methodTools{padding:0 18px 10px}
+.methodMix:empty{display:none}
+.methodTools input,.methodTools select{background:white;min-width:0;flex:1;padding:10px;border:1px solid #ddddee;border-radius:10px;color:var(--ink)}
+.methodScroll{overflow:auto;overscroll-behavior:contain;padding:0 18px 18px}
+.methodGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(286px,100%),1fr));gap:15px}
+.methodGrid article:not([hidden]){display:flex;flex-direction:column;background:#fff;border-radius:15px;overflow:hidden;border:1px solid #e1e1ef}
+.methodMedia{position:relative;aspect-ratio:16/9;background:#191932;display:grid;place-items:center;color:white}
+.methodMedia :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.methodMedia button{position:absolute;left:12px;bottom:10px;background:#ffffffed}
+.methodGallery .methodMedia a{color:white}
+.methodContent{display:flex;flex:1;flex-direction:column;gap:6px;padding:14px}
+.methodContent h3{font-size:17px;line-height:1.25;margin:0}
+.methodIntro,.methodGallery a,.methodContent small,.methodStats,.methodTools span{font-size:12px;line-height:1.45;color:#565774}
+.methodIntro p,.methodStats{margin:3px 0 9px}
+.methodGallery a{color:#543fb0;text-decoration:underline}
+.methodActions{margin-top:auto}
+.methodGallery button[aria-pressed=true]{background:#232347;color:white}
+.methodGallery button:disabled{opacity:.5}
+@media(max-width:540px){.methodMix,.methodTools{padding:0 10px 7px;gap:4px}.methodGallery button{font-size:12px;padding:7px}.methodScroll{padding:0 10px 10px}.methodGallery .methodMix button{font-size:11px;padding:6px}}
