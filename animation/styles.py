@@ -283,6 +283,9 @@ def sound(j,t,p):
 
 def draw(style,scene,j,t,p,w,h,custom):
     c=a.pen
+    if scene.get('ocean') and not scene.get('revisit'):
+        from animation.ocean import draw as ocean
+        return ocean(scene['ocean'],t,p,w,h)
     ground(style,w,h,j)
     accent=COLORS[style][2]
     c.save()
@@ -292,8 +295,26 @@ def draw(style,scene,j,t,p,w,h,custom):
     c.scale(zoom,zoom)
     c.translate(10*sin(t*.39+j),7*cos(t*.5))
     shot=scene.get('cutaway')
-    if scene.get('subject') and not custom:
+    if scene.get('revisit') and not custom:
+        # Alternate a moving detail, comparison and orbital view, instead of replaying a clip.
+        turn=scene['revisit']
+        sign=1 if turn%2 else -1
+        span=180 if w>h else 95
+        x=sign*span*(2*smooth(p)-1)
+        if turn%3==1:
+            ring(0,0,184,accent,6,.75,-pi/2,tau*p-pi/2)
+            sprite(scene['symbol'],0,0,185+117*smooth(p),.14*sin(t))
+        elif turn%3==2:
+            for side in [-1,1]:
+                sprite(scene['symbol'],side*span,0,153+75*side*sin(pi*p),0)
+            line([(0,-130),(0,130)],4,accent)
+        else:
+            for k in range(6):
+                circle(x-19*k*sign,79*sin(t-.15*k),16-k*2,accent,.75-k*.1)
+            sprite(scene['symbol'],x,79*sin(t),206,.22*cos(t))
+    elif scene.get('subject') and not custom:
         from animation.visual_cues import paint
+        if w<=h:c.scale(.56,.56)
         paint(scene['subject'],scene['label'],t,p)
     elif not custom and shot in ('jet','phones','quiet','chip','air','burst','flat','trace','shift','zero',
                                 'solar','motor','gear','brake','night','lights','energy'):

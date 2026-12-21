@@ -5,6 +5,7 @@ import art as a
 from art import line,circle,box,label,WHITE,BLUE,GOLD,INK,glow
 from animation.styles import MINT,PINK,ring
 from animation.story import city,gravity
+from animation.ocean import CUES
 
 # Reusable illustrated subjects. Prefer the spoken subject over a shifted model label.
 SUBJECTS=[
@@ -30,13 +31,27 @@ def match(scenes,text):
     if len(groups)!=len(scenes):
         return scenes
     result=[]
-    for group,scene in zip(groups,scenes):
-        for pattern,subject,caption in SUBJECTS:
-            if re.search(r'\b(?:'+pattern+r')\b',group,re.I):
-                scene=dict(scene,subject=subject,label=caption)
+    seen={}
+    for group,source in zip(groups,scenes):
+        scene=dict(source)
+        for field,options in [('ocean',CUES),('subject',SUBJECTS)]:
+            hits=[(key,label) for pattern,key,label in options
+                  if re.search(r'\b(?:'+pattern+r')\b',group,re.I)]
+            if hits:
+                key,caption=min(hits,key=lambda hit:seen.get(hit[0],0))
+                scene.update({field:key,'label':caption})
                 break
+        else:
+            shot=scene.get('cutaway')
+            key=shot if shot and shot!='none' else scene.get('symbol','')
+        # A returning subject becomes a new shot with its own animated detail.
+        count=seen.get(key,0)
+        seen[key]=count+1
+        if count:
+            scene.update(revisit=count,label=source['label'])
         result.append(scene)
     return result
+
 
 def paint(key,text,t,p):
     if key in ('solar','motor','lights','night'):

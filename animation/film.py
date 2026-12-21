@@ -215,7 +215,7 @@ def render(folder,source,s,plan,progress=lambda n:None):
     words=plan['script'].split()
     starts,cuts=soundtrack(folder,source,s,plan['script'],plan['scenes'],plan.get('custom',False))
     scenes=plan['scenes']
-    if s['ratio']=='16:9' and s['language']=='en' and not plan.get('custom') and s.get('style')=='blueprint':
+    if s['language']=='en' and not plan.get('custom') and s.get('style','classic')!='classic':
         from animation.visual_cues import match
         scenes=match(scenes,plan['script'])
     n=len(scenes)
