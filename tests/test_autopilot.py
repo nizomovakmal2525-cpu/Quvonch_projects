@@ -40,6 +40,36 @@ class Autopilot(unittest.TestCase):
         self.assertEqual(v.request.call_count,2)
         self.assertNotIn('requested',j)
 
+    def test_animation_library(self):
+        from animation import showcase
+        self.assertEqual(len(showcase.DATA),5)
+        for key in showcase.DATA:
+            c,p=showcase.order(key,0)
+            s=c['settings']
+            self.assertEqual(s['publish'],'library')
+            prod.validate(s)
+            prod.check_plan(p,s,[])
+            with self.assertRaises(prod.Hold):
+                prod.validate(dict(s,seconds=181))
+            with self.assertRaises(prod.Hold):
+                prod.validate(dict(s,seconds=60,ratio='9:16'))
+
+    def test_mixed_formats(self):
+        self.c.update(format='mix',count=2)
+        self.assertEqual(a.plan(self.s,self.now)['settings']['seconds'],55)
+        self.s['jobs']['first']=dict(pilotDay=self.day,status='ready')
+        s=a.plan(self.s,self.now)['settings']
+        self.assertEqual((s['seconds'],s['ratio'],s['style']),(180,'16:9','auto'))
+
+    def test_style_attribution(self):
+        rows=[dict(src='a',title='Same',style='scale'),dict(src='b',title='Same',style='wave'),
+              dict(src='c',title='New',style='micro')]
+        stats=dict(meta={x:dict(title=t) for x,t in zip('xyz',['New','Same','new'])},
+                   periods={'28':dict(videos=[dict(video=x,views=7,subscribersGained=1) for x in 'xyz'])})
+        totals=a.style_stats(rows,{'a':dict(id='x')},stats)
+        self.assertEqual(set(totals),{'scale','micro'})
+        self.assertEqual(totals['scale'],dict(n=1,views=7,gained=1))
+
     def test_stock_and_idempotence(self):
         order=a.plan(self.s,self.now)
         self.assertEqual(order['id'],a.plan(self.s,self.now)['id'])
@@ -90,7 +120,7 @@ class Autopilot(unittest.TestCase):
         prod.reconcile(self.s,c)
         j=self.s['jobs'][c['id']]
         j.update(pilotDay=c['pilotDay'],command=c)
-        plan=dict(title='What If Gravity Doubled?',script='one two '*55,description='Science',
+        plan=dict(style='scale',title='What If Gravity Doubled?',script='one two '*55,description='Science',
             tags='gravity',uz='Agar',scenes=[dict(label='Gravity',symbol='🌎',motion='fall',setting='city')]*5)
         store=MagicMock()
         v=MagicMock()

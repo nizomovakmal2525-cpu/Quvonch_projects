@@ -8,6 +8,7 @@ from bisect import bisect_right
 import numpy as np
 import cairocffi as ca
 import art as a
+from animation import styles
 from atlas import movie as m
 
 MOTIONS=['orbit','fall','multiply','wave','compare','race','grow','lift','pendulum','freeze']
@@ -19,7 +20,7 @@ def dimensions(s):
 def probe(path):
     return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(path)]))
 
-def soundtrack(folder,source,s,text):
+def soundtrack(folder,source,s,text,scenes=None):
     hz=22050
     seconds=s['seconds']
     duration=float(probe(source)['format']['duration'])
@@ -58,10 +59,28 @@ def soundtrack(folder,source,s,text):
         for i,at in enumerate(np.arange(0,seconds,.39)):
             note(at,[196,293.66,392,440,174.61,261.63,349.23,392][i%8],1.2,.036)
             if i%4==0:note(at,[98,87.3,65.4,73.4][i//4%4],1.4,.06)
-    cuts=[0]+[starts[len(words)*i//5] for i in range(1,5)]+[seconds]
+    n=len(scenes or []) or 5
+    groups=[x.split() for x in text.splitlines() if x.strip()]
+    boundaries=(np.cumsum([len(x) for x in groups])[:-1] if len(groups)==n
+                else [len(words)*i//n for i in range(1,n)])
+    cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
-            note(at,130+i*40,.38,.13,390)
+            freq={'scale':210,'stick':160,'blueprint':98,'wave':275,'micro':452}.get(s.get('style'),130)
+            note(at,freq+i*12,.38,.105,390)
+            if s.get('style')=='blueprint':
+                for z in range(5):
+                    note(at+.4+z*.21,700-66*z,.065,.055,-300)
+            if s.get('style')=='micro':
+                for z in range(4):
+                    note(at+.31+z*.16,480+z*160,.13,.042,950)
+            if s.get('style')=='wave':
+                note(at+.38,220,.85,.056,0)
+                note(at+.38,223,.85,.056,0)
+            if s.get('style')=='scale':
+                note(at+.5,92,1.4,.08,-30)
+            if s.get('style')=='stick':
+                note(at+.38,155,.32,.09,980)
             note(at+.11,587+i*55,.32,.06,-150)
     audio[-(hz//4):]*=np.linspace(1,0,hz//4)
     with wave.open(str(folder/'mix.wav'),'wb') as out:
@@ -133,7 +152,9 @@ def action(scene,p,t,accent):
 def render(folder,source,s,plan,progress=lambda n:None):
     folder=Path(folder)
     words=plan['script'].split()
-    starts,cuts=soundtrack(folder,source,s,plan['script'])
+    starts,cuts=soundtrack(folder,source,s,plan['script'],plan['scenes'])
+    n=len(plan['scenes'])
+    style=s.get('style','classic')
     w,h=dimensions(s)
     fps=s['fps']
     frames=s['seconds']*fps
@@ -146,36 +167,42 @@ def render(folder,source,s,plan,progress=lambda n:None):
     out=folder/'film.mp4'
     cmd=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr0','-s',f'{w}x{h}','-r',str(fps),'-i','pipe:0',
          '-i',str(folder/'mix.wav'),'-map_metadata','-1','-c:v','libx264','-preset','veryfast','-crf','20',
-         '-maxrate','4200k','-bufsize','6000k','-threads','3','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-movflags','+faststart',str(out)]
+         '-maxrate','1850k' if s['seconds']>59 else '4200k','-bufsize','6000k','-threads','3','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-movflags','+faststart',str(out)]
     last=-1
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
         for k in range(frames):
             now=k/fps
-            j=min(4,bisect_right(cuts,now)-1)
+            j=min(n-1,bisect_right(cuts,now)-1)
             t=now-cuts[j]
             p=t/max(.001,cuts[j+1]-cuts[j])
             scene=plan['scenes'][j]
             if j!=last:
                 progress(j)
-                accent=[m.MINT,a.GOLD,a.BLUE,'ffab89','bfb1ff'][j]
-                bg=m.background({'space':8,'city':1,'nature':15}.get(scene['setting'],8),j,
-                                ['493064','164863','6b3040','17565b','352e66'][j])
+                if style=='classic':
+                    accent=[m.MINT,a.GOLD,a.BLUE,'ffab89','bfb1ff'][j%5]
+                    bg=m.background({'space':8,'city':1,'nature':15}.get(scene['setting'],8),j%5,
+                                    ['493064','164863','6b3040','17565b','352e66'][j%5])
                 last=j
             m.context(image)
             c=a.pen
             c.scale(w/width,h/height)
-            c.save()
-            c.scale(width/720,height/1280)
-            c.set_source_surface(bg)
-            c.paint()
-            c.restore()
-            c.save()
-            if landscape:c.translate(520,-250)
-            elif not vertical:
-                c.translate(73,-237)
-                c.scale(.80,.80)
-            action(scene,p,t,accent)
-            c.restore()
+            if style!='classic':
+                accent=styles.draw(style,scene,j,t,p,width,height,plan.get('custom',False))
+                if landscape and plan.get("custom") and style in ("blueprint","wave"):
+                    styles.annotation(style,j,t,p)
+            else:
+                c.save()
+                c.scale(width/720,height/1280)
+                c.set_source_surface(bg)
+                c.paint()
+                c.restore()
+                c.save()
+                if landscape:c.translate(520,-250)
+                elif not vertical:
+                    c.translate(73,-237)
+                    c.scale(.80,.80)
+                action(scene,p,t,accent)
+                c.restore()
             x=width/2 if not landscape else 270
             top=165 if vertical else 254 if landscape else 64
             a.label(x,top,scene['label'].upper(),35 if vertical else 28,accent,463 if landscape else 614)
@@ -183,21 +210,23 @@ def render(folder,source,s,plan,progress=lambda n:None):
             br=min(range(1,len(parts)),key=lambda i:abs(len(' '.join(parts[:i]))-len(' '.join(parts[i:]))),default=1)
             for l,part in enumerate([parts[:br],parts[br:]]):
                 a.label(x,top+(l+1)*(55 if vertical else 43),' '.join(part),49 if vertical else 37,a.WHITE,473 if landscape else 629)
-            for ii in range(5):
-                xx=x-221+90*ii
+            bar=450/n
+            for ii in range(n):
+                xx=x-221+bar*ii
                 yy=top+(149 if vertical else 107)
-                a.box(xx,yy,82,4,a.WHITE,.26)
-                if ii<=j:a.box(xx,yy,82*(p if ii==j else 1),4,accent)
+                a.box(xx,yy,(bar-8),4,a.WHITE,.26)
+                if ii<=j:a.box(xx,yy,(bar-8)*(p if ii==j else 1),4,accent)
             if s['subtitles']:
                 idx=max(0,bisect_right(starts,now)-1)
                 group=captions[idx]
                 span=sum(v[2] for v in group)+14*(len(group)-1)
                 if span>640:raise ValueError('subtitle')
                 xx=(width-span)/2
-                yy=1040 if vertical else 623
+                yy=1030 if vertical else 648
                 a.box(xx-15,yy-51,span+30,72,a.INK,.84)
                 for ix,word,size in group:
-                    a.label(xx+size/2,yy,word,44,accent if ix==idx else a.WHITE,size)
+                    lift=6*math.sin(math.pi*min(1,max(0,(now-starts[ix])*4))) if ix==idx else 0
+                    a.label(xx+size/2,yy-lift,word,44,accent if ix==idx else a.WHITE,size)
                     xx+=size+14
             if t<.15:a.box(0,0,width,height,a.WHITE,.10*(1-t/.15))
             encoder.stdin.write(image.get_data())

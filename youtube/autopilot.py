@@ -26,7 +26,7 @@ def settings(sync):
     for key,limit in [('count',20),('target',500),('daily',10000000),('monthly',50000),('reserve',10000000)]:
         if type(c[key]) is not int or not (0 if key=='reserve' else 1)<=c[key]<=limit:
             raise ValueError(key)
-    if (c['mode'] not in ('smart','manual','random') or type(c['enabled']) is not bool
+    if (c.get('format','short') not in ('short','long','mix') or c['mode'] not in ('smart','manual','random') or type(c['enabled']) is not bool
         or type(c['telegram']) is not bool or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',c['start'])
         or not isinstance(c['manual'],list) or not all(isinstance(x,str) for x in c['manual'])):
         raise ValueError('settings')
@@ -138,10 +138,37 @@ def plan(state,now):
     trends=signals['trends']
     top=signals['best']
     cues=[xs[(slot-1)%len(xs)] for xs in (trends,top) if xs]
+    mode=p['config'].get('format','short')
+    wide=mode=='long' or (mode=='mix' and slot%2==0)
     return dict(id=uid,group=str(group),created=stamp,priority=stamp,changed=stamp,version='pilot:'+uid,
         action='start',mode='auto',pilotDay=day,topic='Original science mystery',variation=f'{day}/{slot}',
-        signals=cues,settings=dict(quality=1080,fps=30,seconds=55,ratio='9:16',review=False,
+        signals=cues,settings=dict(style='auto',quality=1080,fps=30,seconds=180 if wide else 55,ratio='16:9' if wide else '9:16',review=False,
             subtitles=True,music=True,effects=True,publish='auto',language='en'))
+
+
+def style_stats(rows,ledger,stats):
+    # Prefer exact channel video IDs. Allow unique title matches for manual uploads.
+    ids={}
+    titles={}
+    for row in rows:
+        vid=ledger.get(row['src'],{}).get('id')
+        style=row.get('style','classic')
+        if vid:
+            ids[vid]=style
+        key=row['title'].casefold().strip()
+        titles[key]=style if key not in titles else None
+    totals={}
+    for item in stats.get('periods',{}).get('28',{}).get('videos',[]):
+        vid=item['video']
+        name=stats.get('meta',{}).get(vid,{}).get('title','').casefold().strip()
+        style=ids.get(vid) or titles.get(name)
+        if not style:
+            continue
+        t=totals.setdefault(style,dict(n=0,views=0,gained=0))
+        t['n']+=1
+        t['views']+=item['views']
+        t['gained']+=item.get('subscribersGained',0)
+    return totals
 
 
 def snapshot(store,state,rows,ledger,checked):
@@ -166,6 +193,10 @@ def snapshot(store,state,rows,ledger,checked):
     raw=store.read('rivals.bin',True)
     if stats.get('recent') is not None:
         p['viewsSnapshot']=dict(at=stats['updated'],rows=stats['recent'])
+    styles=style_stats(rows+[r for r in state['rows'] if not r.get('eligible')],ledger.state,stats)
+    p['styleStats']=styles
+    p['styleRanking']=sorted((k for k in styles if k!='classic' and styles[k]['n']>=2),
+                             key=lambda k:-styles[k]['views']/styles[k]['n'])
     p['signals']=learn(rows,stats,json.loads(gzip.decompress(raw)) if raw else {})
     p['blocked']=[s for s in ledger.state]
     p['connected']=bool(os.getenv('TELEGRAM_BOT_TOKEN') and os.getenv('TELEGRAM_CHAT_ID'))
@@ -187,7 +218,7 @@ def report(state,ledger,now):
 
 def public(p):
     return {**{k:p[k] for k in ('stock','pending','created','uploaded','updated','day','best')},
-        'config':{k:p['config'][k] for k in ('enabled','count','start','target','mode')},
+        'config':{k:p['config'].get(k,'short') for k in ('enabled','count','start','target','mode','format')},
         'history':{d:{k:v[k] for k in ('stock','created','uploaded')} for d,v in p['history'].items()}}
 
 

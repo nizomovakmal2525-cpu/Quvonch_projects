@@ -38,7 +38,7 @@ export function setup(vault,catalog,uploaded,films){
     const form=node('form','');
     body.append(form);
     const production=card(form,'01   Video yaratish');
-    production.append(node('p','Smart AI · English · Bella · 55 s · 1080 × 1920 · 30 fps'));
+    production.append(node('p','Smart AI · English · Bella · 1080p · 30 fps'));
     function fields(parent,defs){
       const grid=node('div','','pilotFields');
       parent.append(grid);
@@ -60,14 +60,22 @@ export function setup(vault,catalog,uploaded,films){
       label.prepend(el);
       box.append(label);
     }
+    const formats={short:'Shorts · 55 s',long:'Uzun · 180 s',mix:'Navbat bilan · 55 s va 180 s'};
     if(guest){
+      production.append(node('p',formats[c.format||'short']));
       production.append(node('p',c.start+' dan · kuniga '+c.count+' tagacha · zaxira '+c.target+' ta'));
     }else{
+      const format=node('select','');
+      format.name='format';
+      format.setAttribute('aria-label','Avtomatik video formati');
+      for(const [key,title] of Object.entries(formats))format.add(new Option(title,key));
+      format.value=c.format||'short';
+      production.append(format);
       toggle(production,'enabled','Avtomatik yaratish');
       fields(production,[['start','Toshkent vaqti'],['count','Kuniga, dona',20],['target','Zaxira, dona',500]]);
       production.append(node('p','Belgilangan vaqtdan keyingi server tekshiruvida boshlanadi. Zaxira to‘lsa yoki limitga yetsa to‘xtaydi.'));
       const money=card(form,'02   Vibi kreditlari');
-      money.append(node('strong','Balans '+fmt(state.balance)+' · ≈ '+fmt(p.remaining)+' ta video'),
+      money.append(node('strong','Balans '+fmt(state.balance)+' · ≈ '+fmt(p.remaining)+' ta Shorts'),
         node('p','Bugun '+fmt(p.spent)+' · Shu oy '+fmt(p.month)+' / '+fmt(c.monthly)));
       const meter=document.createElement('progress');
       meter.max=c.monthly;meter.value=p.month||0;
@@ -130,6 +138,15 @@ export function setup(vault,catalog,uploaded,films){
         }catch{note.textContent='Saqlanmadi. Yangilang va qayta urinib ko‘ring.';}
         finally{save.disabled=false;}
       };
+    }
+    if(!guest){
+      const stats=card(body,'Uslublar · oxirgi 28 kun');
+      const names={classic:'Quvonch Classic',scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',wave:'To‘lqinlar',blueprint:'Texnik chizma'};
+      for(const [key,name] of Object.entries(names)){
+        const item=p.styleStats?.[key];
+        stats.append(node('p',name+' · '+(item?item.n+' ta video · '+fmt(item.views)+' ko‘rish · o‘rtacha '+fmt(item.views/item.n)+' · '+fmt(item.gained)+' yangi obunachi':'Statistika kutilmoqda')));
+      }
+      stats.append(node('p','Gemini mavzuga mos uslublar orasidan tanlashda kamida ikkita videoning o‘rtacha ko‘rishlarini hisobga oladi.'));
     }
     const jobs=card(body,'Ish jarayoni');
     for(const j of Object.values(state.jobs||{}).sort((a,b)=>b.created-a.created).slice(0,8))

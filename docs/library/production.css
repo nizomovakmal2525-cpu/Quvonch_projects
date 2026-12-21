@@ -43,3 +43,13 @@
 @media(max-width:900px){.filmBar.mobileIdea{display:flex;width:100%;margin:6px 0 0}}
 @media(max-width:760px){.filmBody{grid-template-columns:minmax(0,1fr);padding:9px}.filmBody form,.filmBody section{padding:12px}.filmTop{padding:12px 17px}#filmQueue{max-height:none}.filmDialog{width:96vw}.filmBody:has(.filmItem) section{order:-1}.filmBody:has(.filmItem) #filmQueue{max-height:48dvh}}
 @media(max-height:740px){.tools{max-height:54dvh;overflow:auto}}
+#watch.wideFilm .preview{width:100%}
+#watch.wideFilm .screen{aspect-ratio:16/9}
+.filmLooks{display:grid;gap:9px;padding:12px;border-radius:14px;background:#f4f3fc}
+.filmLooks small{color:#6044c1;font-size:11px;font-weight:800}
+#lookCards{display:flex;gap:5px;flex-wrap:wrap}
+#lookCards button{font-size:12px;padding:7px 9px;background:#fff;border:1px solid #ddd6f7}
+#lookCards button[aria-pressed=true]{background:#4d33b7;color:white}
+#lookDemo{width:100%;height:184px;object-fit:contain;background:#100f23;border-radius:12px}
+#lookDemo[hidden]{display:none}
+#lookCaption{font-size:12px}

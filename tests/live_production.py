@@ -16,6 +16,13 @@ def check(browser):
     p.wait_for_selector('#production:not([aria-busy])',timeout=50000)
     sync=p.evaluate('studio.sync')
     topic='What If the Moon Were a Perfect Mirror?'
+    p.click('#filmLong')
+    assert p.input_value('#production [name=seconds]')=='180'
+    assert p.input_value('#production [name=ratio]')=='16:9'
+    p.click('#lookCards [data-key=scale]')
+    p.wait_for_function("document.getElementById('lookDemo').currentTime>0")
+    p.click('#filmShort')
+    p.select_option('#production [name=style]','auto')
     p.select_option('#production [name=mode]','topic')
     p.fill('#production [name=topic]',topic)
     p.click('#filmCreate')

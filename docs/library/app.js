@@ -21,7 +21,9 @@ for (const i of document.querySelectorAll('[data-icon]')) i.replaceWith(icon(i.d
 const video = $('player');
 const vault=window.studio;
 const viewer=!!vault.reader;
-const filmPanel=import('./production.js?v=5').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const styleNames={scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',blueprint:'Texnik chizma',wave:'To‘lqinlar',classic:'Quvonch Classic'};
+for(const [key,title] of Object.entries(styleNames))document.getElementById('styleKind').add(new Option(title,key));
+const filmPanel=import('./production.js?v=6').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -162,7 +164,9 @@ function showDetails(v){
     $('metadata').append(field);
   }
   if(!v.description || !v.tags) $('metadata').append(el('p','YouTube matnlari hali to‘liq emas.'));
+  $('watch').classList.toggle('wideFilm',v.ratio==='16:9');
   $('info').replaceChildren(...[packName(v),v.language==='uz'?'O‘zbekcha':v.language==='ru'?'Ruscha':'Inglizcha',time(Math.round(v.seconds)),(v.bytes/1000000).toFixed(1)+' MB'].map(s=>el('span',s)));
+  if(v.style)$('info').append(el('span',styleNames[v.style]||v.style),el('span',v.ratio));
   const topic=el('button',v.category.name,'detailTopic');
   topic.prepend(topicIcon(v.category));
   topic.onclick=()=>choose(v.category.name);
@@ -298,8 +302,10 @@ function list(prefer=active?.src,scroll=true){
   $('doneCount').title='Belgilangan videolar';
   const query=norm($('query').value).trim().split(/\s+/);
   const pack=$('pack').value, lang=$('lang').value;
+  const kind=$('durationKind').value,style=$('styleKind').value;
   const order=$('order').value;
   visible=catalog.filter(v=>(section==='saved'?marks.has(v.src):uploaded.has(v.src)===(section==='uploaded'))&&(!lang||v.language===lang)&&
+    (!kind||(v.ratio==='16:9'?'long':'short')===kind)&&(!style||(v.style||'classic')===style)&&
     (!pack||String(v.pack)===pack)&&query.every(word=>v.search.includes(word)));
   topicMenu(visible);
   if(chosen)visible=[...groups.get(chosen)];
@@ -307,7 +313,7 @@ function list(prefer=active?.src,scroll=true){
   if(order==='old') visible.reverse();
   if(order==='az') visible.sort((a,b)=>a.title.localeCompare(b.title));
   if(order==='length') visible.sort((a,b)=>b.seconds-a.seconds);
-  $('filter').classList.toggle('on',!!(pack||lang));
+  $('filter').classList.toggle('on',!!(pack||lang||kind||style));
   $('count').textContent=catalog.length;
   $('count').title='Jami videolar';
   $('matches').textContent=visible.length+' ta video';
@@ -356,7 +362,7 @@ function list(prefer=active?.src,scroll=true){
   select(visible.find(v=>v.src===prefer)||visible[0],scroll);
 }
 function clearFilters(){
-  $('pack').value=$('lang').value=$('query').value='';
+  $('durationKind').value=$('styleKind').value=$('pack').value=$('lang').value=$('query').value='';
   chosen='';
   $('order').value='group';
 }
@@ -376,7 +382,7 @@ $('filter').onclick=()=>{
   $('filter').setAttribute('aria-expanded',!$('filters').hidden);
 };
 $('query').oninput=()=>list(null);
-for(const key of ['order','pack','lang']) $(key).onchange=()=>list(null);
+for(const key of ['order','pack','lang','durationKind','styleKind']) $(key).onchange=()=>list(null);
 $('next').onclick=()=>enter(visible[visible.indexOf(active)+1]);
 $('prev').onclick=()=>enter(visible[visible.indexOf(active)-1]);
 $('back').onclick=()=>{video.pause();main.classList.add('browse');select(active);};
@@ -804,7 +810,7 @@ let autopilot;
 for(const button of document.querySelectorAll('.pilotOpen'))button.onclick=async()=>{
   video.pause();
   try{
-    autopilot??=import('./autopilot.js?v=1').then(async m=>m.setup(vault,()=>catalog,()=>uploaded,await filmPanel));
+    autopilot??=import('./autopilot.js?v=2').then(async m=>m.setup(vault,()=>catalog,()=>uploaded,await filmPanel));
     await (await autopilot)();
   }catch{
     autopilot=null;toast('Autopilot ochilmadi. Sahifani yangilang.');

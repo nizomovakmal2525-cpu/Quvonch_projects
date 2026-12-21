@@ -2,7 +2,8 @@ import {ideaStore} from './idea-sync.js?v=3';
 import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
 import {media} from './film-media.js?v=2';
-const defaults={seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
+const looks={scale:['Kosmik masshtab','Sayyoralar va orbitalar'],stick:['Qahramon','Astra bilan sayohat'],micro:['Mikroskop','Hujayralar va mikroolam'],blueprint:['Texnik chizma','Mexanizm va energiya'],wave:['To‘lqinlar','Tovush va fizika']};
+const defaults={style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
   review:true,music:true,effects:true,subtitles:true};
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
 const uuid=()=>crypto.randomUUID();
@@ -17,11 +18,19 @@ const form=`
 <label hidden>Ssenariy<textarea name="script" rows="5" maxlength="3000"></textarea></label>
 <div id="filmIdeas" hidden></div>
 <label>Kategoriya<select name="category"><option value="">AI tanlasin</option></select></label>
+<div class="filmLooks">
+<div class="filmLine"><b>Animatsiya</b><small>5 USLUB</small></div>
+<label>Uslub<select name="style"><option value="auto">✦ Gemini tanlasin</option><option value="classic">Quvonch Classic</option></select></label>
+<div id="lookCards"></div>
+<video id="lookDemo" muted loop playsinline hidden aria-label="Uslub namunasi"></video>
+<p id="lookCaption"></p>
+</div>
+<div class="filmLine"><button id="filmShort" type="button">Shorts · 55 s</button><button id="filmLong" type="button">Uzun · 3 daqiqa</button></div>
 <div class="filmGrid">
 <label>Soni<input type="number" name="count" min="1" max="100" value="1" required></label>
 <label>Soniyalar<input type="number" name="seconds" min="15" max="59" required></label>
 <label>Til<select name="language"><option value="en">English</option><option value="uz">O‘zbekcha</option><option value="ru">Русский</option></select></label>
-<label>Format<select name="ratio"><option>9:16</option><option>16:9</option><option>1:1</option></select></label>
+<label>Format<select name="ratio"><option>9:16</option><option value="16:9">16:9 · 180 s gacha</option><option>1:1</option></select></label>
 <label>Sifat<select name="quality"><option value="1080">1080p</option><option value="720">720p</option></select></label>
 <label>Kadr/soniya<select name="fps"><option>24</option><option>30</option><option>60</option></select></label>
 </div>
@@ -62,6 +71,23 @@ export async function setup(vault,catalog,refresh){
   const price=n=>fmt(n*(state.rate||1));
   function estimate(){
     if(guest)return;
+    const wide=input('ratio').value==='16:9';
+    input('seconds').max=wide?180:59;
+    $('#filmShort').classList.toggle('current',input('ratio').value==='9:16');
+    $('#filmLong').classList.toggle('current',wide);
+    const key=input('style').value;
+    const demo=$('#lookDemo');
+    for(const item of $('#lookCards').children)item.setAttribute('aria-pressed',item.dataset.key===key);
+    demo.hidden=!looks[key];
+    if(looks[key]&&dialog.open){
+      if(demo.dataset.key!==key){
+        demo.dataset.key=key;
+        demo.src='style-clips/'+key+'.webm';
+      }
+      demo.muted=true;
+      demo.play().catch(()=>{demo.controls=true;});
+    }else demo.pause();
+    $('#lookCaption').textContent=looks[key]?looks[key][1]+' · 3 s namuna':key==='auto'?'Gemini mavzuga mos uslubni tanlaydi. Namuna uchun uslubni bosing.':'Avvalgi animatsiya uslubi';
     const mode=input('mode').value;
     input('topic').parentNode.hidden=!['topic','script'].includes(mode);
     input('script').parentNode.hidden=mode!=='script';
@@ -213,6 +239,8 @@ export async function setup(vault,catalog,refresh){
       const controls=node('div','','filmControls');
       card.append(node('small',new Date(j.created).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent'})+' · '+states[j.status]),
         node('h3',j.title),Object.assign(node('progress'),{value:j.progress,max:100}),node('p',j.stage+' · '+j.progress+'%'));
+      const style=row?.style||j.selectedStyle||j.plan?.style||j.settings?.style;
+      if(looks[style])card.append(node('small',looks[style][0]+' · '+(row?.ratio||j.settings?.ratio||'')));
       if(row)controls.append(button('▷ Tomosha qilish',async()=>{
         dialog.close();await refresh();location.hash=encodeURIComponent(row.src);window.onhashchange();
       }));
@@ -264,9 +292,23 @@ export async function setup(vault,catalog,refresh){
     });
   }
   if(!guest){
+    for(const [key,[title]] of Object.entries(looks)){
+      input('style').add(new Option(title,key));
+      const item=button(title,()=>{input('style').value=key;dirty=true;estimate();});
+      item.dataset.key=key;
+      item.setAttribute('aria-pressed','false');
+      $('#lookCards').append(item);
+    }
+    for(const [id,ratio,seconds] of [['filmShort','9:16',55],['filmLong','16:9',180]]){
+      $('#'+id).onclick=()=>{input('ratio').value=ratio;input('seconds').value=seconds;dirty=true;estimate();};
+    }
     for(const c of categories)input('category').add(new Option(c,c));
     fill(defaults);
-    f.oninput=()=>{dirty=true;estimate();};
+    f.oninput=e=>{
+      dirty=true;
+      if(e.target===input('ratio')&&e.target.value!=='16:9'&&+input('seconds').value>59)input('seconds').value=55;
+      estimate();
+    };
     f.onsubmit=e=>{e.preventDefault();guard(()=>create(false));};
     $('#filmReset').onclick=()=>fill(defaults);
     $('#filmSave').onclick=()=>guard(async()=>{
@@ -276,7 +318,7 @@ export async function setup(vault,catalog,refresh){
     });
   }
   $('#filmClose').onclick=()=>dialog.close();
-  dialog.onclose=()=>{editId=null;};
+  dialog.onclose=()=>{$('#lookDemo')?.pause();editId=null;};
   $('#filmRefresh').onclick=()=>guard(()=>update(true));
   for(const b of document.querySelectorAll('.filmOpen')){
     if(guest)b.textContent='▷ Video navbati';
