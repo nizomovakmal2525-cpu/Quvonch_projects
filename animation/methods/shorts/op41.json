@@ -1,0 +1,85 @@
+{
+  "title": "What If You Called Earth From A Submarine On Titan?",
+  "uz": "Agar Titandagi suvosti kemasidan Yerga qo‘ng‘iroq qilsangiz-chi?",
+  "description": "A radio call from Saturn’s moon Titan crosses 1.5 billion kilometers in this imagined rescue. Even an instant reply takes almost three hours to reach the submarine. The actual delay changes as Earth and Saturn orbit the Sun. #Shorts #WhatIf #Titan",
+  "tags": "Titan, Saturn, What If, speed of light, radio signals, solar system, space exploration, science shorts",
+  "scenes": [
+    {
+      "label": "Titan",
+      "motion": "orbit",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Methane waves",
+      "motion": "fall",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Uplink",
+      "motion": "multiply",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Relay",
+      "motion": "wave",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Distance",
+      "motion": "compare",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Light speed",
+      "motion": "race",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "First contact",
+      "motion": "grow",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Reply",
+      "motion": "lift",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Round trip",
+      "motion": "pendulum",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Drift",
+      "motion": "freeze",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    },
+    {
+      "label": "Autonomous navigation",
+      "motion": "orbit",
+      "setting": "space",
+      "symbol": "🪐",
+      "cutaway": "none"
+    }
+  ]
+}

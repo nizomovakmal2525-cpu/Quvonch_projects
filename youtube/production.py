@@ -55,6 +55,14 @@ def draft(c, avoid):
     s=c['settings']
     lang=s['language']
     n=scene_count(s)
+    key=s.get('style')
+    if c.get('mode')=='script' and key in methods.CAT and not c.get('pilotDay') and s['language']=='en':
+        saved=methods.ROOT/'shorts'/(key+'.json')
+        if saved.exists():
+            plan=dict(json.loads(saved.read_text()),script=c['script'].strip())
+            if (plan['title']==c.get('topic') and len(plan['scenes'])==n and len(plan['script'].split())>=n
+                    and methods.authored(key,methods.storyboard(plan),s)):
+                return plan
     target=min(460,round(s['seconds']*(2.75 if lang=='en' else 2.18)))
     def schema(keys):
         return dict(type='OBJECT',properties={k:{'type':'STRING'} for k in keys},required=keys)
