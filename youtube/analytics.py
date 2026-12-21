@@ -45,6 +45,44 @@ def seconds(duration):
     return sum(int(x or 0)*unit for x,unit in zip(m.groups(),[3600,60,1])) if m else 0
 
 
+def video_metrics(item):
+    stats = item.get('statistics', {})
+    def count(key):
+        return int(stats[key]) if stats.get(key) is not None else None
+    return dict(views=count('viewCount'), likes=count('likeCount'), comments=count('commentCount'))
+
+
+def add_subscribers(get, rows, now):
+    """Use channel reporting days to avoid treating delayed data as zero."""
+    if not rows:
+        return
+    end = now.astimezone(PT).date()
+    published = {r['id']: datetime.fromisoformat(r['published'].replace('Z','+00:00')).astimezone(PT).date()
+                 for r in rows}
+    params = dict(ids='channel==MINE', metrics='views,subscribersGained', endDate=end.isoformat())
+    try:
+        days = get('reports', dimensions='day', startDate=(end-timedelta(days=28)).isoformat(),
+                   sort='-day', **params)
+        if not days.get('rows'):
+            return
+        cutoff = max(row[0] for row in days['rows'])
+        for r in rows:
+            r['subscriberThrough'] = cutoff
+        eligible = [vid for vid, day in published.items() if day.isoformat() <= cutoff]
+        if not eligible:
+            return
+        params['endDate'] = cutoff
+        result = get('reports', dimensions='video', filters='video=='+','.join(eligible),
+                     startDate=min(published.values()).isoformat(), sort='-views', maxResults=50, **params)
+        columns = [h['name'] for h in result['columnHeaders']]
+        counts = {v[columns.index('video')]:int(v[columns.index('subscribersGained')])
+                  for v in result.get('rows', [])}
+        for r in rows:
+            r['subscribers'] = counts.get(r['id']) if r['id'] in eligible else None
+    except (urllib.error.URLError, TimeoutError, KeyError, IndexError, TypeError, ValueError):
+        print('::warning::Per-video subscriber counts unavailable')
+
+
 def recent_views(get, channel, playlist):
     uploads = get('playlistItems', part='contentDetails', playlistId=playlist, maxResults=50)
     ids = list(dict.fromkeys(i['contentDetails']['videoId'] for i in uploads['items']))
@@ -56,9 +94,8 @@ def recent_views(get, channel, playlist):
         info = item['snippet']
         if info['channelId'] != channel or item['status']['privacyStatus'] != 'public':
             continue
-        count = item.get('statistics', {}).get('viewCount')
         rows.append(dict(id=item['id'], title=info['title'], published=info['publishedAt'],
-                         views=int(count) if count is not None else None))
+                         **video_metrics(item)))
     return sorted(rows, key=lambda r: r['published'], reverse=True)[:10]
 
 

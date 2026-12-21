@@ -201,7 +201,7 @@ def views_message(p):
     rows=sorted(snapshot['rows'],key=lambda r: r['views'] if r['views'] is not None else -1,reverse=True)
     previous=p.get('reportedViews',{})
     def number(value):
-        return f'{value:,}'.replace(',', ' ')
+        return '—' if value is None else f'{value:,}'.replace(',', ' ')
     counts={r['id']:r['views'] for r in rows if r['views'] is not None}
     lines=['📊 Quvonch Studio  •  YouTube',at.strftime('%d.%m.%Y  ·  %H:%M  ·  Toshkent'),
            '',f'Oxirgi {len(rows)} ta ochiq video']
@@ -214,19 +214,22 @@ def views_message(p):
         count=row['views']
         rank=['🥇','🥈','🥉'][i-1] if i<=3 and count is not None else f'{i}.'
         lines.append(f'{rank} {title}')
-        if count is None:
-            lines.append('    Ma’lumot kutilmoqda')
-            continue
         label=f'    👁 {number(count)}'
-        if row['id'] in previous:
+        if count is not None and row['id'] in previous:
             delta=count-previous[row['id']]
             label+='   ·   '+('+' if delta>0 else '')+number(delta)
         elif previous:
             label+='   ·   Yangi'
         lines.append(label)
-    lines+=['','👁 Video chiqqanidan beri ko‘rishlar soni.']
+        lines.append(f"    👍 {number(row.get('likes'))}   💬 {number(row.get('comments'))}   👤 {number(row.get('subscribers'))}")
+    lines+=['','👁 Ko‘rishlar · 👍 Layklar · 💬 Izohlar', '👤 Video orqali yangi obunachilar']
+    cutoff=rows[0].get('subscriberThrough')
+    if cutoff:
+        lines.append('Obunalar '+datetime.fromisoformat(cutoff).strftime('%d.%m.%Y')+' gacha (YouTube vaqti).')
+    if any(r.get(k) is None for r in rows for k in ('views','likes','comments','subscribers')):
+        lines.append('— YouTube ma’lumot bermagan yoki hali yangilamagan.')
     if previous:
-        lines+=['+ / −  Avvalgi hisobotdan beri o‘zgarish.',
+        lines+=['+ / −  Avvalgi hisobotdan beri ko‘rishlar o‘zgarishi.',
                 'Yangi — avvalgi ro‘yxatda bo‘lmagan video.']
     return '\n'.join(lines), counts
 

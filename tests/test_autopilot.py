@@ -151,3 +151,22 @@ class Autopilot(unittest.TestCase):
             send.assert_not_called()
         text,_=a.views_message(self.p)
         self.assertIn('Jami · 0',text)
+
+    def test_engagement(self):
+        from analytics import add_subscribers, video_metrics
+        get=MagicMock()
+        get.side_effect=[dict(rows=[['2026-12-19',1000,12]]),
+            dict(columnHeaders=[dict(name=k) for k in ['video','views','subscribersGained']],
+                 rows=[['b',500,0],['a',400,11]])]
+        rows=[dict(id=k,title=k,published=f'2026-12-{d}T12:00:00Z',
+                   **video_metrics({'statistics':{'viewCount':'20','likeCount':'2','commentCount':'0'}}))
+              for k,d in [('a',18),('b',19),('c',20)]]
+        add_subscribers(get,rows,datetime(2026,12,21,tzinfo=a.TZ))
+        self.assertEqual(get.call_args.kwargs['filters'],'video==a,b')
+        self.assertEqual([r['subscribers'] for r in rows],[11,0,None])
+        text,_=a.views_message(dict(updated=self.now.timestamp(),viewsSnapshot=dict(at=self.now.isoformat(),rows=rows)))
+        self.assertIn('👍 2   💬 0   👤 11',text)
+        self.assertIn('👤 —',text)
+        self.assertIn('👤 0',text)
+        self.assertIn('19.12.2026',text)
+        self.assertIsNone(video_metrics({})['comments'])

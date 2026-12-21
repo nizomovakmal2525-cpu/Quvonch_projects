@@ -6,7 +6,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from analytics import AESGCM, Ledger, SealedBox, TRANSPORT, access, client, recipient
+from analytics import AESGCM, Ledger, SealedBox, TRANSPORT, access, client, recipient, add_subscribers, video_metrics
 from autopilot import views_message
 
 
@@ -27,8 +27,9 @@ def report():
              and v['status']['privacyStatus']=='public'}
     for row in rows:
         item = by_id[row['id']]
-        row.update(title=item['snippet']['title'], views=int(item['statistics']['viewCount']))
+        row.update(title=item['snippet']['title'], published=item['snippet']['publishedAt'], **video_metrics(item))
     now = datetime.now(timezone.utc)
+    add_subscribers(get, rows, now)
     text, counts = views_message(dict(updated=now.timestamp(),
         viewsSnapshot=dict(at=now.isoformat(), rows=rows)))
     if len(counts)!=10:

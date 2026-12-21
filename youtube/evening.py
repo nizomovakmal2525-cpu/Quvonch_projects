@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 import requests
-from analytics import SealedBox, TRANSPORT, access, client, recipient, recent_views
+from analytics import SealedBox, TRANSPORT, access, client, recipient, recent_views, add_subscribers
 from autopilot import TZ, views_message
 from film_store import Films
 
@@ -73,6 +73,7 @@ def main():
     rows=recent_views(get,worker['channel'],info[0]['contentDetails']['relatedPlaylists']['uploads'])
     if not rows or not any(r['views'] is not None for r in rows):
         raise ValueError('No data')
+    add_subscribers(get,rows,datetime.now(TZ))
     now=datetime.now(TZ)
     if scheduled:
         deliver(store,state,now,rows,os.environ['TOKEN'].strip(),os.environ['CHAT'].strip())
@@ -81,6 +82,9 @@ def main():
                                        viewsSnapshot=dict(at=now.isoformat(),rows=rows)))
         if len(text.encode('utf-16-le'))>8192:
             raise ValueError('Length')
+        for metric in ('likes','comments','subscribers','subscriberThrough'):
+            available=sum(row.get(metric) is not None for row in rows)
+            print(f'::notice::{metric} available for {available}/{len(rows)} videos')
         print(f'::notice::Telegram enabled. 21:00 Tashkent preview OK for {len(counts)} videos. No message sent.')
 
 
