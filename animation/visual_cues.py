@@ -26,15 +26,16 @@ SUBJECTS=[
  ('generators|balance demand','motor','GENERATORS'),
  ('independently|circuits','lights','LOCAL POWER'),
 ]
-def match(scenes,text):
+def match(scenes,text,english=True):
     groups=[g for g in text.splitlines() if g.strip()]
     if len(groups)!=len(scenes):
         return scenes
     result=[]
     seen={}
+    rules=[('ocean',CUES),('subject',SUBJECTS)] if english else []
     for group,source in zip(groups,scenes):
         scene=dict(source)
-        for field,options in [('ocean',CUES),('subject',SUBJECTS)]:
+        for field,options in rules:
             hits=[(key,label) for pattern,key,label in options
                   if re.search(r'\b(?:'+pattern+r')\b',group,re.I)]
             if hits:
@@ -48,7 +49,7 @@ def match(scenes,text):
         count=seen.get(key,0)
         seen[key]=count+1
         if count:
-            scene.update(revisit=count,label=source['label'])
+            scene['revisit']=count
         result.append(scene)
     return result
 

@@ -298,6 +298,10 @@ def draw(style,scene,j,t,p,w,h,custom):
     if scene.get('revisit') and not custom:
         # Alternate a moving detail, comparison and orbital view, instead of replaying a clip.
         turn=scene['revisit']
+        # Change the camera path as well as the composition on successive returns.
+        angle=(turn-1)*2.39996
+        c.translate(62*sin(angle)*cos(pi*p),48*cos(angle)*sin(pi*p))
+        c.rotate(.25*sin(angle)*(2*p-1))
         sign=1 if turn%2 else -1
         span=180 if w>h else 95
         x=sign*span*(2*smooth(p)-1)

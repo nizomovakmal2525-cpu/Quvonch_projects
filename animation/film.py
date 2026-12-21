@@ -47,6 +47,25 @@ def align_english(samples,words):
         return starts
 
 
+def word_boundaries(text,n):
+    """One segmentation for both narration timing and illustration selection."""
+    words=text.split()
+    if n<1 or len(words)<n:
+        raise ValueError('Too few words for storyboard')
+    paragraphs=[x.split() for x in text.splitlines() if x.strip()]
+    if len(paragraphs)==n:
+        return np.cumsum([len(x) for x in paragraphs])[:-1].tolist()
+    ends=[i for i in range(1,len(words)) if words[i-1][-1] in '.!?']
+    boundaries=[]
+    for j in range(1,n):
+        target=len(words)*j//n
+        first=boundaries[-1]+1 if boundaries else 1
+        options=[i for i in ends if first<=i<=len(words)-(n-j)
+                 and abs(i-target)<.45*len(words)/n]
+        boundaries.append(min(options,key=lambda i:abs(i-target),default=max(first,target)))
+    return boundaries
+
+
 def soundtrack(folder,source,s,text,scenes=None,custom=False):
     hz=22050
     samples=subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(source),
@@ -94,19 +113,7 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False):
             note(at,[196,293.66,392,440,174.61,261.63,349.23,392][i%8],1.2,.036)
             if i%4==0:note(at,[98,87.3,65.4,73.4][i//4%4],1.4,.06)
     n=len(scenes or []) or 5
-    groups=[x.split() for x in text.splitlines() if x.strip()]
-    boundaries=(np.cumsum([len(x) for x in groups])[:-1] if len(groups)==n
-                else [len(words)*i//n for i in range(1,n)])
-    if len(groups)!=n and len(words)>=n:
-        # Edited scripts may lose their paragraph breaks. Prefer nearby sentence ends.
-        ends=[i for i in range(1,len(words)) if words[i-1][-1] in '.!?']
-        previous=0
-        for j,target in enumerate(boundaries):
-            options=[i for i in ends if previous<i<=len(words)-(n-j-1)
-                     and abs(i-target)<.45*len(words)/n]
-            if options:
-                boundaries[j]=min(options,key=lambda i:abs(i-target))
-            previous=boundaries[j]
+    boundaries=word_boundaries(text,n)
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
@@ -215,9 +222,11 @@ def render(folder,source,s,plan,progress=lambda n:None):
     words=plan['script'].split()
     starts,cuts=soundtrack(folder,source,s,plan['script'],plan['scenes'],plan.get('custom',False))
     scenes=plan['scenes']
-    if s['language']=='en' and not plan.get('custom') and s.get('style','classic')!='classic':
+    if not plan.get('custom'):
         from animation.visual_cues import match
-        scenes=match(scenes,plan['script'])
+        edges=[0,*word_boundaries(plan['script'],len(scenes)),len(words)]
+        groups=[' '.join(words[i:j]) for i,j in zip(edges,edges[1:])]
+        scenes=match(scenes,'\n'.join(groups),english=s['language']=='en')
     n=len(scenes)
     style=s.get('style','classic')
     w,h=dimensions(s)
@@ -257,8 +266,9 @@ def render(folder,source,s,plan,progress=lambda n:None):
             c.scale(w/width,h/height)
             if director:
                 accent=director.paint(now)
-            elif style!='classic':
-                accent=styles.draw(style,scene,j,t,p,width,height,plan.get('custom',False))
+            elif style!='classic' or any(k in scene for k in ('ocean','subject','revisit')):
+                palette='blueprint' if style=='classic' else style
+                accent=styles.draw(palette,scene,j,t,p,width,height,plan.get('custom',False))
             else:
                 c.save()
                 c.scale(width/720,height/1280)
