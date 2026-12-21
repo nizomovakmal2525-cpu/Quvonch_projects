@@ -113,3 +113,26 @@ class Autopilot(unittest.TestCase):
             ask.return_value.json.side_effect=[dict(candidates=[dict(content=dict(parts=[dict(text=json.dumps(d))]))]) for d in answers]
             with self.assertRaisesRegex(prod.Hold,'Gemini sifat'):
                 prod.draft(c,[])
+
+    def test_daily_views(self):
+        self.c.update(telegram=True,changed=1)
+        self.p.update(connected=True,reportedViews={'1':400},
+                      viewsSnapshot=dict(at=self.now.isoformat(),rows=[
+                          dict(title='Moon '+str(i),id=str(i),views=500+i) for i in range(10)]))
+        a.report(self.s,{},self.now)
+        with patch.dict('os.environ',TELEGRAM_BOT_TOKEN='mock',TELEGRAM_CHAT_ID='mock'),patch('requests.post') as send:
+            send.return_value.ok=False
+            a.notify(self.s,{})
+            self.assertEqual(self.p['reportedViews'],{'1':400})
+            send.return_value.ok=True
+            send.return_value.json.return_value={'ok':True}
+            a.notify(self.s,{})
+            a.notify(self.s,{})
+            self.assertEqual(send.call_count,2)
+            text=send.call_args.kwargs['json']['text']
+            self.assertIn('Moon 1 · 501 (+101)',text)
+            self.assertIn('Moon 9 · 509',text)
+            self.assertIn('Jami · 5 045',text)
+            self.assertEqual(self.p['reportedViews']['1'],501)
+            self.p['updated']+=86400
+            self.assertIsNone(a.views_message(self.p))

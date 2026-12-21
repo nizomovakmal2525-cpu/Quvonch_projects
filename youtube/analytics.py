@@ -45,8 +45,25 @@ def seconds(duration):
     return sum(int(x or 0)*unit for x,unit in zip(m.groups(),[3600,60,1])) if m else 0
 
 
+def recent_views(get, channel, playlist):
+    uploads = get('playlistItems', part='contentDetails', playlistId=playlist, maxResults=50)
+    ids = list(dict.fromkeys(i['contentDetails']['videoId'] for i in uploads['items']))
+    if not ids:
+        return []
+    items = get('videos', part='snippet,status,statistics', id=','.join(ids))['items']
+    rows = []
+    for item in items:
+        info = item['snippet']
+        if info['channelId'] != channel or item['status']['privacyStatus'] != 'public':
+            continue
+        count = item.get('statistics', {}).get('viewCount')
+        rows.append(dict(id=item['id'], title=info['title'], published=info['publishedAt'],
+                         views=int(count) if count is not None else None))
+    return sorted(rows, key=lambda r: r['published'], reverse=True)[:10]
+
+
 def snapshot(get, channel, now):
-    mine = get('channels',part='snippet,statistics',mine='true')['items']
+    mine = get('channels',part='snippet,statistics,contentDetails',mine='true')['items']
     if len(mine)!=1 or mine[0]['id']!=channel:
         raise ValueError('Wrong channel')
     info = mine[0]
@@ -91,7 +108,13 @@ def snapshot(get, channel, now):
                 raise
             print('::warning::Retention unavailable for some videos')
             break
-    return dict(updated=now.isoformat(),end=end.isoformat(),channel=info['snippet']['title'],
+    recent = None
+    try:
+        recent = recent_views(get, channel, info['contentDetails']['relatedPlaylists']['uploads'])
+        print(f'::notice::Read YouTube view counts for {sum(r["views"] is not None for r in recent)} public videos')
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
+        print('::warning::Recent video counts unavailable')
+    return dict(recent=recent,updated=now.isoformat(),end=end.isoformat(),channel=info['snippet']['title'],
                 subscribers=info['statistics'].get('subscriberCount'),periods=periods,meta=meta,curves=curves)
 
 

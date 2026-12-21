@@ -164,6 +164,8 @@ def snapshot(store,state,rows,ledger,checked):
         stats={}
         print('::warning::Analytics unavailable')
     raw=store.read('rivals.bin',True)
+    if stats.get('recent') is not None:
+        p['viewsSnapshot']=dict(at=stats['updated'],rows=stats['recent'])
     p['signals']=learn(rows,stats,json.loads(gzip.decompress(raw)) if raw else {})
     p['blocked']=[s for s in ledger.state]
     p['connected']=bool(os.getenv('TELEGRAM_BOT_TOKEN') and os.getenv('TELEGRAM_CHAT_ID'))
@@ -189,6 +191,38 @@ def public(p):
         'history':{d:{k:v[k] for k in ('stock','created','uploaded')} for d,v in p['history'].items()}}
 
 
+def views_message(p):
+    snapshot=p.get('viewsSnapshot')
+    if not snapshot or not snapshot['rows']:
+        return None
+    at=datetime.fromisoformat(snapshot['at']).astimezone(TZ)
+    if not 0 <= p['updated']-int(at.timestamp()) <= 12*3600:
+        return None
+    rows=snapshot['rows']
+    previous=p.get('reportedViews',{})
+    def number(value):
+        return f'{value:,}'.replace(',', ' ')
+    lines=[f"📊 Oxirgi {len(rows)} ta ochiq video · jami ko‘rishlar",
+           at.strftime('%d.%m.%Y %H:%M · Toshkent')]
+    counts={}
+    for i,row in enumerate(rows,1):
+        title=' '.join(row['title'].split())[:100]
+        count=row['views']
+        label='ma’lumot kutilmoqda'
+        if count is not None:
+            counts[row['id']]=count
+            label=number(count)
+            if row['id'] in previous:
+                delta=count-previous[row['id']]
+                label+=f" ({'+' if delta>=0 else ''}{number(delta)})"
+        lines.append(f"{i}. {title} · {label}")
+    if previous:
+        lines.append('Qavsda avvalgi hisobotdan beri o‘zgarish.')
+    if len(counts)==len(rows):
+        lines.append('Jami · '+number(sum(counts.values())))
+    return '\n'.join(lines), counts
+
+
 def notify(state,ledger):
     import requests
     p=state['pilot']
@@ -208,14 +242,30 @@ def notify(state,ledger):
         if date(since)<=day<p['day']:
             events[day]=f"{day} · Tayyor {h['created']} · YouTube {h['uploaded']} · Zaxira {h['stock']} · Kredit {h['spent']}"
     sent=p.setdefault('sent',[])
-    keys=[k for k in events if k not in sent][:12]
+    view_key='views:'+p['day']
+    if view_key not in sent:
+        result=views_message(p)
+        if result:
+            events[view_key]=result[0]
+    keys=[]
+    lines=['Quvonch Studio']
+    for key,value in events.items():
+        if key in sent:
+            continue
+        line=value if key==view_key else value[:230]
+        if len(keys)==12 or len(('\n'.join(lines+[line])).encode('utf-16-le'))>8000:
+            break
+        keys.append(key)
+        lines.append(line)
     if not keys:
         return
     try:
         r=requests.post('https://api.telegram.org/bot'+os.environ['TELEGRAM_BOT_TOKEN']+'/sendMessage',
-            json=dict(chat_id=os.environ['TELEGRAM_CHAT_ID'],text='Quvonch Studio\n'+'\n'.join(events[k][:230] for k in keys)),
+            json=dict(chat_id=os.environ['TELEGRAM_CHAT_ID'],text='\n'.join(lines),disable_web_page_preview=True),
             timeout=10,allow_redirects=False)
         if r.ok and r.json().get('ok'):
+            if view_key in keys:
+                p['reportedViews']=result[1]
             sent.extend(keys)
             return
     except Exception:

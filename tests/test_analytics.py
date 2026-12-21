@@ -10,7 +10,13 @@ now = datetime(2026,12,20,3,tzinfo=timezone.utc)
 
 def fake(path, **query):
     if path=='channels':
-        return dict(items=[dict(id='abc',snippet=dict(title='Quvonch'),statistics=dict(subscriberCount='380'))])
+        return dict(items=[dict(id='abc',contentDetails=dict(relatedPlaylists=dict(uploads='uploads')),snippet=dict(title='Quvonch'),statistics=dict(subscriberCount='380'))])
+    if path=='playlistItems':
+        return dict(items=[dict(contentDetails=dict(videoId=v)) for v in ('a','b','c','d')])
+    if path=='videos' and 'statistics' in query['part']:
+        return dict(items=[dict(id=v, snippet=dict(channelId='other' if v=='c' else 'abc',title=v,
+            publishedAt=now.isoformat()),status=dict(privacyStatus='private' if v=='b' else 'public'),
+            statistics={} if v=='d' else dict(viewCount='0')) for v in query['id'].split(',')])
     if path=='videos':
         return dict(items=[dict(id=v,snippet=dict(channelId='abc',title='Title '+v,publishedAt=now.isoformat()),
                                 contentDetails=dict(duration='PT55S')) for v in query['id'].split(',')])
@@ -31,6 +37,7 @@ class Analytics(unittest.TestCase):
 
     def test_dates_and_curve(self):
         report=snapshot(fake,'abc',now)
+        self.assertEqual([(r['id'],r['views']) for r in report['recent']],[('a',0),('d',None)])
         self.assertEqual(report['end'],'2026-12-18')
         self.assertEqual(len(report['periods']['7']['days']),7)
         self.assertEqual(len(report['curves']),10)
