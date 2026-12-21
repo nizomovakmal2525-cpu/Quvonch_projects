@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -58,8 +59,27 @@ class Films:
         body=dict(branch=self.branch,message='Update encrypted Studio media',content=base64.b64encode(raw).decode())
         if path in self.shas:
             body['sha']=self.shas[path]
-        result=self.request(path,body)
-        self.shas[path]=result['content']['sha']
+        for attempt in range(3):
+            try:
+                result=self.request(path,body)
+                self.shas[path]=result['content']['sha']
+                return
+            except urllib.error.HTTPError as exc:
+                if attempt==2 or exc.code not in (409,429,500,502,503,504):
+                    raise
+                time.sleep(3*(attempt+1))
+                # A timed-out upload might have actually committed. Never overwrite a newer revision.
+                try:
+                    latest=self.request(path)['sha']
+                except urllib.error.HTTPError as missing:
+                    if missing.code!=404 or 'sha' in body:
+                        raise
+                    continue
+                if latest!=body.get('sha'):
+                    if self.read(path)!=data:
+                        raise
+                    self.shas[path]=latest
+                    return
 
     def load(self):
         raw=self.read('index.bin',True)
