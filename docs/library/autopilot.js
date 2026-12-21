@@ -60,7 +60,7 @@ export function setup(vault,catalog,uploaded,films){
       label.prepend(el);
       box.append(label);
     }
-    const formats={short:'Shorts · 55 s',long:'Uzun · 180 s',mix:'Navbat bilan · 55 s va 180 s'};
+    const formats={short:'Shorts · ≈55 s',long:'Uzun · ≈180 s',mix:'Navbat bilan · ≈55 s va ≈180 s'};
     if(guest){
       production.append(node('p',formats[c.format||'short']));
       production.append(node('p',c.start+' dan · kuniga '+c.count+' tagacha · zaxira '+c.target+' ta'));

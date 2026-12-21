@@ -137,7 +137,7 @@ class Autopilot(unittest.TestCase):
 
     def test_gemini_rejection_before_voice(self):
         c=a.plan(self.s,self.now)
-        answers=[dict(title='What If Rain Stopped?',script='rain '*120),dict(hook=True,facts=False,engagement=True,scenes=True)]
+        answers=[dict(title='What If Rain Stopped?',script='rain '*150),dict(hook=True,facts=False,engagement=True,scenes=True)]
         with patch.dict('os.environ',GEMINI_API_KEY='mock'),patch('requests.post') as ask:
             import json
             ask.return_value.json.side_effect=[dict(candidates=[dict(content=dict(parts=[dict(text=json.dumps(d))]))]) for d in answers]

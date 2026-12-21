@@ -23,7 +23,7 @@ const vault=window.studio;
 const viewer=!!vault.reader;
 const styleNames={scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',blueprint:'Texnik chizma',wave:'To‘lqinlar',classic:'Quvonch Classic'};
 for(const [key,title] of Object.entries(styleNames))document.getElementById('styleKind').add(new Option(title,key));
-const filmPanel=import('./production.js?v=6').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=7').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -810,7 +810,7 @@ let autopilot;
 for(const button of document.querySelectorAll('.pilotOpen'))button.onclick=async()=>{
   video.pause();
   try{
-    autopilot??=import('./autopilot.js?v=2').then(async m=>m.setup(vault,()=>catalog,()=>uploaded,await filmPanel));
+    autopilot??=import('./autopilot.js?v=3').then(async m=>m.setup(vault,()=>catalog,()=>uploaded,await filmPanel));
     await (await autopilot)();
   }catch{
     autopilot=null;toast('Autopilot ochilmadi. Sahifani yangilang.');

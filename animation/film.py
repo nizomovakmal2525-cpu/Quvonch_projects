@@ -1,5 +1,6 @@
-"""Render a five-beat storyboard using the Studio character, voice and scene toolkit."""
+"""Render a speech-paced storyboard using the Studio character, voice and scene toolkit."""
 import json
+import re
 import math
 import subprocess
 import wave
@@ -20,36 +21,69 @@ def dimensions(s):
 def probe(path):
     return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(path)]))
 
-def soundtrack(folder,source,s,text,scenes=None):
+def align_english(samples,words):
+    """Force the known script onto Bella's actual speech, including pauses."""
+    from pocketsphinx import Decoder
+    decoder=Decoder(lm=None,loglevel='FATAL')
+    for word,phones in [('cilia','S IH L IY AH'),('eardrum','IH R D R AH M')]:
+        if not decoder.lookup_word(word):
+            decoder.add_word(word,phones)
+    tokens=[re.sub("[^a-z']","",w.lower().replace("’","'")) for w in words]
+    known=[i for i,w in enumerate(tokens) if w and decoder.lookup_word(w)]
+    if len(known)<len(words)*.85:
+        return None
+    pcm=subprocess.check_output(['ffmpeg','-v','error','-f','s16le','-ar','22050','-i','-',
+                                 '-ar','16000','-f','s16le','-'],input=samples)
+    decoder.set_align_text(' '.join(tokens[i] for i in known))
+    decoder.start_utt()
+    decoder.process_raw(pcm,False,True)
+    decoder.end_utt()
+    frames=[seg.start_frame/100 for seg in decoder.seg() if not seg.word.startswith(('<','['))]
+    if len(frames)!=len(known) or not frames:
+        return None
+    duration=len(samples)/44100
+    starts=np.interp(np.arange(len(words)),[-1,*known,len(words)],[0,*frames,duration])
+    if np.all(np.diff(starts)>0) and starts[-1]<duration and duration-starts[-1]<3:
+        return starts
+
+
+def soundtrack(folder,source,s,text,scenes=None,custom=False):
     hz=22050
-    seconds=s['seconds']
-    duration=float(probe(source)['format']['duration'])
-    tempo=duration/(seconds-1.1)
-    if not .63<=tempo<=1.55:
-        raise ValueError('voice_length')
-    samples=subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(source),'-af',
-        f'atempo={tempo:.7f},aresample={hz}','-ac','1','-f','s16le','-'])
+    samples=subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(source),
+        '-ar',str(hz),'-ac','1','-f','s16le','-'])
     data=np.frombuffer(samples,dtype='<i2').astype(float)
-    if not len(data) or np.std(data)<25 or len(data)>hz*(seconds-.28):
+    if not len(data) or np.std(data)<25 or len(data)>hz*max(30,2*s['seconds']):
         raise ValueError('voice')
+    # Leave room for the first consonant and final breath. Never stretch speech.
+    frames=math.ceil((len(data)/hz+.55)*s['fps'])
+    seconds=frames/s['fps']
+    s['seconds']=seconds
     data*=.78/np.max(abs(data))
     words=text.split()
-    # Follow syllable weights and snap word boundaries to nearby low-energy frames.
-    weights=np.array([max(2,len(w)**.8)+(2 if w[-1] in '.?!,' else 0) for w in words])
-    starts=np.cumsum(weights)-weights
-    starts*=len(data)/hz/weights.sum()
-    hop=220
-    levels=np.abs(data[:len(data)//hop*hop].reshape(-1,hop)).mean(axis=1)
-    for i in range(1,len(starts)):
-        x=starts[i]*hz/hop
-        options=np.arange(max(0,int(x)-9),min(len(levels),int(x)+10))
-        if len(options):
-            starts[i]=max(starts[i-1]+.035,options[np.argmin(levels[options]/.07+((options-x)/8)**2)]*hop/hz)
+    starts=None
+    if s.get('language')=='en':
+        try:
+            starts=align_english(samples,words)
+        except (RuntimeError,ValueError,TypeError):
+            pass
+    if starts is None:
+        print("Using estimated caption times",flush=True)
+        # Follow syllable weights and snap word boundaries to nearby low-energy frames.
+        weights=np.array([max(2,len(w)**.8)+(2 if w[-1] in '.?!,' else 0) for w in words])
+        starts=np.cumsum(weights)-weights
+        starts*=len(data)/hz/weights.sum()
+        hop=220
+        levels=np.abs(data[:len(data)//hop*hop].reshape(-1,hop)).mean(axis=1)
+        for i in range(1,len(starts)):
+            x=starts[i]*hz/hop
+            options=np.arange(max(0,int(x)-9),min(len(levels),int(x)+10))
+            if len(options):
+                starts[i]=max(starts[i-1]+.035,options[np.argmin(levels[options]/.07+((options-x)/8)**2)]*hop/hz)
     if len(starts)!=len(words) or not np.all(np.diff(starts)>0) or starts[-1]>=len(data)/hz:
         raise ValueError('caption timing')
-    starts+=.25
-    audio=np.zeros(seconds*hz)
-    audio[hz//4:hz//4+len(data)]=data
+    starts+=.15
+    audio=np.zeros(round(seconds*hz))
+    audio[int(.15*hz):int(.15*hz)+len(data)]=data
     def note(at,f,length,amp,slide=0):
         start=int(at*hz)
         part=audio[start:start+int(length*hz)]
@@ -63,6 +97,16 @@ def soundtrack(folder,source,s,text,scenes=None):
     groups=[x.split() for x in text.splitlines() if x.strip()]
     boundaries=(np.cumsum([len(x) for x in groups])[:-1] if len(groups)==n
                 else [len(words)*i//n for i in range(1,n)])
+    if len(groups)!=n and len(words)>=n:
+        # Edited scripts may lose their paragraph breaks. Prefer nearby sentence ends.
+        ends=[i for i in range(1,len(words)) if words[i-1][-1] in '.!?']
+        previous=0
+        for j,target in enumerate(boundaries):
+            options=[i for i in ends if previous<i<=len(words)-(n-j-1)
+                     and abs(i-target)<.45*len(words)/n]
+            if options:
+                boundaries[j]=min(options,key=lambda i:abs(i-target))
+            previous=boundaries[j]
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
@@ -82,6 +126,23 @@ def soundtrack(folder,source,s,text,scenes=None):
             if s.get('style')=='stick':
                 note(at+.38,155,.32,.09,980)
             note(at+.11,587+i*55,.32,.06,-150)
+    if custom and s.get('style')=='wave' and s['effects']:
+        from animation.story import Director
+        track=Director('wave',words,starts,seconds)
+        for i,(shot,_) in enumerate(track.shots):
+            if shot not in ('jet','shift','sum','trace','zero','error'):
+                continue
+            left,right=[round(at*hz) for at in track.times[i:i+2]]
+            u=np.arange(right-left)/hz
+            fade=np.minimum(1,np.minimum(u,u[-1]-u)*8)
+            carrier=math.tau*(105 if shot=='jet' else 164)*u
+            signal=np.sin(carrier)
+            if shot=='jet':
+                signal+=.35*np.sin(2*carrier)
+            elif shot!='trace':
+                offset={'shift':math.pi*u/u[-1],'zero':math.pi,'error':math.pi+.5*np.sin(3*u)}.get(shot,0)
+                signal+=np.sin(carrier+offset)
+            audio[left:right]+=.033*fade*signal
     audio[-(hz//4):]*=np.linspace(1,0,hz//4)
     with wave.open(str(folder/'mix.wav'),'wb') as out:
         out.setparams((1,2,hz,0,'NONE',''))
@@ -152,12 +213,12 @@ def action(scene,p,t,accent):
 def render(folder,source,s,plan,progress=lambda n:None):
     folder=Path(folder)
     words=plan['script'].split()
-    starts,cuts=soundtrack(folder,source,s,plan['script'],plan['scenes'])
+    starts,cuts=soundtrack(folder,source,s,plan['script'],plan['scenes'],plan.get('custom',False))
     n=len(plan['scenes'])
     style=s.get('style','classic')
     w,h=dimensions(s)
     fps=s['fps']
-    frames=s['seconds']*fps
+    frames=round(s['seconds']*fps)
     vertical=w<h
     landscape=w>h
     width,height=SIZES[s['ratio']]
@@ -168,6 +229,10 @@ def render(folder,source,s,plan,progress=lambda n:None):
     cmd=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr0','-s',f'{w}x{h}','-r',str(fps),'-i','pipe:0',
          '-i',str(folder/'mix.wav'),'-map_metadata','-1','-c:v','libx264','-preset','veryfast','-crf','20',
          '-maxrate','1850k' if s['seconds']>59 else '4200k','-bufsize','6000k','-threads','3','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-movflags','+faststart',str(out)]
+    director=None
+    if landscape and plan.get('custom') and style in ('blueprint','wave'):
+        from animation.story import Director
+        director=Director(style,words,starts,s['seconds'])
     last=-1
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
         for k in range(frames):
@@ -186,10 +251,10 @@ def render(folder,source,s,plan,progress=lambda n:None):
             m.context(image)
             c=a.pen
             c.scale(w/width,h/height)
-            if style!='classic':
+            if director:
+                accent=director.paint(now)
+            elif style!='classic':
                 accent=styles.draw(style,scene,j,t,p,width,height,plan.get('custom',False))
-                if landscape and plan.get("custom") and style in ("blueprint","wave"):
-                    styles.annotation(style,j,t,p)
             else:
                 c.save()
                 c.scale(width/720,height/1280)
@@ -197,25 +262,22 @@ def render(folder,source,s,plan,progress=lambda n:None):
                 c.paint()
                 c.restore()
                 c.save()
-                if landscape:c.translate(520,-250)
+                if landscape:c.translate(280,-250)
                 elif not vertical:
                     c.translate(73,-237)
                     c.scale(.80,.80)
                 action(scene,p,t,accent)
                 c.restore()
-            x=width/2 if not landscape else 270
-            top=165 if vertical else 254 if landscape else 64
-            a.label(x,top,scene['label'].upper(),35 if vertical else 28,accent,463 if landscape else 614)
-            parts=plan['title'].upper().split()
-            br=min(range(1,len(parts)),key=lambda i:abs(len(' '.join(parts[:i]))-len(' '.join(parts[i:]))),default=1)
-            for l,part in enumerate([parts[:br],parts[br:]]):
-                a.label(x,top+(l+1)*(55 if vertical else 43),' '.join(part),49 if vertical else 37,a.WHITE,473 if landscape else 629)
-            bar=450/n
-            for ii in range(n):
-                xx=x-221+bar*ii
-                yy=top+(149 if vertical else 107)
-                a.box(xx,yy,(bar-8),4,a.WHITE,.26)
-                if ii<=j:a.box(xx,yy,(bar-8)*(p if ii==j else 1),4,accent)
+            if not director:
+                x=width/2
+                top=156 if vertical else 70
+                a.label(x,top,scene['label'].upper(),47 if vertical else 36,accent,614)
+                if vertical and now<3.5:
+                    parts=plan['title'].upper().split()
+                    br=min(range(1,len(parts)),key=lambda i:abs(len(' '.join(parts[:i]))-len(' '.join(parts[i:]))),default=1)
+                    for l,part in enumerate([parts[:br],parts[br:]]):
+                        a.label(x,top+(l+1)*54,' '.join(part),45,a.WHITE,629)
+            a.box(0,height-6,width*now/s['seconds'],6,accent)
             if s['subtitles']:
                 idx=max(0,bisect_right(starts,now)-1)
                 group=captions[idx]
@@ -240,7 +302,7 @@ def verify(out,s):
     audio=next(r for r in info['streams'] if r['codec_type']=='audio')
     if (video['width'],video['height'])!=dimensions(s) or video['codec_name']!='h264' or audio['codec_name']!='aac':
         raise ValueError('format')
-    if abs(float(info['format']['duration'])-s['seconds'])>.12 or int(video['nb_frames'])!=s['fps']*s['seconds']:
+    if abs(float(info['format']['duration'])-s['seconds'])>.12 or int(video['nb_frames'])!=round(s['fps']*s['seconds']):
         raise ValueError('duration')
     report=subprocess.run(['ffmpeg','-nostdin','-xerror','-i',str(out),'-vf','blackdetect=d=0.35:pix_th=0.04',
            '-af','volumedetect','-f','null','-'],capture_output=True,check=True).stderr

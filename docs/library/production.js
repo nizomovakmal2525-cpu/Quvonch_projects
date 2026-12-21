@@ -1,7 +1,7 @@
 import {ideaStore} from './idea-sync.js?v=3';
 import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
-import {media} from './film-media.js?v=2';
+import {media} from './film-media.js?v=3';
 const looks={scale:['Kosmik masshtab','Sayyoralar va orbitalar'],stick:['Qahramon','Astra bilan sayohat'],micro:['Mikroskop','Hujayralar va mikroolam'],blueprint:['Texnik chizma','Mexanizm va energiya'],wave:['To‘lqinlar','Tovush va fizika']};
 const defaults={style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
   review:true,music:true,effects:true,subtitles:true};
@@ -25,10 +25,11 @@ const form=`
 <video id="lookDemo" muted loop playsinline hidden aria-label="Uslub namunasi"></video>
 <p id="lookCaption"></p>
 </div>
-<div class="filmLine"><button id="filmShort" type="button">Shorts · 55 s</button><button id="filmLong" type="button">Uzun · 3 daqiqa</button></div>
+<div class="filmLine"><button id="filmShort" type="button">Shorts · ≈55 s</button><button id="filmLong" type="button">Uzun · ≈3 daqiqa</button></div>
 <div class="filmGrid">
 <label>Soni<input type="number" name="count" min="1" max="100" value="1" required></label>
-<label>Soniyalar<input type="number" name="seconds" min="15" max="59" required></label>
+<label>Taxminiy soniyalar<input type="number" name="seconds" min="15" max="59" required></label>
+<small>Video Bella ovozining tabiiy davomiyligiga moslanadi.</small>
 <label>Til<select name="language"><option value="en">English</option><option value="uz">O‘zbekcha</option><option value="ru">Русский</option></select></label>
 <label>Format<select name="ratio"><option>9:16</option><option value="16:9">16:9 · 180 s gacha</option><option>1:1</option></select></label>
 <label>Sifat<select name="quality"><option value="1080">1080p</option><option value="720">720p</option></select></label>

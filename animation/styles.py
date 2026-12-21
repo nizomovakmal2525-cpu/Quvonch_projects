@@ -286,12 +286,22 @@ def draw(style,scene,j,t,p,w,h,custom):
     ground(style,w,h,j)
     accent=COLORS[style][2]
     c.save()
-    c.translate(930 if w>h else w/2,287 if w>h else 647 if h>w else 350)
+    c.translate(640 if w>h else w/2,338 if w>h else 647 if h>w else 350)
     size=(.84 if w>h else 1 if h>w else .60)
     zoom=size*(.93+.11*smooth(p)+.04*spring(t*2))
     c.scale(zoom,zoom)
     c.translate(10*sin(t*.39+j),7*cos(t*.5))
-    if custom:
+    shot=scene.get('cutaway')
+    if not custom and shot in ('jet','phones','quiet','chip','air','burst','flat','trace','shift','zero',
+                                'solar','motor','gear','brake','night','lights','energy'):
+        from animation.story import acoustic,gravity
+        if w<=h:
+            c.scale(.55,.55)
+        if shot in ('solar','motor','gear','brake','night','lights','energy'):
+            gravity(shot,'',t,p)
+        else:
+            acoustic(shot,'',t,p)
+    elif custom:
         {'scale':orbit,'stick':jumper,'micro':specimen,'blueprint':hoist,'wave':sound}[style](j,t,p)
     else:
         if style=='scale':

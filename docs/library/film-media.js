@@ -46,7 +46,7 @@ export async function media(vault){
     const file=name.slice(6);
     if(!/^((index|rivals)\.bin|[a-f0-9-]{36}\.(mp4|jpg))$/.test(file))throw Error('path');
     const path=(guest?'view/':'')+file;
-    const r=await fetch(root+path+(file.endsWith('.bin')?'?v='+Math.floor(Date.now()/30000):''),
+    const r=await fetch(root+path+(file.endsWith('.bin')?'?v='+Math.floor(Date.now()/30000):'?v='+String(state.rows.find(r=>r.src===name||r.poster===name)?.bytes||0)),
       {cache:'no-store',signal:AbortSignal.timeout(file.endsWith('.bin')?7000:120000)});
     if(!r.ok)throw Error('media');
     const raw=Uint8Array.fromBase64?Uint8Array.fromBase64(await r.text()).buffer:Uint8Array.from(atob(await r.text()),c=>c.charCodeAt(0)).buffer;
