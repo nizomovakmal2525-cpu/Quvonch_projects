@@ -29,7 +29,8 @@ def check(browser):
     page=profile(browser,1280)
     sync=page.evaluate('studio.sync')
     open_panel(page,sync)
-    page.select_option('.pilot select','manual')
+    page.select_option('.pilot select[name=format]','mix')
+    page.select_option('.pilot select[name=mode]','manual')
     page.locator('.pilotList input').first.check()
     page.fill('[name=monthly]','50001')
     assert not page.locator('[name=monthly]').evaluate('el=>el.checkValidity()')
@@ -37,7 +38,7 @@ def check(browser):
     page.click('.pilotSave')
     page.wait_for_selector('.pilotNote:has-text("yuborildi")',timeout=45000)
     c=json.loads(subprocess.check_output(['node','youtube/pilot_commands.mjs'],input=sync,text=True,timeout=35))
-    assert c['monthly']==49000 and not c['enabled'] and c['mode']=='manual' and len(c['manual'])==1
+    assert c['monthly']==49000 and not c['enabled'] and c['format']=='mix' and c['mode']=='manual' and len(c['manual'])==1
     notice('Autopilot Chrome to worker sync and monthly limit OK with disposable profile')
     phone=profile(browser,390,True)
     open_panel(phone,sync,True)
