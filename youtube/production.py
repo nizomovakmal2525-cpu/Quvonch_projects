@@ -362,6 +362,40 @@ def process(store,state,j,c,v,old):
     store.save(state)
 
 
+def redraw(store,state,uid):
+    """Re-render an existing library order with its exact authored artwork and cached voice."""
+    if not UUID.fullmatch(uid):
+        raise Hold('Video ID xato')
+    j=state['jobs'][uid]
+    row=next(r for r in state['rows'] if r['id']==uid)
+    s=dict(j['settings'])
+    validate(s)
+    plan=j['plan']
+    ids=methods.keys(s)
+    if (not j.get('cached') or j['status']!='ready' or row.get('eligible')
+            or row.get('publishMode')!='library' or s['publish']!='library'
+            or len(ids)!=1 or row['style']!=ids[0] or plan['script']!=row['script']
+            or not methods.authored(ids[0],methods.storyboard(plan),s)):
+        raise Hold('Mos chizma yoki saqlangan ovoz topilmadi')
+    programs=methods.prepare(plan,s,store,uid)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder=Path(tmp)
+        src=folder/'bella.mp3'
+        src.write_bytes(store.read('audio/'+uid+'.bin'))
+        out=methods.render(folder,src,s,plan,programs,lambda i:None)
+        poster=film.verify(out,s).read_bytes()
+        video=out.read_bytes()
+        preview=previews.render(out)
+    if store.load()!=state:
+        raise Hold('Navbat o‘zgardi')
+    for prefix,data in [('',video),('view/',preview)]:
+        store.write(prefix+uid+'.mp4',data)
+        store.write(prefix+uid+'.jpg',poster)
+    row.update(seconds=s['seconds'],bytes=len(video),digest=hashlib.sha256(video).hexdigest())
+    store.save(state)
+    print('::notice::Updated library animation with previously saved voice')
+
+
 def main():
     start=time.monotonic()
     auth=json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
@@ -369,6 +403,8 @@ def main():
         Path('youtube/worker.sealed').read_bytes()))
     store=Films(worker['sync'])
     state=store.load()
+    if os.getenv('MODE')=='redraw':
+        return redraw(store,state,os.environ['REDRAW_ID'])
     pending=commands(store.sync)
     check=os.environ.get('MODE')=='check'
     changed=False

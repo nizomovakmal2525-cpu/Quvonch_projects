@@ -8,10 +8,14 @@ on:
         description: Optional encrypted, owner-signed Studio relay event
         required: false
         type: string
+      redraw_id:
+        description: Existing library-only video ID for authored redraw with saved audio
+        type: string
+        required: false
       mode:
         description: Check connections or process owner orders
         type: choice
-        options: [check, queue, sample-audio, samples, style-check]
+        options: [check, queue, sample-audio, samples, style-check, redraw]
         default: check
 permissions:
   contents: write
@@ -65,6 +69,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PARTIAL_MEDIA: '1'
           PYTHONPATH: animation:youtube:.
+          REDRAW_ID: ${{ inputs.redraw_id }}
           STUDIO_EVENT: ${{ inputs.envelope }}
           MODE: ${{ inputs.mode || 'queue' }}
         run: |
