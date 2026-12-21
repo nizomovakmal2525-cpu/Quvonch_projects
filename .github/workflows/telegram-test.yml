@@ -1,14 +1,33 @@
 name: Telegram bot test
-on: workflow_dispatch
-permissions: {}
+on:
+  workflow_dispatch:
+    inputs:
+      report:
+        description: Send fresh counts for the ten videos in the latest report
+        type: boolean
+        default: false
+permissions:
+  contents: read
 jobs:
   test:
     if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Send one private test and verify Telegram receipt
+      - uses: actions/checkout@v6
+        if: inputs.report
+        with:
+          sparse-checkout: youtube
+          persist-credentials: false
+      - if: inputs.report
+        run: python3 -m pip install pynacl==1.6.2 cryptography
+      - name: Send one private message and verify Telegram receipt
         env:
+          PYTHONPATH: youtube
+          REPORT: ${{ inputs.report }}
+          GH_TOKEN: ${{ github.token }}
+          YOUTUBE_OAUTH_JSON: ${{ inputs.report && secrets.YOUTUBE_OAUTH_JSON || '' }}
+          ANALYTICS_JSON: ${{ inputs.report && secrets.YOUTUBE_ANALYTICS_JSON || '' }}
           TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
@@ -19,6 +38,14 @@ jobs:
           if not token or not chat.isdecimal() or int(chat) <= 0:
               raise SystemExit('::error::Missing bot token or invalid private chat ID')
           text = '✅ Quvonch Studio — AI Autopilot\nSinov xabari. Telegram bot GitHub Actions orqali ishlayapti!'
+          if os.environ['REPORT']=='true':
+              try:
+                  from telegram_views import report
+                  text = report()
+              except Exception as error:
+                  print('::error::No message sent. Report failed: '+type(error).__name__)
+                  raise SystemExit(1)
+              print('::notice::Refreshed all ten public video counts')
           try:
               request = urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',
                   data=json.dumps(dict(chat_id=chat,text=text)).encode(),
@@ -37,5 +64,5 @@ jobs:
           if not verified:
               print('::error::Telegram receipt did not match')
               raise SystemExit(1)
-          print('::notice::Telegram confirmed one test message in the configured private chat.')
+          print('::notice::Telegram confirmed one message in the configured private chat.')
           PY
