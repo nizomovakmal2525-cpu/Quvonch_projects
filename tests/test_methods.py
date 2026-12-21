@@ -19,6 +19,12 @@ class Methods(unittest.TestCase):
         for k in methods.CAT:
             self.assertEqual(methods.keys({'style':k}),[k])
 
+    def test_sentence_cuts_preserve_all_spoken_words(self):
+        p=dict(script='A planet. Two moons!\nNow three?',scenes=[dict(label='Orbit'),dict(label='Change')])
+        cuts=methods.storyboard(p)
+        self.assertEqual([x['scene'] for x in cuts],[0,0,1])
+        self.assertEqual(' '.join(x['narration'] for x in cuts).split(),p['script'].split())
+
     def test_mixed_order(self):
         for value in ('op08','op08,classic','op08,op08','op08,op09,op10,op11','op08,op01'):
             with self.assertRaises(methods.Rejected):
