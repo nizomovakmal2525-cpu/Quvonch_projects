@@ -18,18 +18,41 @@ def delay(now):
     return (local.replace(hour=21, minute=0, second=0, microsecond=0) - local).total_seconds()
 
 
-def deliver(store, state, now, rows, token, chat):
+def prepare(state, now, rows, older):
+    text, counts = views_message(dict(updated=now.timestamp(), reportedViews=state.get('counts',{}),
+                                      viewsSnapshot=dict(at=now.isoformat(),rows=rows)))
+    pending=[]
+    updates=[]
+    for row in older+rows:
+        if 'published' not in row:
+            continue
+        if row in older and row.get('subscribers') is not None:
+            title=' '.join(row['title'].split())[:75]
+            line=f"👤 {row['subscribers']} · {title}"
+            header="Avvalgi videolar · yangi obunachilar"
+            if not updates and row.get('subscriberThrough'):
+                header+=' ('+row['subscriberThrough']+' gacha)'
+            candidate=text+('\n\n'+header if not updates else '')+'\n'+line
+            if len(candidate.encode('utf-16-le'))<=8100:
+                updates.append(row['id'])
+                text=candidate
+                continue
+        if row in older or row.get('subscribers') is None:
+            pending.append({k:row[k] for k in ('id','title','published')})
+    return text, counts, pending[-100:]
+
+
+def deliver(store, state, now, rows, token, chat, older=None):
     day = now.astimezone(TZ).date().isoformat()
     if delay(now)>0 or state.get('day')==day:
         return
-    text, counts = views_message(dict(updated=now.timestamp(), reportedViews=state.get('counts',{}),
-                                      viewsSnapshot=dict(at=now.isoformat(),rows=rows)))
+    text, counts, pending = prepare(state,now,rows,older or [])
     if not token or not chat.isdecimal() or int(chat)<=0:
         raise ValueError('Invalid Telegram settings')
     # Reserve before POST. A lost response must not cause a second message.
     def save(data):
         store.write(FILE,json.dumps(data).encode())
-    save(dict(day=day,status='pending',counts=state.get('counts',{})))
+    save(dict(state,day=day,status='pending'))
     result = requests.post('https://api.telegram.org/bot'+token+'/sendMessage',
         json=dict(chat_id=chat,text=text,disable_web_page_preview=True),timeout=20,allow_redirects=False)
     if result.status_code in (400,401,403,429):
@@ -40,7 +63,7 @@ def deliver(store, state, now, rows, token, chat):
     if not (data['ok'] and message['message_id']>0 and str(message['chat']['id'])==chat
             and message['chat']['type']=='private' and message['text']==text):
         raise RuntimeError('Receipt')
-    save(dict(day=day,status='sent',counts=counts))
+    save(dict(day=day,status='sent',counts=counts,waiting=pending))
     print('::notice::Telegram confirmed daily views report')
 
 
@@ -73,13 +96,15 @@ def main():
     rows=recent_views(get,worker['channel'],info[0]['contentDetails']['relatedPlaylists']['uploads'])
     if not rows or not any(r['views'] is not None for r in rows):
         raise ValueError('No data')
-    add_subscribers(get,rows,datetime.now(TZ))
+    current={r['id'] for r in rows}
+    older=[dict(r) for r in state.get('waiting',[]) if r['id'] not in current]
+    add_subscribers(get,rows+older,datetime.now(TZ))
     now=datetime.now(TZ)
     if scheduled:
-        deliver(store,state,now,rows,os.environ['TOKEN'].strip(),os.environ['CHAT'].strip())
+        deliver(store,state,now,rows,os.environ['TOKEN'].strip(),os.environ['CHAT'].strip(),older)
     else:
-        text,counts=views_message(dict(updated=now.timestamp(),reportedViews=state.get('counts',{}),
-                                       viewsSnapshot=dict(at=now.isoformat(),rows=rows)))
+        text,counts,pending=prepare(state,now,rows,older)
+        print(f'::notice::Waiting for delayed subscriber data on {len(pending)} videos')
         if len(text.encode('utf-16-le'))>8192:
             raise ValueError('Length')
         for metric in ('likes','comments','subscribers','subscriberThrough'):

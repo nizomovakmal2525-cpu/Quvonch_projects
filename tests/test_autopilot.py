@@ -170,3 +170,14 @@ class Autopilot(unittest.TestCase):
         self.assertIn('👤 0',text)
         self.assertIn('19.12.2026',text)
         self.assertIsNone(video_metrics({})['comments'])
+
+    def test_delayed_subscribers(self):
+        from evening import prepare
+        row=dict(id='one',title='Moon',views=34,published=self.day)
+        _,_,waiting=prepare({},self.now,[row],[])
+        self.assertEqual(len(waiting),1)
+        waiting[0].update(subscribers=0,subscriberThrough=self.day)
+        text,counts,pending=prepare({},self.now,[dict(row,id='two',title='Sun',subscribers=4)],waiting)
+        self.assertIn('👤 0 · Moon',text)
+        self.assertEqual(counts,{'two':34})
+        self.assertEqual(pending,[])
