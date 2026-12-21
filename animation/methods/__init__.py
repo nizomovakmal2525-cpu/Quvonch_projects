@@ -163,7 +163,7 @@ captions if enabled: """+str(s['subtitles'])+'. Corrections from prior review: '
     return dict(key=key,code=re.sub(r'^\x60{3}\w*\s*|\s*\x60{3}$','',code))
 
 
-def audit(key,shots,s,images):
+def audit(key,shots,s,images,*,reviewed=False):
     w,h=film.dimensions(s)
     scale=320/max(w,h)
     tile=(round(w*scale),round(h*scale))
@@ -180,6 +180,22 @@ def audit(key,shots,s,images):
                 raise Rejected('Takroriy yoki harakatsiz kadr')
             seen.append(small)
             sheet.paste(pic.resize(tile),(i%4*tile[0],i//4*tile[1]))
+    # Only exact authored narrations can have a manually reviewed frame sheet.
+    # Compare every sampled frame, including its position in the sequence.
+    master=ROOT/'shorts'/(key+'.png')
+    if reviewed and master.exists():
+        guide(key)
+        with Image.open(master) as approved:
+            if len(images)!=len(shots)*2 or approved.size!=(108,len(shots)*96):
+                raise Rejected('Namuna sahnalari mos emas')
+            for i,image in enumerate(images):
+                x,y=(i%2)*54,(i//2)*96
+                target=approved.crop((x,y,x+54,y+96))
+                with Image.open(io.BytesIO(image)) as pic:
+                    delta=ImageChops.difference(target,pic.convert('RGB').resize((54,96)))
+                if max(ImageStat.Stat(delta).mean)>4:
+                    raise Rejected('Kadr tasdiqlangan chizmaga mos emas')
+        return None
     buf=io.BytesIO()
     sheet.save(buf,'JPEG',quality=90)
     report=json.loads(ask(brief(key,shots,s)+"""
@@ -214,7 +230,7 @@ def prepare(plan,s,store=None,uid=None):
         for attempt in range(2):
             candidate=artwork or program(key,segment,s,feedback)
             try:
-                feedback=audit(key,segment,s,list(frames([candidate],shots,s,timeline)))
+                feedback=audit(key,segment,s,list(frames([candidate],shots,s,timeline)),reviewed=artwork is not None)
             except Rejected as exc:
                 if attempt or str(exc).startswith('Gemini'):
                     raise

@@ -42,6 +42,7 @@ return draw((i,p,u)=>{
   const x=noise(j)*720,y=(noise(j*1.7)*1280+(p+i)*(8+j%11))%1280;
   circle(x,y,j%13?1.5:3,j%6?mist:cream)
  }
+ let view=0;
  const scene=['SOS FROM TITAN','ALIEN WAVES','UPLINK','THE RELAY','THE DISTANCE','LIGHT SPEED','FIRST CONTACT','THE ANSWER','ROUND TRIP','NO TIME TO WAIT','ON ITS OWN'][i];
  label('D E E P    S P A C E     /     0 1',40,91,21,mist,'left');
  label(scene,38,184,64,cream,'left');
@@ -56,7 +57,7 @@ return draw((i,p,u)=>{
    c.beginPath();c.moveTo(0,1280);
    for(let x=0;x<=720;x+=4)c.lineTo(x,652+k*104+26*sin(x/70+tau*p+k));
    c.lineTo(720,1280);fill([blue,'#394996','#292e65'][k]);
-   if(k===0)sub(i>8?177+150*(i===9?u:1-u):360, i===2?mix(801,level-27,u):i===1?level:level+104,z,p);
+   if(k===0)sub(i>8?177+150*(i===9?u:1-u):360, i===2?mix(801,level-27,u):i===1?level:level+53,z,p);
   }
   if(i===2){
    guide(360,310,.06*sin(tau*p));
@@ -68,34 +69,66 @@ return draw((i,p,u)=>{
    }
    if(i===10){c.setLineDash([5,12]);line(sun,4,[377,780],[280,855],[110,855]);c.setLineDash([]);target(110,855,p)}
   }
- }else if(i===3){
-  for(let k=0;k<3;k++)circle(479,359,102-k*22,[ring,'#674c68',sun][k]);
-  earth(250,396,10+8*u);target(250,396,p);
-  guide(448,798,-.32+.21*p);c.setLineDash([5,17]);line(sun,4,[448,742],[275,457]);c.setLineDash([]);
-  label('EARTH',247,302,28,cream)
- }else if(i===6||i===7){
-  const r=i===6?80+174*u:254-174*u;
-  earth(360,605,r);
-  for(let k=0;k<3;k++){
-   const d=(i===6?1-u:u)*182+k*25;
-   circle(360,605,r+d,sun,4)
-  }
-  label(i===6?'83 min 23 s':'REPLY SENT',360,967,42,cream)
  }else{
-  const a=i===4?0:i===5?u:1-u;
-  const x=mix(166,534,a),y=mix(765,395,a);
-  space(166,765,68);earth(534,395,49);
-  c.setLineDash([4,15]);line(mist,4,[166,765],[534,395]);c.setLineDash([]);
-  if(i===4)guide(185+u*300,620-u*300,-.25);
-  else{circle(x,y,24,cream);circle(x,y,15,sun);target(x,y,p)}
-  label('EARTH',534,292,26,cream);label('SATURN',166,894,26,cream);
-  label('ROUTE   ·   ICONS ENLARGED',371,935,19,mist);
+  // The width of the frame in km. Planet radii and signal displacement share
+  // this camera. The locator circles are screen-space annotations, not planets.
+  const logMix=(a,b,t)=>a*(b/a)**t;
+  const wide=2.15e9,dist=1.5e9;
+  const angle=-.76;
+  if(i===3)view=logMix(9200,35000,u);
+  if(i===4)view=logMix(35000,wide,u);
+  if(i===5||i===8)view=wide;
+  if(i===6||i===7)view=logMix(wide,18500,i===6?ease(p*1.38):ease((1-p)*1.38));
+  const px=720/view;
+
+  const focus=i===6||i===7?1:0;
+  const pan=clamp(Math.log(view/(wide*.39))/Math.log(1/.39));
+  const ox=360-mix(focus,.5,pan)*dist*px*cos(angle),oy=590-mix(focus,.5,pan)*dist*px*sin(angle);
+  const ex=ox+dist*px*cos(angle),ey=oy+dist*px*sin(angle);
+  const sx=ox-1222000*px*cos(angle),sy=oy-1222000*px*sin(angle);
+  if(sx>-800&&sy<1680)space(sx,sy,58232*px);
+  if(ox>-100&&oy<1330){
+   const r=2575*px;
+   circle(ox,oy,r*1.13,'#804558');disc(ox,oy,r,'#f5b75d','#d86645');
+   if(r>26){
+    oval(ox-r*.15,oy-r*.21,.67*r,r*.086,'#ffdb8a');
+    oval(ox+r*.1,oy+r*.29,.66*r,r*.122,'#e88851')
+   }
+   if(i===3||i===4){
+    const ax=ox+(r+122)*cos(-.61-.45*u),ay=oy+(r+122)*sin(-.61-.45*u);
+    guide(ax,ay,-.15+p*.22);target(ox,oy,p);
+    c.setLineDash([3,12]);line(sun,4,[ax,ay+30],[ox,oy]);c.setLineDash([]);
+    label('TITAN',ox,oy+Math.max(92,r+70),30,cream);
+    if(i===4){circle(ox,oy,Math.min(1100,1222000*px),ring,2);label('1.5 billion km',360,336,32,cream)}
+    if(i===3)label('TO EARTH',519,302,26,sun);
+   }
+  }
+  if(ex<960&&ey>-200)earth(ex,ey,6371*px);
+  if(view>1.1e9){
+   c.setLineDash([4,13]);line(mist,4,[ox,oy],[ex,ey]);c.setLineDash([]);
+   target(ex,ey,p);target(ox,oy,1-p);
+   label('EARTH',Math.min(ex,593),Math.max(ey-84,262),26,cream);
+   if(i!==4)label('TITAN',Math.max(ox,113),Math.min(oy+99,931),26,cream)
+  }
+  if(i===5||i===8){
+   const v=i===5?p:1-p,x=mix(ox,ex,v),y=mix(oy,ey,v);
+   circle(x,y,27,ring);circle(x,y,17,sun);circle(x,y,8,cream);
+   label(Math.round(v*1500)+' M km',360,298,32,sun);
+   guide(360,877,(v-.5)*.4)
+  }
+  if(i===6||i===7){
+   const r=6371*px;
+   for(let k=0;k<3;k++)circle(ex,ey,r+26+k*24+56*(i===6?1-u:u),sun,3);
+   label(i===6?'83 min 23 s':'REPLY SENT',360,956,40,cream);
+   guide(158,286,.12*sin(p*tau))
+  }
  }
  const reading=['TITAN  /  SATURN VI','CH₄   +   C₂H₆','RADIO  /  TX','TARGET   EARTH','1.5 BILLION KM','299,792 KM/S','SIGNAL RECEIVED','RADIO  /  TX','2 h 46 min 47 s','DRIFT  /  ALERT','AUTO NAV'][i];
  label(reading,360,1031,39,sun,'center','monospace');
- const span=i===6||i===7?Math.round(720*6371/(i===6?80+174*u:254-174*u)).toLocaleString('en-US')+' KM':(i===4||i===5||i===8?'2.07B KM':'TITAN LINK');
+ const span=view?(view>=1e6?(view/1e6).toFixed(1)+' M':Math.round(view).toLocaleString('en-US'))+' KM':'TITAN LINK';
  label(span,42,1200,20,mist,'left');
+ label(view?'FIELD OF VIEW':'SURFACE',42,1169,16,mist,'left');
  line(mist,3,[265,1191],[657,1191]);
  for(let k=0;k<=10;k++)circle(265+k*39.2,1191,5,cream);
- circle(265+(i+p)*392/11,1191,11,sun)
+ circle(265+clamp(Math.log(Math.max(view,9200)/9200)/Math.log(2.15e9/9200))*392,1191,11,sun)
 })
