@@ -198,28 +198,36 @@ def views_message(p):
     at=datetime.fromisoformat(snapshot['at']).astimezone(TZ)
     if not 0 <= p['updated']-int(at.timestamp()) <= 12*3600:
         return None
-    rows=snapshot['rows']
+    rows=sorted(snapshot['rows'],key=lambda r: r['views'] if r['views'] is not None else -1,reverse=True)
     previous=p.get('reportedViews',{})
     def number(value):
         return f'{value:,}'.replace(',', ' ')
-    lines=[f"📊 Oxirgi {len(rows)} ta ochiq video · jami ko‘rishlar",
-           at.strftime('%d.%m.%Y %H:%M · Toshkent')]
-    counts={}
+    counts={r['id']:r['views'] for r in rows if r['views'] is not None}
+    lines=['📊 Quvonch Studio  •  YouTube',at.strftime('%d.%m.%Y  ·  %H:%M  ·  Toshkent'),
+           '',f'Oxirgi {len(rows)} ta ochiq video']
+    if counts:
+        scope='Jami' if len(counts)==len(rows) else f'Ma’lum {len(counts)} ta videoda'
+        lines.append(f'{scope} · {number(sum(counts.values()))} ta ko‘rish')
+    lines+=['','🏆 Ko‘rishlar bo‘yicha reyting' if counts else 'Videolar']
     for i,row in enumerate(rows,1):
         title=' '.join(row['title'].split())[:100]
         count=row['views']
-        label='ma’lumot kutilmoqda'
-        if count is not None:
-            counts[row['id']]=count
-            label=number(count)
-            if row['id'] in previous:
-                delta=count-previous[row['id']]
-                label+=f" ({'+' if delta>=0 else ''}{number(delta)})"
-        lines.append(f"{i}. {title} · {label}")
+        rank=['🥇','🥈','🥉'][i-1] if i<=3 and count is not None else f'{i}.'
+        lines.append(f'{rank} {title}')
+        if count is None:
+            lines.append('    Ma’lumot kutilmoqda')
+            continue
+        label=f'    👁 {number(count)}'
+        if row['id'] in previous:
+            delta=count-previous[row['id']]
+            label+='   ·   '+('+' if delta>0 else '')+number(delta)
+        elif previous:
+            label+='   ·   Yangi'
+        lines.append(label)
+    lines+=['','👁 Video chiqqanidan beri ko‘rishlar soni.']
     if previous:
-        lines.append('Qavsda avvalgi hisobotdan beri o‘zgarish.')
-    if len(counts)==len(rows):
-        lines.append('Jami · '+number(sum(counts.values())))
+        lines+=['+ / −  Avvalgi hisobotdan beri o‘zgarish.',
+                'Yangi — avvalgi ro‘yxatda bo‘lmagan video.']
     return '\n'.join(lines), counts
 
 
@@ -242,17 +250,12 @@ def notify(state,ledger):
         if date(since)<=day<p['day']:
             events[day]=f"{day} · Tayyor {h['created']} · YouTube {h['uploaded']} · Zaxira {h['stock']} · Kredit {h['spent']}"
     sent=p.setdefault('sent',[])
-    view_key='views:'+p['day']
-    if view_key not in sent:
-        result=views_message(p)
-        if result:
-            events[view_key]=result[0]
     keys=[]
     lines=['Quvonch Studio']
     for key,value in events.items():
         if key in sent:
             continue
-        line=value if key==view_key else value[:230]
+        line=value[:230]
         if len(keys)==12 or len(('\n'.join(lines+[line])).encode('utf-16-le'))>8000:
             break
         keys.append(key)
@@ -264,8 +267,6 @@ def notify(state,ledger):
             json=dict(chat_id=os.environ['TELEGRAM_CHAT_ID'],text='\n'.join(lines),disable_web_page_preview=True),
             timeout=10,allow_redirects=False)
         if r.ok and r.json().get('ok'):
-            if view_key in keys:
-                p['reportedViews']=result[1]
             sent.extend(keys)
             return
     except Exception:

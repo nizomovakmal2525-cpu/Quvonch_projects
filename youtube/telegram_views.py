@@ -33,4 +33,4 @@ def report():
         viewsSnapshot=dict(at=now.isoformat(), rows=rows)))
     if len(counts)!=10:
         raise ValueError('Incomplete report')
-    return 'Quvonch Studio\n'+text
+    return text

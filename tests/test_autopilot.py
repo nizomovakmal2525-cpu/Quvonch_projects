@@ -115,24 +115,39 @@ class Autopilot(unittest.TestCase):
                 prod.draft(c,[])
 
     def test_daily_views(self):
+        import evening
+        import json
+        from datetime import timezone, timedelta
+        now=datetime(2026,12,21,16,tzinfo=timezone.utc)
+        self.assertEqual(evening.delay(now),0)
+        rows=[dict(title='Moon '+str(i),id=str(i),views=500+i) for i in range(10)]
+        store=MagicMock()
+        state={'counts':{'1':400}}
+        with patch('requests.post') as send:
+            evening.deliver(store,state,now-timedelta(seconds=1),rows,'mock','123')
+            send.assert_not_called()
+            def receipt(url,json,**kwargs):
+                self.assertTrue(json['text'].index('Moon 9')<json['text'].index('Moon 1'))
+                self.assertIn('501   ·   +101',json['text'])
+                self.assertIn('Jami · 5 045',json['text'])
+                self.assertIn('21:00',json['text'])
+                result=MagicMock(status_code=200)
+                result.json.return_value=dict(ok=True,result=dict(message_id=1,chat=dict(id=123,type='private'),text=json['text']))
+                return result
+            send.side_effect=receipt
+            evening.deliver(store,state,now,rows,'mock','123')
+            saved=json.loads(store.write.call_args.args[1])
+            self.assertEqual(saved['counts']['1'],501)
+            evening.deliver(store,saved,now+timedelta(minutes=37),rows,'mock','123')
+            send.assert_called_once()
+
+    def test_no_midnight_views(self):
         self.c.update(telegram=True,changed=1)
-        self.p.update(connected=True,reportedViews={'1':400},
-                      viewsSnapshot=dict(at=self.now.isoformat(),rows=[
-                          dict(title='Moon '+str(i),id=str(i),views=500+i) for i in range(10)]))
+        self.p.update(connected=True,viewsSnapshot=dict(at=self.now.isoformat(),rows=[
+            dict(title='Moon',id='1',views=0)]))
         a.report(self.s,{},self.now)
-        with patch.dict('os.environ',TELEGRAM_BOT_TOKEN='mock',TELEGRAM_CHAT_ID='mock'),patch('requests.post') as send:
-            send.return_value.ok=False
+        with patch('requests.post') as send:
             a.notify(self.s,{})
-            self.assertEqual(self.p['reportedViews'],{'1':400})
-            send.return_value.ok=True
-            send.return_value.json.return_value={'ok':True}
-            a.notify(self.s,{})
-            a.notify(self.s,{})
-            self.assertEqual(send.call_count,2)
-            text=send.call_args.kwargs['json']['text']
-            self.assertIn('Moon 1 · 501 (+101)',text)
-            self.assertIn('Moon 9 · 509',text)
-            self.assertIn('Jami · 5 045',text)
-            self.assertEqual(self.p['reportedViews']['1'],501)
-            self.p['updated']+=86400
-            self.assertIsNone(a.views_message(self.p))
+            send.assert_not_called()
+        text,_=a.views_message(self.p)
+        self.assertIn('Jami · 0',text)
