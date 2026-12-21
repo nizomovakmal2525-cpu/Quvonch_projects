@@ -214,7 +214,11 @@ def render(folder,source,s,plan,progress=lambda n:None):
     folder=Path(folder)
     words=plan['script'].split()
     starts,cuts=soundtrack(folder,source,s,plan['script'],plan['scenes'],plan.get('custom',False))
-    n=len(plan['scenes'])
+    scenes=plan['scenes']
+    if s['ratio']=='16:9' and s['language']=='en' and not plan.get('custom') and s.get('style')=='blueprint':
+        from animation.visual_cues import match
+        scenes=match(scenes,plan['script'])
+    n=len(scenes)
     style=s.get('style','classic')
     w,h=dimensions(s)
     fps=s['fps']
@@ -240,7 +244,7 @@ def render(folder,source,s,plan,progress=lambda n:None):
             j=min(n-1,bisect_right(cuts,now)-1)
             t=now-cuts[j]
             p=t/max(.001,cuts[j+1]-cuts[j])
-            scene=plan['scenes'][j]
+            scene=scenes[j]
             if j!=last:
                 progress(j)
                 if style=='classic':

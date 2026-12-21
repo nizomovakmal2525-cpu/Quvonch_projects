@@ -292,7 +292,10 @@ def draw(style,scene,j,t,p,w,h,custom):
     c.scale(zoom,zoom)
     c.translate(10*sin(t*.39+j),7*cos(t*.5))
     shot=scene.get('cutaway')
-    if not custom and shot in ('jet','phones','quiet','chip','air','burst','flat','trace','shift','zero',
+    if scene.get('subject') and not custom:
+        from animation.visual_cues import paint
+        paint(scene['subject'],scene['label'],t,p)
+    elif not custom and shot in ('jet','phones','quiet','chip','air','burst','flat','trace','shift','zero',
                                 'solar','motor','gear','brake','night','lights','energy'):
         from animation.story import acoustic,gravity
         if w<=h:
