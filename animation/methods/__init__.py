@@ -66,7 +66,7 @@ def frames(programs,shots,s,timeline):
          '--pids-limit=256','--memory=3g','--cpus=3','--shm-size=512m','--user=pwuser','-e','HOME=/tmp',IMAGE]
     w,h=film.dimensions(s)
     payload=json.dumps(dict(programs=programs,shots=shots,w=w,h=h,frames=timeline)).encode()
-    with subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as runner:
+    with subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as runner:
         def stop():
             runner.kill()
             subprocess.run(['docker','rm','-f',name],capture_output=True,timeout=20)
@@ -78,6 +78,9 @@ def frames(programs,shots,s,timeline):
             for _ in timeline:
                 size=int.from_bytes(runner.stdout.read(4),'big')
                 if not 0<size<=8000000:
+                    error=runner.stderr.read(400).decode(errors='replace')
+                    if os.getenv('METHOD_TEST')=='1':
+                        print('::notice::Worker '+re.sub('[^ a-zA-Z0-9.,_-]',' ',error)[:300],flush=True)
                     raise Rejected('Uslub dasturi kadr chiza olmadi')
                 data=runner.stdout.read(size)
                 if len(data)!=size:

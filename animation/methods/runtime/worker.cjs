@@ -3,7 +3,9 @@ const {chromium}=require('playwright');
 const {once}=require('events');
 const fs=require('fs');
 async function main(){
-  const job=JSON.parse(fs.readFileSync(0,'utf8'));
+  const chunks=[];
+  for await(const chunk of process.stdin)chunks.push(chunk);
+  const job=JSON.parse(Buffer.concat(chunks).toString());
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   try {
     const page=await browser.newPage({serviceWorkers:'block'});

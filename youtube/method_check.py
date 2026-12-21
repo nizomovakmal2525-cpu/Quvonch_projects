@@ -10,6 +10,10 @@ p=dict(script='A red circle rolls across the yellow plane.\nA black triangle bal
        scenes=[dict(label=x) for x in ['Roll','Balance','Split']])
 methods.build()
 print('::notice::Drawing container built',flush=True)
+import os
+os.environ['METHOD_TEST']='1'
+list(methods.frames([dict(code='return (ctx)=>ctx.fillRect(0,0,w,h)')],[],s,[dict(group=0,index=0)]))
+print('::notice::Canvas probe passed',flush=True)
 programs=methods.prepare(p,s)
 print('::notice::Guide and preview audit passed',flush=True)
 with tempfile.TemporaryDirectory() as tmp:
