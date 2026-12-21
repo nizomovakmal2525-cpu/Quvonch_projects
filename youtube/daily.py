@@ -79,14 +79,14 @@ def choose(rows, state, checked, publish, seed=None, limit=LIMIT):
     pool = {}
     used.update(r['digest'] for r in rows if r['src'] in checked)
     for row in rows:
-        if row['src'] not in state and row['digest'] not in used:
+        if row.get('_rank',0) is not None and row['src'] not in state and row['digest'] not in used:
             pool[row['digest']] = row
     # A keyed shuffle makes the forecast repeatable for a day, even after a partial upload.
     seed = (seed or secrets.token_hex()).encode()
     date = day(publish)
     def rank(row):
         import hmac
-        return hmac.digest(seed, ('queue:'+date+':'+row['digest']).encode(), 'sha256')
+        return row.get('_rank',0), hmac.digest(seed, ('queue:'+date+':'+row['digest']).encode(), 'sha256')
     return sorted(pool.values(),key=rank)[:max(0,remaining)]
 
 
@@ -321,9 +321,12 @@ def main():
     library = Library(worker)
     from film_store import Films
     library.films = Films(worker['sync'])
-    additions = [v for v in library.films.load()['rows'] if v.get('eligible')]
+    from autopilot import prioritize
+    films = library.films.load()
+    additions = [v for v in films['rows'] if v.get('eligible')]
     library.film_hashes = {v['src']:v['digest'] for v in additions}
     library.rows.extend(additions)
+    prioritize(library.rows,films.get("pilot",{}))
     ledger = Ledger(worker)
     state = ledger.state
     initial = len(state)

@@ -21,7 +21,7 @@ for (const i of document.querySelectorAll('[data-icon]')) i.replaceWith(icon(i.d
 const video = $('player');
 const vault=window.studio;
 const viewer=!!vault.reader;
-const filmPanel=import('./production.js?v=4').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=5').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -797,5 +797,16 @@ for(const button of document.querySelectorAll('.rivalOpen'))button.onclick=async
     await (await rivals)();
   }catch{
     rivals=null;toast('Raqobatchilar paneli ochilmadi. Sahifani yangilang.');
+  }
+};
+
+let autopilot;
+for(const button of document.querySelectorAll('.pilotOpen'))button.onclick=async()=>{
+  video.pause();
+  try{
+    autopilot??=import('./autopilot.js?v=1').then(async m=>m.setup(vault,()=>catalog,()=>uploaded,await filmPanel));
+    await (await autopilot)();
+  }catch{
+    autopilot=null;toast('Autopilot ochilmadi. Sahifani yangilang.');
   }
 };

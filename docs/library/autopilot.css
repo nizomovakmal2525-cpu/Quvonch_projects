@@ -1,0 +1,34 @@
+.research,.research.mobileIdea{flex-wrap:wrap}
+.research button.pilotOpen{flex:1 0 100%;margin:0;background:#292052;color:#fff;padding:10px;border-radius:11px;font-size:14px}
+.research button.pilotOpen:hover{background:#5037bf}
+dialog.pilot{padding:0;border:0;border-radius:20px;width:min(790px,96vw);max-height:94dvh;overflow:auto;background:#f4f5fa;color:#201d3a;overscroll-behavior:contain}
+.pilot::backdrop{background:#131032a8;backdrop-filter:blur(5px)}
+.pilotHead,.pilotNote{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:16px 20px;background:#251d4f;color:white;z-index:1}
+.pilotHead div{flex:1}
+.pilotHead small{font-size:10px;letter-spacing:1px;color:#c3b8ff}
+.pilot h2,.pilot h3{margin:4px 0;font-size:20px}
+.pilot h3{font-size:16px}
+.pilotNote{top:auto;bottom:0;background:#edeafa;color:#483296;font-size:13px;font-weight:650}
+.pilot button{float:none;border-radius:10px;background:#eeeafd;color:#432d92;font-size:13px;padding:10px 12px;margin:0}
+.pilot button:hover{background:#dbd3fd;color:#241567}
+.pilotBody{padding:18px;font-size:14px;overflow-wrap:anywhere;text-align:left}
+.pilotMetrics,.pilotFields,.pilot form{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pilotMetrics div,.pilot section{background:#fff;padding:16px;border-radius:15px;border:1px solid #e6e6f1}
+.pilotMetrics div{font-size:12px;color:#605c75}
+.pilotMetrics strong{display:block;font-size:24px;color:#4533b6;margin-top:6px}
+.pilot p{color:#605c75;line-height:1.5;margin:10px 0;font-size:13px}
+.pilot p.pilotStatus{color:#08695f;font-weight:650}
+.pilot form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pilot section{min-width:0}
+.pilotBody>section{margin-top:12px}
+.pilotFields{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pilot label{display:block;font-size:12px;text-align:left}
+.pilot input:not([type=checkbox]),.pilot select{display:block;min-width:0;width:100%;height:39px;background:#fafaff;border:1px solid #d6d6e8;color:#24203b;padding:5px;border-radius:8px;font:inherit;margin-top:8px;box-sizing:border-box}
+.pilot .pilotToggle,.pilotList label{display:flex;align-items:center;gap:8px;padding:10px 0;font-weight:600}
+.pilot input[type=checkbox]{width:18px;height:18px;accent-color:#6344dd;flex:none}
+.pilot progress{width:100%;height:10px;accent-color:#6946da;margin-bottom:12px}
+.pilotList{max-height:225px;overflow:auto}
+.pilotList label{border-bottom:1px solid #eee}
+.pilot button.pilotSave{grid-column:1/-1;background:#603ed4;color:white;font-size:15px;padding:13px}
+.pilot button:disabled{opacity:.5}
+@media(max-width:710px){.pilot form{grid-template-columns:100%}.pilotMetrics{grid-template-columns:1fr 1fr}.pilotBody,.pilotHead,.pilotNote{padding:12px}.pilotHead small{letter-spacing:0}.pilot section{padding:12px}}

@@ -317,5 +317,5 @@ export async function setup(vault,catalog,refresh){
       showIdeas();
     });
   }
-  return {videos:async()=>(await load()).rows,fromRivals};
+  return {load,videos:async()=>(await load()).rows,fromRivals};
 }

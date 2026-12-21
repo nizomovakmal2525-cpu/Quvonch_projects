@@ -44,6 +44,8 @@ def soundtrack(folder,source,s,text):
         options=np.arange(max(0,int(x)-9),min(len(levels),int(x)+10))
         if len(options):
             starts[i]=max(starts[i-1]+.035,options[np.argmin(levels[options]/.07+((options-x)/8)**2)]*hop/hz)
+    if len(starts)!=len(words) or not np.all(np.diff(starts)>0) or starts[-1]>=len(data)/hz:
+        raise ValueError('caption timing')
     starts+=.25
     audio=np.zeros(seconds*hz)
     audio[hz//4:hz//4+len(data)]=data

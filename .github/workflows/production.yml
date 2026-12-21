@@ -32,6 +32,7 @@ jobs:
             /youtube/
             /animation/
             /docs/library/idea-sync.js
+            /docs/library/automation.js
             /docs/library/schnorr.js
             /docs/vault/index.json
       - uses: actions/setup-node@v6
@@ -48,6 +49,8 @@ jobs:
           sudo apt-get install -y ffmpeg libcairo2 fonts-noto-color-emoji fonts-dejavu-core
       - name: Process encrypted Studio queue
         env:
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
           VIBI_API_KEY: ${{ secrets.VIBI_API_KEY }}

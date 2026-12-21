@@ -73,4 +73,10 @@ class Films:
                          for k,v in state['jobs'].items()},
                    rows=[{k:v for k,v in row.items() if k not in ('cost','digest','publishMode','eligible','archive')}
                          for row in state['rows']])
+        if 'pilot' in state and 'history' in state['pilot']:
+            from autopilot import public
+            guest['pilot']=public(state['pilot'])
+        for job in guest['jobs'].values():
+            if job['status']=='error':
+                job['stage']='Xato'
         self.write('view/index.bin',encode(guest))
