@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: 24
       - run: python -m pip install playwright==1.52.0 cryptography
+      - name: Check Autopilot controls, monthly ceiling and guest view
+        run: python -u tests/live_autopilot.py
       - name: Test public Pages site with isolated Chrome profiles and real relays
         run: python -u tests/live_production.py
       - name: Check competitor panel and isolated review drafts

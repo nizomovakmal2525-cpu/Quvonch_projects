@@ -84,3 +84,32 @@ class Autopilot(unittest.TestCase):
             for _ in range(2):
                 a.notify(self.s,{'v':dict(timestamp=10,status='scheduled')})
             send.assert_called_once()
+
+    def test_automatic_order_to_library(self):
+        c=a.plan(self.s,self.now)
+        prod.reconcile(self.s,c)
+        j=self.s['jobs'][c['id']]
+        j.update(pilotDay=c['pilotDay'],command=c)
+        plan=dict(title='What If Gravity Doubled?',script='one two '*55,description='Science',
+            tags='gravity',uz='Agar',scenes=[dict(label='Gravity',symbol='🌎',motion='fall',setting='city')]*5)
+        store=MagicMock()
+        v=MagicMock()
+        v.request.side_effect=[dict(credit_balance=3000),dict(voices=[dict(name='Bella - Professional Bright Warm',id='b')]),
+            dict(id='task'),dict(status='done',result=dict(audio_url='url'),credits_deducted=440),b'voice',dict(credit_balance=2560)]
+        with patch.object(a,'settings',return_value=self.c),patch.object(prod,'draft',return_value=plan), \
+            patch.object(prod.film,'render') as render,patch.object(prod.film,'verify'),patch.object(prod.previews,'render'):
+            render.return_value.read_bytes.return_value=b'video'
+            prod.process(store,self.s,j,c,v,[])
+        self.assertTrue(self.s['rows'][0]['eligible'])
+        self.assertEqual(j['status'],'ready')
+        self.assertEqual(a.spending(self.s,self.day),(440,440))
+        self.assertEqual(len([call for call in v.request.call_args_list if len(call.args)>1]),1)
+
+    def test_gemini_rejection_before_voice(self):
+        c=a.plan(self.s,self.now)
+        answers=[dict(title='What If Rain Stopped?',script='rain '*120),dict(hook=True,facts=False,engagement=True,scenes=True)]
+        with patch.dict('os.environ',GEMINI_API_KEY='mock'),patch('requests.post') as ask:
+            import json
+            ask.return_value.json.side_effect=[dict(candidates=[dict(content=dict(parts=[dict(text=json.dumps(d))]))]) for d in answers]
+            with self.assertRaisesRegex(prod.Hold,'Gemini sifat'):
+                prod.draft(c,[])
