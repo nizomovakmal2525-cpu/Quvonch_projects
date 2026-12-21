@@ -14,6 +14,8 @@ def check(browser):
     p=profile(browser,1280)
     p.click('.tools .methodsOpen')
     assert p.locator('.methodGrid article').count()==77
+    p.select_option('.methodTools select','studio')
+    assert p.locator('.methodGrid article:visible').count()==5
     p.fill('.methodTools input','Bauhaus')
     assert p.locator('.methodGrid article:visible').count()==1
     p.click('.methodGrid article:visible .methodMedia button')

@@ -45,7 +45,7 @@ const form=`
 
 export async function setup(vault,catalog,refresh){
   const guest=!!vault.reader,load=await media(vault);
-  const {methods,gallery}=await import('./methods.js?v=46');
+  const {methods,gallery,studioStyles}=await import('./methods.js?v=47');
   const rows=await methods.catch(()=>[]);
   const names=Object.fromEntries(rows.map(m=>[m.id,m.uz]));
   const methodName=(style,mix)=>style==='opMix'?mix.split(',').map(id=>names[id]).join(' → '):
@@ -95,7 +95,7 @@ export async function setup(vault,catalog,refresh){
       demo.play().catch(()=>{demo.controls=true;});
     }else demo.pause();
     const title=methodName(key,input('mix').value);
-    $('#lookCaption').textContent=title?title+' · Ovozdan oldin kadrlar tekshiriladi.':looks[key]?looks[key][1]+' · 3 s namuna':key==='auto'?'Gemini mavzuga mos uslubni tanlaydi. Namuna uchun uslubni bosing.':'Avvalgi animatsiya uslubi';
+    $('#lookCaption').textContent=title?(studioStyles.has(key)?'✦ Studio · '+title+' · Har bir gap uchun alohida chizma.':title)+' · Ovozdan oldin kadrlar tekshiriladi.':looks[key]?looks[key][1]+' · 3 s namuna':key==='auto'?'Gemini mavzuga mos uslubni tanlaydi. Namuna uchun uslubni bosing.':'Avvalgi animatsiya uslubi';
     const mode=input('mode').value;
     input('topic').parentNode.hidden=!['topic','script'].includes(mode);
     input('script').parentNode.hidden=mode!=='script';
@@ -321,7 +321,7 @@ export async function setup(vault,catalog,refresh){
     if(rows.length){
       input('style').add(new Option('✦ Gemini · 77 usul','opAuto'));
       input('style').add(new Option('Aralash · Usullar bo‘limida tanlang','opMix'));
-      for(const m of rows)input('style').add(new Option('#'+m.num+' '+m.uz,m.id));
+      for(const m of rows)input('style').add(new Option((studioStyles.has(m.id)?'✦ ':'')+'#'+m.num+' '+m.uz,m.id));
     }
     for(const [id,ratio,seconds] of [['filmShort','9:16',55],['filmLong','16:9',180]]){
       $('#'+id).onclick=()=>{input('ratio').value=ratio;input('seconds').value=seconds;dirty=true;estimate();};

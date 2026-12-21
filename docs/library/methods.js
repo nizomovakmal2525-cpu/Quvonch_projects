@@ -1,5 +1,6 @@
 const source='https://github.com/lemomo-ai/lemo-opuscar';
 const ref='439b98af08b04400f8fd8a8dd19cd773c0c96532';
+export const studioStyles=new Set(['op40','op41','op44','op76','op93']);
 export const methods=fetch(new URL('methods.json?v=46',import.meta.url)).then(r=>r.json()).then(rows=>{
   if(rows.length!==77||new Set(rows.map(m=>m.id)).size!==77)throw Error('catalog');
   return rows;
@@ -20,6 +21,7 @@ export function gallery(rows,guest,load,choose){
   document.body.append(dialog);
   const $=s=>dialog.querySelector(s),grid=$('.methodGrid'),category=$('select'),q=$('input'),mix=$('.methodMix');
   $('button').onclick=()=>dialog.close();
+  category.add(new Option("✦ Studio · 5 uslub","studio"));
   for(const c of new Set(rows.map(x=>x.category)))category.add(new Option(c,c));
   const intro=$('.methodIntro');
   intro.append(link('Lemo-Opuscar by Lemomo (LemoLab)',source),' · ',link('Litsenziya',source+'/blob/'+ref+'/LICENSE'),
@@ -53,7 +55,7 @@ export function gallery(rows,guest,load,choose){
     const term=q.value.trim().toLowerCase();
     let count=0;
     rows.forEach((m,i)=>{
-      const show=(!category.value||category.value===m.category)&&
+      const show=(!category.value||category.value===m.category||(category.value==='studio'&&studioStyles.has(m.id)))&&
         ('#'+m.num+' '+m.id+' '+m.name+' '+m.uz+' '+m.category).toLowerCase().includes(term);
       grid.children[i].hidden=!show;
       if(show)count++;
@@ -76,6 +78,7 @@ export function gallery(rows,guest,load,choose){
       media.replaceChildren(video);active=video;
     }));
     const body=node('div','','methodContent');
+    if(studioStyles.has(m.id))body.append(node('b','✦ Studio · Kodli animatsiya','studioBadge'));
     body.append(node('small',String(i+1).padStart(2,'0')+' / 77   ·   '+m.category),
       node('h3',m.uz),link('#'+m.num+' '+m.name+' ↗',source+'/blob/'+ref+'/styles/'+m.slug+'/STYLE.md'),
       link('“'+m.film+'” · '+m.author,'https://lemomo-ai.github.io/lemo-opuscar/styles/'+m.slug+'/'));

@@ -76,3 +76,4 @@
 .methodGallery button[aria-pressed=true]{background:#232347;color:white}
 .methodGallery button:disabled{opacity:.5}
 @media(max-width:540px){.methodMix,.methodTools{padding:0 10px 7px;gap:4px}.methodGallery button{font-size:12px;padding:7px}.methodScroll{padding:0 10px 10px}.methodGallery .methodMix button{font-size:11px;padding:6px}}
+.studioBadge{align-self:flex-start;color:#5434b1;font-size:12px;background:#efebff;border-radius:7px;padding:5px 9px}
