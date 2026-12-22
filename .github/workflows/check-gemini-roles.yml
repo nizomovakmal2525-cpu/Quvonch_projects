@@ -1,0 +1,52 @@
+name: Check Gemini roles
+on: workflow_dispatch
+permissions: {}
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: ideas
+            credential: GEMINI_API_KEY
+          - role: script
+            credential: GEMINI_API_KEY_2
+          - role: animation
+            credential: GEMINI_API_KEY_3
+          - role: review
+            credential: GEMINI_API_KEY_4
+    steps:
+      - name: Test one role on a public example
+        env:
+          KEY: ${{ secrets[matrix.credential] }}
+          ROLE: ${{ matrix.role }}
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          key=os.environ.pop('KEY','').strip()
+          role=os.environ['ROLE']
+          prompts={'ideas':'Give a What If title about ice.',
+                   'script':'Write a single voiceover sentence about melting ice.',
+                   'animation':'Describe a simple vector animation of melting ice.',
+                   'review':'Is a shrinking ice cube an appropriate animation for melting?'}
+          if not key:
+              sys.exit('::error::Missing key for '+role)
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):
+                  return None
+          try:
+              body=dict(contents=[dict(parts=[dict(text=prompts[role]+' Answer in under 15 words.')])],
+                        generationConfig=dict(maxOutputTokens=64,thinkingConfig=dict(thinkingBudget=0)))
+              req=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
+                  data=json.dumps(body).encode(),headers={'Content-Type':'application/json','x-goog-api-key':key})
+              with urllib.request.build_opener(Direct).open(req,timeout=45) as response:
+                  assert json.load(response)['candidates'][0]['content']['parts'][0]['text'].strip()
+          except urllib.error.HTTPError as exc:
+              sys.exit('::error::'+role+' HTTP '+str(exc.code))
+          except Exception as exc:
+              sys.exit('::error::'+role+' '+type(exc).__name__)
+          print('::notice::'+role+' OK')
+          PY
