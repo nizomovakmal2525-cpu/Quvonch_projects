@@ -79,7 +79,7 @@ const form=`
 
 export async function setup(vault,catalog,refresh){
   const guest=!!vault.reader,load=await media(vault);
-  const {methods,gallery,studioStyles}=await import('./methods.js?v=48');
+  const {methods,gallery,studioStyles}=await import('./methods.js?v=49');
   const rows=await methods.catch(()=>[]);
   const names=Object.fromEntries(rows.map(m=>[m.id,m.uz]));
   const methodName=(style,mix)=>style==='opMix'?mix.split(',').map(id=>names[id]).join(' → '):
@@ -132,6 +132,7 @@ export async function setup(vault,catalog,refresh){
     }else demo.pause();
     const title=methodName(key,input('mix').value);
     $('#lookCaption').textContent=title?(studioStyles.has(key)?'✦ Studio · '+title+' · Har bir gap uchun alohida chizma.':title)+' · Ovozdan oldin kadrlar tekshiriladi.':looks[key]?looks[key][1]+' · 3 s namuna':key==='auto'?'Gemini mavzuga mos uslubni tanlaydi. Namuna uchun uslubni bosing.':'Avvalgi animatsiya uslubi';
+    if(key==='op09')$('#lookCaption').textContent='Rasmli kitob · Qalam chizmalari, akvarel va musiqa. Subtitrlar tanlansa, hikoya sahifada yoziladi.';
     if(key==='op08')$('#lookCaption').textContent='QV News · Efir rejasi, raqamlar va xulosa. Subtitrni tanlasangiz, alohida SRT faylini navbatdan olasiz.';
     const mode=input('mode').value;
     input('topic').parentNode.hidden=!['topic','script'].includes(mode);
