@@ -110,7 +110,17 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
         part+=amp*np.sin(math.tau*(f*t+slide*t*t))*np.exp(-4*t/length)*np.minimum(1,t*100)
     bulletin=s.get('style')=='op08'
     book=s.get('style')=='op09'
-    if s['music'] and book:
+    journal=s.get('style')=='op10'
+    if s['music'] and journal:
+        for i,at in enumerate(np.arange(0,seconds,.55)):
+            if i%24>=21:
+                continue
+            pitch=220*2**([0,7,14,16,12,9,5,12,19,16,14,7][i%12]/12)
+            note(at,pitch,1.95,.031)
+            note(at,pitch*2.002,.74,.009)
+            if i%6==0:
+                note(at,pitch/2,3.25,.034)
+    elif s['music'] and book:
         for i,at in enumerate(np.arange(0,seconds,.41)):
             degree=[0,4,7,12,9,7,2,5,9,14,12,7][i%12]
             pitch=329.63*2**(degree/12)
@@ -154,6 +164,18 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
+            if journal:
+                for j,phase in enumerate((0,.16,.38,.59)):
+                    offset=int(hz*(at+phase*(cuts[i+1]-at)))
+                    part=audio[offset:offset+int(hz*(.57 if j<2 else .28))]
+                    if len(part)<10:
+                        continue
+                    t=np.arange(len(part))/hz
+                    grain=np.random.default_rng(42*i+j).normal(0,.011,len(t))
+                    part+=np.convolve(grain,[.25,.4,.25,-.25,-.4,-.25],'same')*np.sin(math.pi*t*hz/len(t))**2*(.7+.25*np.cos(t*73))
+                if direction and direction[i].get('habitat')=='coast':
+                    note(at+.26,746,.32,.012,-49)
+                continue
             if book:
                 start=int(at*hz)
                 buf=audio[start:start+int(min(.95,cuts[i+1]-at)*hz)]

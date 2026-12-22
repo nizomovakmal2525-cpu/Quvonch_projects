@@ -17,7 +17,7 @@ from threading import Timer
 import requests
 from PIL import Image, ImageChops, ImageStat
 from animation import film
-from . import studio, director, news, crayon
+from . import studio, director, news, crayon, watercolor
 
 ROOT=Path(__file__).resolve().parent
 VERSION='439b98af08b04400f8fd8a8dd19cd773c0c96532'
@@ -182,12 +182,13 @@ def authored(key,shots,s):
 
 
 def program(key,shots,s,feedback):
-    if key=='op09':
+    if key in ('op09','op10'):
         guide(key)
+        engine=watercolor if key=='op10' else crayon
         try:
-            return crayon.program(shots,s,feedback,ask)
+            return engine.program(shots,s,feedback,ask)
         except (ValueError,KeyError,TypeError,AttributeError):
-            raise Rejected('Rasmli kitob sahnalari yaroqsiz') from None
+            raise Rejected(CAT[key]['uz']+' · sahnalar yaroqsiz') from None
     if key=='op08':
         guide(key)
         rows={}
@@ -235,7 +236,7 @@ captions if enabled: """+str(s['subtitles'])+'. Corrections from prior review: '
 
 def audit(key,shots,s,images,*,reviewed=False,metrics=None):
     w,h=film.dimensions(s)
-    separate=key in ('op09','op08','op40','op41','op93') and not reviewed
+    separate=key in ('op10','op09','op08','op40','op41','op93') and not reviewed
     samples=[]
     scale=(480 if separate else 320)/max(w,h)
     tile=(round(w*scale),round(h*scale))
@@ -282,6 +283,8 @@ def audit(key,shots,s,images,*,reviewed=False,metrics=None):
         media=buf.getvalue()
         sequence='Review actual rendered pairs (two frames per shot in row-major order, ignore unused black cells).'
     contract=brief(key,shots,s)
+    if key=='op10':
+        contract+='\n'+watercolor.RULE
     if key=='op09':
         contract+='\n'+crayon.RULE
     if key=='op08':
@@ -313,7 +316,7 @@ def prepare(plan,s,store=None,uid=None):
     ids=keys(s)
     shots=storyboard(plan)
     artwork=authored(ids[0],shots,s) if len(ids)==1 else None
-    if ids in (['op08'],['op09']) and plan.get('cards'):
+    if ids in (['op08'],['op09'],['op10']) and plan.get('cards'):
         for shot,card in zip(shots,plan['cards'],strict=True):
             shot['card']=card
     path='programs/'+str(uid)+'.bin'
@@ -322,6 +325,8 @@ def prepare(plan,s,store=None,uid=None):
         version.append(artwork)
     elif any(key in studio.RULES for key in ids):
         version.append(studio.VERSION)
+    if 'op10' in ids:
+        version.append(watercolor.ENGINE)
     if 'op09' in ids:
         version.append(crayon.ENGINE)
     if 'op08' in ids:
@@ -336,7 +341,7 @@ def prepare(plan,s,store=None,uid=None):
         segment=[x for x in shots if group(x['index'],len(ids),len(shots))==g]
         timeline=[dict(index=x['index'],group=0,p=p,t=p*s['seconds']/len(shots))
                   for x in segment for p in (.25,.73)]
-        directed=(key in studio.RULES or key in ('op08','op09')) and artwork is None
+        directed=(key in studio.RULES or key in ('op08','op09','op10')) and artwork is None
         candidate=None
         approved=None
         failed=[]
@@ -413,10 +418,10 @@ def render(folder,src,s,plan,programs,progress):
         t=now-cuts[i]
         a=max(0,bisect_right(starts,now)-1)//4*4
         timeline.append(dict(index=i,group=group(i,len(programs),len(shots)),t=t,p=t/(cuts[i+1]-cuts[i]),
-                             caption=' '.join(words[a:a+4]) if s['subtitles'] and programs[group(i,len(programs),len(shots))]['key'] not in ('op08','op09') else ''))
+                             caption=' '.join(words[a:a+4]) if s['subtitles'] and programs[group(i,len(programs),len(shots))]['key'] not in ('op08','op09','op10') else ''))
     out=folder/'film.mp4'
     # Leave headroom for both base64 layers in the encrypted GitHub upload.
-    budget=148000 if s.get('style')=='op09' and s['seconds']>45 else 182000
+    budget=148000 if s.get('style') in ('op09','op10') and s['seconds']>45 else 182000
     maxrate=min(4200,int(budget/s['seconds']))
     cmd=['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','-',
          '-i',str(folder/'mix.wav'),'-c:v','libx264','-preset','veryfast','-crf','20','-maxrate',

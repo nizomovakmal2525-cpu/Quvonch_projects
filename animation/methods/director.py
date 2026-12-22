@@ -39,6 +39,8 @@ def continuity(rows):
 
 
 def signature(row):
+    if 'subject' in row:
+        return (row['subject'],row['habitat'],json.dumps(row['drawing']))
     if 'hero' in row:
         return (row['hero'],row['companion'],row['backdrop'],row['action'],json.dumps(row['drawing'],sort_keys=True))
     if row.get('kind'):
@@ -89,7 +91,7 @@ def report(programs,shots,cuts=None,*,music=True,effects=True):
         duration=round(cuts[i+1]-cuts[i],2) if cuts is not None else None
         if duration is not None and (duration>8 or duration<.7):
             risks.add(i)
-        camera=row['camera'] if 'hero' in row else 'grid' if row.get('gridSide') else 'zoom' if row.get('view','vector')!='vector' else row['camera']
+        camera=row['camera'] if 'hero' in row or 'subject' in row else 'grid' if row.get('gridSide') else 'zoom' if row.get('view','vector')!='vector' else row['camera']
         timeline.append(dict(label=row['title'],camera=camera,cue=row['cue'] if effects else None,
                              seconds=duration,at=round(cuts[i],2) if duration is not None else None))
     # A completed visual review is mandatory. Other categories measure the opening,
