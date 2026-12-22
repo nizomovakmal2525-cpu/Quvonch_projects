@@ -119,14 +119,15 @@ function construction(row,i,p,u){
   line(midX-arm,midY+d,midX+arm,midY+d,'#939bbb',2)
  }
  if(n){
-  const gap=Math.min(6,unit*.055);
+  const gap=Math.min(9,unit*.07);
   for(let j=0;j<n*n;j++){
    const a=j%n,b=Math.floor(j/n);
-   const q=clamp((p-.06-.22*j/(n*n))/.34);
-   const off=(1-ease(q))*(1-1.65*q)*unit*.68;
+   const horizontal=i%3===1;
+   const q=clamp((p-.12-.10*(horizontal?b:a)/n)/.48);
+   const off=(1-ease(q))*(1-1.3*q)*Math.min(unit*.94,(side*.98-span)*.5);
    const left=x+a*unit+gap/2,top=y+b*unit+gap/2;
-   const dx=i%3===1?(a%2?-off:off):0,dy=i%3===1?0:(i%3?-off:off);
-   const color=!a&&!b?C[0]:Math.max(a,b)%2?C[1]:C[2];
+   const dx=horizontal?(b%2?-off:off):0,dy=horizontal?0:(a%2?off:-off);
+   const color=C[0];
    rect(left+dx,top+dy,unit-gap,unit-gap,color)
   }
   const bar=y-Math.min(22,unit*.2);
@@ -175,8 +176,10 @@ function spaceView(row,i,p,u){
   dot(midX+(rand(k)-.5)*W*z,midY+(rand(k+410)-.5)*H*z,k%13?1.3:2.7,k%4?'#9298d4':ink)
  }
  const f=row.fieldMetres,goal=next?.fieldMetres||f*.8;
- const zoom=f&&goal?Math.pow(f/goal,ease((p-.48)/.52)):Math.pow(1.55,u);
- const size=side*Math.min(1.8,Math.max(.7,zoom));
+ const ratio=f&&goal?f/goal:1.55;
+ const push=Math.min(1.8,Math.max(.7,ratio));
+ const zoom=push**ease((p-.35)/.52)*(ratio/push)**ease((p-.8)/.2);
+ const size=side*Math.min(3,Math.max(.5,zoom));
  const [x,y]=pose(row.layers[0],u),special=row.view&&row.view!=='vector';
  const dx=special?0:x/100-.5,dy=special?0:y/100-.5;
  const cx=midX-dx*(size-side),cy=midY-dy*(size-side);

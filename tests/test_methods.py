@@ -128,3 +128,18 @@ class Methods(unittest.TestCase):
     def test_missing_artist_does_not_use_ideas(self):
         with self.assertRaisesRegex(methods.Rejected,'GEMINI_API_KEY_3'):
             methods.ask('draw')
+
+    def test_grid_and_camera_controls(self):
+        for key,field,good,bad in [
+            ('op40','gridSide',3,1.5),('op40','gridSide',0,13),
+            ('op41','fieldMetres',500000,-1),('op41','view','vortex','unknown')]:
+            with self.subTest(field=field):
+                validate=methods.studio.validate
+                scene=self.scene(7)
+                scene[field]=good
+                shots=[dict(index=7)]
+                self.assertEqual(validate(key,shots,dict(scenes=[scene]))[7][field],good)
+                self.assertIn(field,methods.studio.scene_schema(key)['properties']['scenes']['items']['required'])
+                scene[field]=bad
+                with self.assertRaises(ValueError):
+                    validate(key,shots,dict(scenes=[scene]))
