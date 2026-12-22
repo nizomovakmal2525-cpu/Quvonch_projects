@@ -15,7 +15,8 @@ def check(browser):
     p.click('.tools .methodsOpen')
     assert p.locator('.methodGrid article').count()==77
     p.select_option('.methodTools select','studio')
-    assert p.locator('.methodGrid article:visible').count()==5
+    assert p.locator('.methodGrid article:visible').count()==6
+    assert p.locator('.newsEditions').count()==1
     p.fill('.methodTools input','Bauhaus')
     assert p.locator('.methodGrid article:visible').count()==1
     p.click('.methodGrid article:visible .methodMedia button')
@@ -32,6 +33,8 @@ def check(browser):
     p.click('#lookCards [data-key=scale]')
     p.wait_for_function("document.getElementById('lookDemo').currentTime>0")
     p.click('#filmShort')
+    p.select_option('#production [name=style]','op08')
+    assert 'QV News' in p.inner_text('#lookCaption') and p.is_visible('#directorInfo')
     p.select_option('#production [name=style]','op40')
     assert p.is_visible('#directorInfo')
     p.select_option('#production [name=mode]','topic')

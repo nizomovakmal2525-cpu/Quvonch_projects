@@ -1,6 +1,6 @@
 const source='https://github.com/lemomo-ai/lemo-opuscar';
 const ref='439b98af08b04400f8fd8a8dd19cd773c0c96532';
-export const studioStyles=new Set(['op40','op41','op44','op76','op93']);
+export const studioStyles=new Set(['op08','op40','op41','op44','op76','op93']);
 export const methods=fetch(new URL('methods.json?v=46',import.meta.url)).then(r=>r.json()).then(rows=>{
   if(rows.length!==77||new Set(rows.map(m=>m.id)).size!==77)throw Error('catalog');
   return rows;
@@ -9,10 +9,10 @@ const node=(tag,text='',className='')=>Object.assign(document.createElement(tag)
 const link=(text,href)=>Object.assign(node('a',text),{href,target:'_blank',rel:'noopener noreferrer'});
 const btn=(text,onclick,cls)=>Object.assign(node('button',text,cls),{type:'button',onclick});
 const fmt=n=>n.toLocaleString('uz-UZ',{maximumFractionDigits:1});
-export function gallery(rows,guest,load,choose){
+export function gallery(rows,guest,load,choose,watch){
   const dialog=node('dialog','','filmDialog methodGallery');
   dialog.setAttribute('aria-label','Usullar');
-  dialog.innerHTML=`<div class="filmTop"><div><small>QUVONCH STUDIO / 4.6</small><h2>Usullar · 77</h2></div>
+  dialog.innerHTML=`<div class="filmTop"><div><small>QUVONCH STUDIO / 4.8.1</small><h2>Usullar · 77</h2></div>
   <button aria-label="Yopish">×</button></div>
   <div class="methodTools"><input type="search" aria-label="Usul qidirish" placeholder="Nom yoki asl raqam…">
   <select aria-label="Usullar toifasi"><option value="">Barcha toifalar</option></select>
@@ -21,7 +21,7 @@ export function gallery(rows,guest,load,choose){
   document.body.append(dialog);
   const $=s=>dialog.querySelector(s),grid=$('.methodGrid'),category=$('select'),q=$('input'),mix=$('.methodMix');
   $('button').onclick=()=>dialog.close();
-  category.add(new Option("✦ Studio · 5 uslub","studio"));
+  category.add(new Option("✦ Studio · 6 uslub","studio"));
   for(const c of new Set(rows.map(x=>x.category)))category.add(new Option(c,c));
   const intro=$('.methodIntro');
   intro.append(link('Lemo-Opuscar by Lemomo (LemoLab)',source),' · ',link('Litsenziya',source+'/blob/'+ref+'/LICENSE'),
@@ -78,10 +78,13 @@ export function gallery(rows,guest,load,choose){
       media.replaceChildren(video);active=video;
     }));
     const body=node('div','','methodContent');
-    if(studioStyles.has(m.id))body.append(node('b','✦ Studio · Kodli animatsiya','studioBadge'));
+    if(m.id==='op08'){
+      body.append(node('b','● 4.8.1 · Sinovda','studioBadge'),node('p','QV News · 120 BPM · Efir grafikasi va alohida SRT','methodStatsIntro'));
+    }else if(studioStyles.has(m.id))body.append(node('b','✦ Studio · Kodli animatsiya','studioBadge'));
     body.append(node('small',String(i+1).padStart(2,'0')+' / 77   ·   '+m.category),
       node('h3',m.uz),link('#'+m.num+' '+m.name+' ↗',source+'/blob/'+ref+'/styles/'+m.slug+'/STYLE.md'),
       link('“'+m.film+'” · '+m.author,'https://lemomo-ai.github.io/lemo-opuscar/styles/'+m.slug+'/'));
+    if(m.id==='op08')body.append(node('div','','newsEditions'));
     if(!guest){
       const actions=node('div','','methodActions');
       const add=btn('+ Aralash',()=>toggle(m));
@@ -97,8 +100,14 @@ export function gallery(rows,guest,load,choose){
     document.getElementById('player').pause();
     dialog.showModal();
     filter();controls();
-    if(guest)return;
     const data=await load().catch(()=>null);
+    const editions=$('.newsEditions');
+    editions.replaceChildren();
+    for(const v of (data?.rows||[]).filter(r=>r.style==='op08').slice(0,3)){
+      const item=btn('▷ '+v.title,()=>{dialog.close();watch(v.src);},'editionLink');
+      editions.append(item);
+    }
+    if(guest)return;
     rows.forEach((m,i)=>{
       const stats=data?.pilot?.styleStats?.[m.id];
       const credits=(data?.rows||[]).filter(v=>v.methods?.includes(m.id)&&v.cost!=null)

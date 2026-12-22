@@ -13,7 +13,7 @@ const states={queued:'Navbatda',working:'Jarayonda',review:'Tasdiqlash',paused:'
 const labels={title:'Sarlavha',script:'Ssenariy',uz:'O‘zbekcha nomi',description:'Tavsif',tags:'Teglar'};
 const cameraNames={push:'Yaqinlashish',track:'Kuzatish',steady:'Barqaror',pan:'Panorama',grid:'Kataklar',zoom:'Masshtab'};
 const cueNames={rise:'Ko‘tarilish',impact:'Zarba',tick:'Chertish',pulse:'Puls',air:'Shamol',quiet:'Sukunat'};
-const moods={wonder:'Kashfiyot',tension:'Taranglik',playful:'Quvnoq',calm:'Sokin'};
+const moods={bulletin:"QV News · 120 BPM",wonder:'Kashfiyot',tension:'Taranglik',playful:'Quvnoq',calm:'Sokin'};
 export function directorPanel(d){
   const box=node('details','','director47');
   const summary=node('summary','AI Director · '+d.timeline.length+' sahna');
@@ -79,7 +79,7 @@ const form=`
 
 export async function setup(vault,catalog,refresh){
   const guest=!!vault.reader,load=await media(vault);
-  const {methods,gallery,studioStyles}=await import('./methods.js?v=47');
+  const {methods,gallery,studioStyles}=await import('./methods.js?v=48');
   const rows=await methods.catch(()=>[]);
   const names=Object.fromEntries(rows.map(m=>[m.id,m.uz]));
   const methodName=(style,mix)=>style==='opMix'?mix.split(',').map(id=>names[id]).join(' → '):
@@ -132,6 +132,7 @@ export async function setup(vault,catalog,refresh){
     }else demo.pause();
     const title=methodName(key,input('mix').value);
     $('#lookCaption').textContent=title?(studioStyles.has(key)?'✦ Studio · '+title+' · Har bir gap uchun alohida chizma.':title)+' · Ovozdan oldin kadrlar tekshiriladi.':looks[key]?looks[key][1]+' · 3 s namuna':key==='auto'?'Gemini mavzuga mos uslubni tanlaydi. Namuna uchun uslubni bosing.':'Avvalgi animatsiya uslubi';
+    if(key==='op08')$('#lookCaption').textContent='QV News · Efir rejasi, raqamlar va xulosa. Subtitrni tanlasangiz, alohida SRT faylini navbatdan olasiz.';
     const mode=input('mode').value;
     input('topic').parentNode.hidden=!['topic','script'].includes(mode);
     input('script').parentNode.hidden=mode!=='script';
@@ -289,6 +290,10 @@ export async function setup(vault,catalog,refresh){
       if(looks[style])card.append(node('small',looks[style][0]+' · '+(row?.ratio||j.settings?.ratio||'')));
       const report=row?.director||j.director;
       if(report?.timeline?.length&&report.scores)card.append(directorPanel(report));
+      if(row&&!guest&&report?.srt)controls.append(button('↓ Subtitr · SRT',()=>{
+        const a=node('a'),url=URL.createObjectURL(new Blob([report.srt],{type:'application/x-subrip;charset=utf-8'}));
+        a.href=url;a.download='QV-'+j.id+'.srt';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+      }));
       if(row)controls.append(button('▷ Tomosha qilish',async()=>{
         dialog.close();await refresh();location.hash=encodeURIComponent(row.src);window.onhashchange();
       }));
@@ -383,6 +388,9 @@ export async function setup(vault,catalog,refresh){
     const show=gallery(rows,guest,load,(key,mix)=>{
       if(dialog.open)selectMethod(key,mix);
       else open(false,[key,mix]);
+    },async src=>{
+      if(dialog.open)dialog.close();
+      await refresh();location.hash=encodeURIComponent(src);window.onhashchange();
     });
     for(const b of document.querySelectorAll('.methodsOpen,#seeMethods')){
       b.hidden=false;
