@@ -281,14 +281,22 @@ function infrared(row,p,u){
  const sx=midX-side/2,sy=midY-side/2;
  c.drawImage(sensor,sx,sy,side,side);
  if(row.mode==='scan'){
-  const edge=sx+side*u;
-  c.save();c.beginPath();c.rect(edge,sy,side*(1-u),side);c.clip();
+  const edge=sx+side*p;
+  c.save();c.beginPath();c.rect(edge,sy,side*(1-p),side);c.clip();
   rect(sx,sy,side,side,'#231d28');picture(row,midX,midY,side,u);c.restore();line(edge,sy,edge,sy+side,ink)
  }
  const tx=sx+mx*side,ty=sy+my*side;
  dot(tx,ty,16,ink,2);line(tx-25,ty,tx+25,ty,ink);line(tx,ty-25,tx,ty+25,ink);
  for(let j=0;j<256;j++)rect(sx+side-20,sy+side*(1-j/256),14,-side/256-1,'rgb('+lut[j].join(',')+')');
- text('IR / SIM   '+Math.round(level/255*100)+'%',W-44,H*.068,21,accent,'right')
+ text('IR / SIM',W-44,H*.068,21,accent,'right');
+ text('100%',sx+side-30,sy+24,20,ink,'right');
+ text('0%',sx+side-30,sy+side-8,20,ink,'right');
+ const right=wide||mx<.48,ex=wide?W*.63:midX+(right?1:-1)*side*.35;
+ const ey=wide?midY:sy-32;
+ line(tx,ty,ex,ey,ink,1.6);
+ const align=wide?'left':right?'right':'left';
+ text(row.title,ex,ey-43,26,ink,align,wide?W*.32:side*.75);
+ text((level/2.55).toFixed(1)+'%',ex,ey-9,25,accent,align)
 }
 return (ctx,i,p)=>{
  c=ctx;c.scale(w/W,h/H);c.lineJoin='round';c.lineCap='round';c.drawImage(sheet,0,0);
@@ -296,7 +304,11 @@ return (ctx,i,p)=>{
  if(blue)blueprint(row,i,p,u);
  else if(scope)scopeView(row,p,u);
  else if(space)spaceView(row,i,p,u);
- else if(thermal)infrared(row,p,u);
+ else if(thermal){
+  infrared(row,p,u);
+  text('● REC   '+String(i+1).padStart(2,'0'),42,H*.069,22,accent,'left');
+  return
+ }
  else{
 
   construction(row,i,p,u);

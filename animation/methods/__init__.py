@@ -207,7 +207,7 @@ captions if enabled: """+str(s['subtitles'])+'. Corrections from prior review: '
 
 def audit(key,shots,s,images,*,reviewed=False,metrics=None):
     w,h=film.dimensions(s)
-    separate=key in ('op40','op41') and not reviewed
+    separate=key in ('op40','op41','op93') and not reviewed
     samples=[]
     scale=(480 if separate else 320)/max(w,h)
     tile=(round(w*scale),round(h*scale))
@@ -255,9 +255,11 @@ def audit(key,shots,s,images,*,reviewed=False,metrics=None):
         sequence='Review actual rendered pairs (two frames per shot in row-major order, ignore unused black cells).'
     contract=brief(key,shots,s)
     if key in studio.RULES and not reviewed:
-        contract+='\nPortrait Studio adaptation: '+studio.RULES[key]+' Evaluate the illustrated action, readability and characteristic style. The sample film story, props and landscape framing are not required.'
+        contract+='\nStudio adaptation: '+studio.RULES[key]+' Evaluate the illustrated action, readability and characteristic style. The sample film story, props and landscape framing are not required.'
     if metrics is not None:
         sequence+=' Evaluate audience attention using the narration and rendered action. Set hook true if the opening image and first seven spoken words create immediate curiosity. List absolute indices at risk of losing attention due to repetition, unclear action or slow pacing in risks.'
+    if metrics is not None:
+        sequence+=' Include hook (boolean) and risks (array of absolute shot indices) alongside approved and fix in your JSON.'
     report=json.loads(ask(contract+'\n'+sequence+"""
 Fail any shot missing key visual rules, blank, repetitive, unrelated to narration or poorly composed.
 Do not approve on labels alone. Return JSON {"approved":[absolute indices of ONLY passing shots],

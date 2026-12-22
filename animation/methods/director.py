@@ -92,8 +92,14 @@ def report(programs,shots,cuts=None,*,music=True,effects=True):
     # scene pacing and variation independently of the number of repair attempts.
     n=len(rows)
     distinct=len(set(signature(r) for r in rows))
+    # Distinct pictures alone do not guarantee a varied cut. Reward camera and
+    # arrangement changes, with dedicated layouts counted as different treatments.
+    treatments={(r.get('gridSide') or r.get('view') or r.get('mode'),t['camera'],
+                 tuple(part['shape'][:1] if part['shape'].startswith(('M','m')) else part['shape']
+                       for part in r['layers'][:3])) for r,t in zip(rows,timeline)}
+    variation=round(12*distinct/n+8*min(1,len(treatments)/min(4,n)))
     scores=dict(visual=35,hook=20 if hook else 0,pace=round(25*(1-len(risks)/n)),
-                variety=round(20*distinct/n))
+                variety=variation)
     return dict(score=sum(scores.values()),scores=scores,timeline=timeline,risks=sorted(risks),
                 mood=Counter(r['mood'] for r in rows).most_common(1)[0][0] if music else None,
                 repairs=sum(p.get('repairs',0) for p in programs))
