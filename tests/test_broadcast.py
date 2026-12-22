@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 from pathlib import Path
 import sys
 import unittest
@@ -46,3 +48,25 @@ class Broadcast(unittest.TestCase):
         text=news.srt('one two three four five six seven'.split(),[.15,1,2,3,4,5,6.03],7)
         self.assertIn('00:00:00,150 --> 00:00:06,030',text)
         self.assertTrue(text.endswith('00:00:06,030 --> 00:00:07,000\nseven\n'))
+
+    @unittest.skipUnless(shutil.which('node'),'requires Node')
+    @patch.object(methods,'guide')
+    def test_canvas_boundaries(self,guide):
+        for i in range(3):
+            command,plan=news_samples.order(i)
+            shots=methods.storyboard(plan)
+            for shot,card in zip(shots,plan['cards'],strict=True):
+                shot['card']=card
+            s=command['settings']
+            program=methods.program('op08',shots,s,'')
+            subprocess.run(['node','-e',"""
+const [w,h,program]=JSON.parse(require('fs').readFileSync(0,'utf8'));
+const ctx=new Proxy({
+  arc(x,y,r){if(!(r>=0))throw Error('Invalid radius')},
+  createLinearGradient(){return {addColorStop(){}}}
+},{get:(obj,key)=>obj[key]??(()=>{})});
+const draw=new Function('w','h','shots','design',program.code)(w,h,[],program.design);
+for(const id of Object.keys(program.design.rows))
+  for(const p of [0,.001,.03,.05,.1,.15,.25,.4,.73,.85,.99,1])
+    draw(ctx,+id,p,p*5);
+"""],input=json.dumps([*methods.film.dimensions(s),program]),text=True,check=True)
