@@ -11,6 +11,37 @@ const button=(text,fn,cls='')=>Object.assign(node('button',text,cls),{onclick:fn
 const fmt=n=>Number(n).toLocaleString('uz-UZ',{maximumFractionDigits:1});
 const states={queued:'Navbatda',working:'Jarayonda',review:'Tasdiqlash',paused:'Pauzada',ready:'Tayyor',error:'Xato',cancelled:'Bekor qilingan'};
 const labels={title:'Sarlavha',script:'Ssenariy',uz:'O‘zbekcha nomi',description:'Tavsif',tags:'Teglar'};
+const cameraNames={push:'Yaqinlashish',track:'Kuzatish',steady:'Barqaror',pan:'Panorama',grid:'Kataklar',zoom:'Masshtab'};
+const cueNames={rise:'Ko‘tarilish',impact:'Zarba',tick:'Chertish',pulse:'Puls',air:'Shamol',quiet:'Sukunat'};
+const moods={wonder:'Kashfiyot',tension:'Taranglik',playful:'Quvnoq',calm:'Sokin'};
+export function directorPanel(d){
+  const box=node('details','','director47');
+  const summary=node('summary','AI Director · '+d.timeline.length+' sahna');
+  summary.append(node('b',d.score+' / 100'));
+  box.append(summary);
+  const stats=node('div','','directorStats');
+  for(const [key,label,max] of [['visual','Kadrlar',35],['hook','Kirish',20],['pace','Sur’at',25],['variety','Xilma-xillik',20]]){
+    const stat=node('div',label);
+    stat.append(node('strong',d.scores[key]+' / '+max));
+    stats.append(stat);
+  }
+  const warnings=d.risks.length?'Qayta ko‘rish tavsiya etiladi · '+d.risks.map(i=>i+1).join(', '):'Sur’at bo‘yicha ogohlantirish yo‘q';
+  box.append(stats,node('p','Musiqa · '+(moods[d.mood]||'O‘chiq')+'  /  Qayta ishlash · '+d.repairs),
+    node('p',warnings),node('p','Kirish va qiziqish bahosi AI taxmini. Haqiqiy ko‘rishlar YouTube Analytics bo‘limida.'));
+  const list=node('ol','','directorTimeline');
+  d.timeline.forEach((shot,i)=>{
+    const item=node('li');
+    const time=Math.floor(shot.at);
+    const clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
+    item.append(node('time',clock),node('b',shot.label),node('span',shot.seconds+' s'));
+    item.append(node('span',(cameraNames[shot.camera]||'Kamera')+' · '+(cueNames[shot.cue]||'Effekt o‘chiq')));
+    if(d.risks.includes(i))item.className='directorRisk';
+    list.append(item);
+  });
+  box.append(list);
+  return box;
+}
+
 const form=`
 <div class="filmLine"><b>Yangi video</b><button type="button" id="filmReset">Quvonch Standard</button></div>
 <label>Manba<select name="mode"><option value="auto">Smart AI · Avtomatik</option><option value="ideas">AI g‘oyalardan tanlash</option><option value="topic">O‘z mavzum</option><option value="script">Tayyor ssenariy</option></select></label>
@@ -24,6 +55,9 @@ const form=`
 <input type="hidden" name="mix"><div id="lookCards"></div>
 <video id="lookDemo" muted loop playsinline hidden aria-label="Uslub namunasi"></video>
 <p id="lookCaption"></p>
+<div id="directorInfo" class="director47" hidden><b>✦ AI Director · 4.7</b>
+<p>Har bir sahna uchun kamera va ovoz tanlanadi. Kadrlar Bella’dan oldin tekshiriladi. Kerak bo‘lsa, sahna bir marta qayta chiziladi.</p>
+<p>Tayyor videoning bahosi va sahnalar jadvali navbatda ko‘rinadi.</p></div>
 </div>
 <div class="filmLine"><button id="filmShort" type="button">Shorts · ≈55 s</button><button id="filmLong" type="button">Uzun · ≈3 daqiqa</button></div>
 <div class="filmGrid">
@@ -83,6 +117,8 @@ export async function setup(vault,catalog,refresh){
     $('#filmShort').classList.toggle('current',input('ratio').value==='9:16');
     $('#filmLong').classList.toggle('current',wide);
     const key=input('style').value;
+    const mix=input('mix').value.split(',');
+    $('#directorInfo').hidden=!(studioStyles.has(key)||key==='opMix'&&mix.every(id=>studioStyles.has(id)));
     const demo=$('#lookDemo');
     for(const item of $('#lookCards').children)item.setAttribute('aria-pressed',item.dataset.key===key);
     demo.hidden=!looks[key];
@@ -251,6 +287,8 @@ export async function setup(vault,catalog,refresh){
       const title=methodName(style,j.settings?.mix||row?.methods?.join(',')||'');
       if(title)card.append(node('small',title+' · '+(row?.ratio||j.settings?.ratio||'')));
       if(looks[style])card.append(node('small',looks[style][0]+' · '+(row?.ratio||j.settings?.ratio||'')));
+      const report=row?.director||j.director;
+      if(report?.timeline?.length&&report.scores)card.append(directorPanel(report));
       if(row)controls.append(button('▷ Tomosha qilish',async()=>{
         dialog.close();await refresh();location.hash=encodeURIComponent(row.src);window.onhashchange();
       }));

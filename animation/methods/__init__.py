@@ -350,7 +350,7 @@ def render(folder,src,s,plan,programs,progress):
     direction=director.track(programs,shots)
     starts,cuts=film.soundtrack(folder,src,s,text,[plan['scenes'][shot['scene']] for shot in shots],direction=direction)
     if direction:
-        plan['director']=director.report(programs,shots,cuts)
+        plan['director']=director.report(programs,shots,cuts,music=s["music"],effects=s["effects"])
     fps=s['fps']
     timeline=[]
     for k in range(round(s['seconds']*fps)):

@@ -77,3 +77,14 @@
 .methodGallery button:disabled{opacity:.5}
 @media(max-width:540px){.methodMix,.methodTools{padding:0 10px 7px;gap:4px}.methodGallery button{font-size:12px;padding:7px}.methodScroll{padding:0 10px 10px}.methodGallery .methodMix button{font-size:11px;padding:6px}}
 .studioBadge{align-self:flex-start;color:#5434b1;font-size:12px;background:#efebff;border-radius:7px;padding:5px 9px}
+
+.filmDialog .director47{margin:10px 0;padding:13px 15px;border-radius:14px;background:#f3f1ff;border:1px solid #e0dbff;color:#343059;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.director47 summary{cursor:pointer;font-weight:700;color:#453c89}
+.director47 summary b{float:right;color:#37258a;font-variant-numeric:tabular-nums}
+.director47 .directorStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;margin:12px 0;clear:both}
+.directorStats div{border-radius:9px;padding:8px;background:white;color:#656080;font-size:12px}
+.directorStats strong{display:block;color:#242049;font-size:16px}
+.director47 .directorTimeline{max-height:270px;overflow:auto;padding:0;margin:10px 0 0}
+.directorTimeline li{display:grid;grid-template-columns:38px 1fr auto;gap:2px 8px;padding:9px 6px;border-top:1px solid #dcd6f4;font-variant-numeric:tabular-nums}
+.directorTimeline li span:last-child{grid-column:2/-1;color:#635d85;font-size:12px}
+.directorTimeline .directorRisk{background:#fff3d8;color:#783a08}

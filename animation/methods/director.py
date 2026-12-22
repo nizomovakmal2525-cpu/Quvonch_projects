@@ -72,7 +72,7 @@ def track(programs,shots):
     return [rows[s['index']] for s in shots]
 
 
-def report(programs,shots,cuts=None):
+def report(programs,shots,cuts=None,*,music=True,effects=True):
     rows=track(programs,shots)
     if not rows:
         return None
@@ -85,7 +85,8 @@ def report(programs,shots,cuts=None):
         duration=round(cuts[i+1]-cuts[i],2) if cuts is not None else None
         if duration is not None and (duration>8 or duration<.7):
             risks.add(i)
-        timeline.append(dict(label=row['title'],camera=row['camera'],cue=row['cue'],
+        camera='grid' if row.get('gridSide') else 'zoom' if row.get('view','vector')!='vector' else row['camera']
+        timeline.append(dict(label=row['title'],camera=camera,cue=row['cue'] if effects else None,
                              seconds=duration,at=round(cuts[i],2) if duration is not None else None))
     # A completed visual review is mandatory. Other categories measure the opening,
     # scene pacing and variation independently of the number of repair attempts.
@@ -94,5 +95,5 @@ def report(programs,shots,cuts=None):
     scores=dict(visual=35,hook=20 if hook else 0,pace=round(25*(1-len(risks)/n)),
                 variety=round(20*distinct/n))
     return dict(score=sum(scores.values()),scores=scores,timeline=timeline,risks=sorted(risks),
-                mood=Counter(r['mood'] for r in rows).most_common(1)[0][0],
+                mood=Counter(r['mood'] for r in rows).most_common(1)[0][0] if music else None,
                 repairs=sum(p.get('repairs',0) for p in programs))

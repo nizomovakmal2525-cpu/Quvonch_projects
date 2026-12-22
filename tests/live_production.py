@@ -33,6 +33,7 @@ def check(browser):
     p.wait_for_function("document.getElementById('lookDemo').currentTime>0")
     p.click('#filmShort')
     p.select_option('#production [name=style]','op40')
+    assert p.is_visible('#directorInfo')
     p.select_option('#production [name=mode]','topic')
     p.fill('#production [name=topic]',topic)
     p.click('#filmCreate')
