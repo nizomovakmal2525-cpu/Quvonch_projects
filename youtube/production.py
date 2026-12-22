@@ -83,6 +83,8 @@ Choose the actual object mentioned there as symbol. The label should be a key fa
 For a relevant close-up use cutaway from jet, phones, quiet, chip, air, burst, flat, trace, shift, zero, solar, motor, gear, brake, night, lights, energy. Otherwise set cutaway to none. Do not use irrelevant shots.
 Brief {json.dumps({k:c.get(k) for k in ('topic','category','mode','script','variation')},ensure_ascii=False)}
 Avoid these titles {json.dumps(avoid[-100:],ensure_ascii=False)}"""
+    if key=='op08':
+        prompt+=' Write a fact-checked science bulletin with one short sentence per paragraph. Open with a startling question and preview the items. Use a new concrete fact for each middle paragraph. Conclude with a concise recap. Never present a scenario as breaking news.'
     if s.get('style')=='auto':
         shape['properties']['style']=dict(type='STRING',enum=list(film.styles.COLORS))
         shape['required'].append('style')
@@ -309,7 +311,7 @@ def process(store,state,j,c,v,old):
         j.update(status='review',stage='Tasdiq kutilmoqda',progress=18)
         return
     def current():
-        if j.get('sample') and os.getenv('MODE')=='samples' and j.get('cached') and s['publish']=='library':
+        if j.get('sample') and (os.getenv('MODE')=='samples' and j.get('cached') or os.getenv('MODE')=='news-samples' and j.get('newsDemo') and s.get('style')=='op08') and s['publish']=='library':
             return True
         if j.get('pilotDay'):
             cfg=pilot.settings(store.sync)
@@ -326,7 +328,7 @@ def process(store,state,j,c,v,old):
         return
     programs=None
     if methods.keys(s):
-        step('AI Director · Sahna va sifat tekshiruvi' if s['style'] in methods.studio.RULES
+        step('AI Director · Sahna va sifat tekshiruvi' if s['style'] in methods.studio.RULES or s['style']=='op08'
              else 'Usul · Yo‘riqnoma va kadrlar tekshiruvi',20)
         programs=methods.prepare(p,s,store,uid)
         if not current():

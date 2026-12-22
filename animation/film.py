@@ -108,7 +108,21 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
         part=audio[start:start+int(length*hz)]
         t=np.arange(len(part))/hz
         part+=amp*np.sin(math.tau*(f*t+slide*t*t))*np.exp(-4*t/length)*np.minimum(1,t*100)
-    if s['music'] and direction:
+    bulletin=s.get('style')=='op08'
+    if s['music'] and bulletin:
+        # Original two-bar D minor desk theme at 120 BPM.
+        for i,at in enumerate(np.arange(0,seconds,.25)):
+            root=[146.83,116.54,130.81,110][i//8%4]
+            factor=.68 if at>seconds*.45 else 1
+            f=root*[2,3,4,3][i%4]
+            note(at,f,.19,.031*factor)
+            note(at,f*2,.11,.011*factor)
+            if i%2==0:
+                note(at,root/2,.41,.042)
+                note(at,86 if i%4==0 else 196,.13,.042,-160)
+            if i%8==0:
+                for mult in [1,1.5,2]:note(at,root*mult,1.85,.018)
+    elif s['music'] and direction:
         from collections import Counter
         mood=Counter(row['mood'] for row in direction).most_common(1)[0][0]
         beat,root,steps={
@@ -131,6 +145,21 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
+            if bulletin and direction:
+                kind=direction[i]['kind']
+                span=cuts[i+1]-at
+                note(at,135,.32,.073,-155)
+                if i in (0,n-1):
+                    for j,f in enumerate((587,880,1175)):
+                        note(at+min(span*.68,(1.5 if not i else 0)+j*.42),f,.28,.047)
+                elif kind=='board':
+                    for j in range(5):note(at+.06*j,680+43*j,.045,.039,-360)
+                elif kind=='verdict':
+                    note(at+.21,165,.24,.072,-180)
+                    note(at+.22,1050,.05,.032)
+                else:
+                    for j in range(7):note(at,200+17*j,.34,.012,480)
+                continue
             if direction:
                 cue=direction[i]['cue']
                 span=cuts[i+1]-at

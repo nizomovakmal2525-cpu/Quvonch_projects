@@ -39,6 +39,8 @@ def continuity(rows):
 
 
 def signature(row):
+    if row.get('kind'):
+        return (row['kind'],row['value'],row['unit'])
     if row.get('gridSide'):
         return ('grid',row['gridSide'])
     if row.get('view','vector')!='vector':

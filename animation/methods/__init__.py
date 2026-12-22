@@ -17,7 +17,7 @@ from threading import Timer
 import requests
 from PIL import Image, ImageChops, ImageStat
 from animation import film
-from . import studio, director
+from . import studio, director, news
 
 ROOT=Path(__file__).resolve().parent
 VERSION='439b98af08b04400f8fd8a8dd19cd773c0c96532'
@@ -182,6 +182,21 @@ def authored(key,shots,s):
 
 
 def program(key,shots,s,feedback):
+    if key=='op08':
+        guide(key)
+        rows={}
+        for start in range(0,len(shots),12):
+            batch=shots[start:start+12]
+            if not feedback and all('card' in x for x in batch):
+                data=dict(scenes=[dict(x['card'],index=x['index']) for x in batch])
+            else:
+                raw=ask(news.prompt(batch,s['language'],feedback),schema=news.SCHEMA)
+                data=json.loads(raw)
+            try:
+                rows.update(news.validate(batch,data))
+            except (KeyError,ValueError,TypeError,AttributeError):
+                raise Rejected('Yangiliklar grafikasi uchun ma’lumot xato') from None
+        return news.compile_program(rows,s['language'])
     if key in studio.RULES:
         guide(key)
         rows={}
@@ -214,7 +229,7 @@ captions if enabled: """+str(s['subtitles'])+'. Corrections from prior review: '
 
 def audit(key,shots,s,images,*,reviewed=False,metrics=None):
     w,h=film.dimensions(s)
-    separate=key in ('op40','op41','op93') and not reviewed
+    separate=key in ('op08','op40','op41','op93') and not reviewed
     samples=[]
     scale=(480 if separate else 320)/max(w,h)
     tile=(round(w*scale),round(h*scale))
@@ -261,6 +276,8 @@ def audit(key,shots,s,images,*,reviewed=False,metrics=None):
         media=buf.getvalue()
         sequence='Review actual rendered pairs (two frames per shot in row-major order, ignore unused black cells).'
     contract=brief(key,shots,s)
+    if key=='op08':
+        contract+='\n'+news.RULE+' Review the studio edition. The opening and closing narration accompany the rundown and recap. Dateline is edition date, not an event date. Assess the single-language layout and chosen ratio. Check facts against the supplied script.'
     if key in studio.RULES and not reviewed:
         contract+='\nStudio adaptation: '+studio.RULES[key]+' Evaluate the illustrated action, readability and characteristic style. The sample film story, props and landscape framing are not required.'
     if metrics is not None:
@@ -288,12 +305,17 @@ def prepare(plan,s,store=None,uid=None):
     ids=keys(s)
     shots=storyboard(plan)
     artwork=authored(ids[0],shots,s) if len(ids)==1 else None
+    if ids==['op08'] and plan.get('cards'):
+        for shot,card in zip(shots,plan['cards'],strict=True):
+            shot['card']=card
     path='programs/'+str(uid)+'.bin'
     version=[VERSION,shots,s,ids]
     if artwork:
         version.append(artwork)
     elif any(key in studio.RULES for key in ids):
         version.append(studio.VERSION)
+    if 'op08' in ids:
+        version.append(news.ENGINE)
     fingerprint=hashlib.sha256(json.dumps(version,sort_keys=True).encode()).hexdigest()
     if store:
         cache=json.loads(store.read(path,True) or '{}')
@@ -304,7 +326,7 @@ def prepare(plan,s,store=None,uid=None):
         segment=[x for x in shots if group(x['index'],len(ids),len(shots))==g]
         timeline=[dict(index=x['index'],group=0,p=p,t=p*s['seconds']/len(shots))
                   for x in segment for p in (.25,.73)]
-        directed=key in studio.RULES and artwork is None
+        directed=(key in studio.RULES or key=='op08') and artwork is None
         candidate=None
         approved=None
         failed=[]
@@ -371,6 +393,8 @@ def render(folder,src,s,plan,programs,progress):
     starts,cuts=film.soundtrack(folder,src,s,text,[plan['scenes'][shot['scene']] for shot in shots],direction=direction)
     if direction:
         plan['director']=director.report(programs,shots,cuts,music=s["music"],effects=s["effects"])
+    if s['style']=='op08' and s['subtitles']:
+        plan['director']['srt']=news.srt(words,starts,s['seconds'])
     fps=s['fps']
     timeline=[]
     for k in range(round(s['seconds']*fps)):
@@ -379,7 +403,7 @@ def render(folder,src,s,plan,programs,progress):
         t=now-cuts[i]
         a=max(0,bisect_right(starts,now)-1)//4*4
         timeline.append(dict(index=i,group=group(i,len(programs),len(shots)),t=t,p=t/(cuts[i+1]-cuts[i]),
-                             caption=' '.join(words[a:a+4]) if s['subtitles'] else ''))
+                             caption=' '.join(words[a:a+4]) if s['subtitles'] and programs[group(i,len(programs),len(shots))]['key']!='op08' else ''))
     out=folder/'film.mp4'
     # Leave headroom for both base64 layers in the encrypted GitHub upload.
     maxrate=min(4200,int(182000/s['seconds']))
