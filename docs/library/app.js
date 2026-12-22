@@ -23,13 +23,13 @@ const vault=window.studio;
 const viewer=!!vault.reader;
 const styleNames={scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',blueprint:'Texnik chizma',wave:'To‘lqinlar',classic:'Quvonch Classic'};
 for(const [key,title] of Object.entries(styleNames))document.getElementById('styleKind').add(new Option(title,key));
-import('./methods.js?v=49').then(m=>m.methods).then(rows=>{
+import('./methods.js?v=50').then(m=>m.methods).then(rows=>{
   for(const {id,uz,num} of [...rows,{id:'opMix',uz:'Aralash usullar'}]){
     styleNames[id]=uz;
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=12').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=13').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
