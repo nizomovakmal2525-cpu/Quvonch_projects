@@ -21,7 +21,7 @@ jobs:
     steps:
       - name: Test one role on a public example
         env:
-          KEY: ${{ secrets[matrix.credential] }}
+          KEY: ${{ secrets[matrix.credential] || (matrix.role == 'script' && secrets.GEMENI_API_KEY_2) || '' }}
           ROLE: ${{ matrix.role }}
         run: |
           python - <<'PY'
@@ -38,6 +38,12 @@ jobs:
               def redirect_request(self,*args):
                   return None
           try:
+              import re
+              base='https://generativelanguage.googleapis.com/v1beta/'
+              listing=urllib.request.Request(base+'models?pageSize=100',headers={'x-goog-api-key':key})
+              with urllib.request.build_opener(Direct).open(listing,timeout=30) as res:
+                  names=[m['name'] for m in json.load(res)['models'] if 'generateContent' in m.get('supportedGenerationMethods',[]) and re.fullmatch(r'models/gemini-[0-9.]+-flash[-a-z0-9.]*',m['name'])]
+              print('::notice::'+role+' '+', '.join(names))
               body=dict(contents=[dict(parts=[dict(text=prompts[role]+' Answer in under 15 words.')])],
                         generationConfig=dict(maxOutputTokens=64,thinkingConfig=dict(thinkingBudget=0)))
               req=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
