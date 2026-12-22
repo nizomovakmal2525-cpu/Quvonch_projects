@@ -180,7 +180,8 @@ function spaceView(row,i,p,u){
  const push=Math.min(1.8,Math.max(.7,ratio));
  const zoom=push**ease((p-.35)/.52)*(ratio/push)**ease((p-.8)/.2);
  const size=side*Math.min(3,Math.max(.5,zoom));
- const [x,y]=pose(row.layers[0],u),special=row.view&&row.view!=='vector';
+ const special=row.view&&row.view!=='vector';
+ const [x,y]=special?[50,50]:pose(row.layers[0],u);
  const dx=special?0:x/100-.5,dy=special?0:y/100-.5;
  const cx=midX-dx*(size-side),cy=midY-dy*(size-side);
  const tx=midX+dx*side,ty=midY+dy*side;

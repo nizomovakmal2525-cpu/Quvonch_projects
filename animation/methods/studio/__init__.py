@@ -37,6 +37,8 @@ Optional numeric fields: angle (initial degrees), dx,dy (displacement over shot)
 scale (final size multiplier), endHeat (thermal only). Use angle for lines and arrows, pointing right at zero.
 Keep x and y within 0..100, w and h within 1..100 even for lines, scale 0.1..4 (default 1), endHeat 0..4.
 Animate at least two meaningful parts per scene, leaving them within the stage. Vary motion, close-ups and compositions.
+For built-in layouts (gridSide > 0 or view cyclone/vortex/flight) return layers=[] because
+the renderer supplies all moving parts. All other scenes require illustrated layers as above.
 Only use mode for thermal (scan, spread, meter), signal for oscilloscope. Do not invent measurements.
 Shots: {json.dumps(shots,ensure_ascii=False)}
 Previous quality feedback: {feedback[:600]}"""
@@ -54,8 +56,12 @@ def validate(key,shots,data):
         raise ValueError('missing or reordered shot')
     result={}
     for scene in scenes:
-        layers=scene['layers']
-        if not 3<=len(layers)<=24:
+        # The procedural layouts animate their own geometry. The ordinary vector
+        # layout needs motion in its layers. Both still undergo rendered frame checks.
+        built_in=(key=='op40' and scene.get('gridSide',0)>0) or (
+            key=='op41' and scene.get('view','vector') in VIEWS[1:])
+        layers=[] if built_in else scene['layers']
+        if not built_in and not 3<=len(layers)<=24:
             raise ValueError('need 3 to 24 visible drawing parts')
         out=[]
         for item in layers:
@@ -73,10 +79,6 @@ def validate(key,shots,data):
             if type(part['color']) is not int:
                 raise ValueError('invalid palette index')
             out.append(part)
-        # The procedural layouts animate their own geometry. The ordinary vector
-        # layout needs motion in its layers. Both still undergo rendered frame checks.
-        built_in=(key=='op40' and scene.get('gridSide',0)>0) or (
-            key=='op41' and scene.get('view','vector') in VIEWS[1:])
         if not built_in and not any(abs(a['dx'])+abs(a['dy'])+abs(a['turn'])+abs(a['scale']-1)+(abs(a['endHeat']-a['color']) if key=='op93' else 0)>.05 for a in out):
             raise ValueError('static drawing')
         row=dict(layers=out)

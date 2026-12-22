@@ -143,3 +143,12 @@ class Methods(unittest.TestCase):
                 scene[field]=bad
                 with self.assertRaises(ValueError):
                     validate(key,shots,dict(scenes=[scene]))
+
+    def test_procedural_geometry_is_generated_only_by_renderer(self):
+        for key,layout in [('op40',dict(gridSide=4)),('op41',dict(view='cyclone'))]:
+            row=dict(self.scene(0),layers=[],**layout)
+            self.assertEqual(methods.studio.validate(key,[dict(index=0)],dict(scenes=[row]))[0]['layers'],[])
+            for field in layout:
+                del row[field]
+            with self.assertRaises(ValueError):
+                methods.studio.validate(key,[dict(index=0)],dict(scenes=[row]))
