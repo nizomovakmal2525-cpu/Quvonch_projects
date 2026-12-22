@@ -1,6 +1,4 @@
 """Three library-only QV editions. Persistent IDs preserve Bella billing checkpoints."""
-import hashlib
-import tempfile
 import json
 import os
 import time
@@ -96,19 +94,10 @@ def main():
             row=next(r for r in state['rows'] if r['id']==uid)
             if not j.get('newsDemo') or row['style']!='op08':
                 raise ValueError('Wrong edition')
-            with tempfile.TemporaryDirectory() as tmp:
-                out=Path(tmp)/'edition.mp4'
-                video=store.read(uid+'.mp4')
-                if hashlib.sha256(video).hexdigest()!=row['digest']:
-                    raise ValueError('Unexpected file')
-                out.write_bytes(video)
-                at=prod.methods.news.cover_time(j['director'])
-                poster=prod.film.verify(out,dict(j['settings'],seconds=row['seconds']),poster_at=at).read_bytes()
-                for prefix in ('','view/'):
-                    path=prefix+uid+'.jpg'
-                    if store.read(path)!=poster:
-                        store.write(path,poster)
-            print(f"::notice::QV {i+1} ready {j['director']['score']}/100 {row['seconds']:.2f}s cover {at}s {j['director']['scores']}")
+            if not j.get('newsRail'):
+                prod.redraw(store,state,uid)
+                state=store.load()
+            print(f"::notice::QV {i+1} ready {j['director']['score']}/100 {row['seconds']:.2f}s {j['director']['scores']}")
             continue
         if j['plan']!=plan or j['settings']!=c['settings'] or not j.get('newsDemo'):
             raise ValueError('Edition changed')

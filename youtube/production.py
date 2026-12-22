@@ -384,12 +384,13 @@ def redraw(store,state,uid):
     row=next(r for r in state['rows'] if r['id']==uid)
     s=dict(j['settings'])
     validate(s)
-    plan=j['plan']
+    plan=dict(j['plan'])
     ids=methods.keys(s)
+    bulletin=ids==['op08'] and j.get('newsDemo') and plan.get('cards')
     if (not j.get('cached') or j['status']!='ready' or row.get('eligible')
             or row.get('publishMode')!='library' or s['publish']!='library'
             or len(ids)!=1 or row['style']!=ids[0] or plan['script']!=row['script']
-            or not methods.authored(ids[0],methods.storyboard(plan),s)):
+            or not (bulletin or methods.authored(ids[0],methods.storyboard(plan),s))):
         raise Hold('Mos chizma yoki saqlangan ovoz topilmadi')
     programs=methods.prepare(plan,s,store,uid)
     with tempfile.TemporaryDirectory() as tmp:
@@ -397,7 +398,10 @@ def redraw(store,state,uid):
         src=folder/'bella.mp3'
         src.write_bytes(store.read('audio/'+uid+'.bin'))
         out=methods.render(folder,src,s,plan,programs,lambda i:None)
-        poster=film.verify(out,s).read_bytes()
+        at=methods.news.cover_time(plan['director']) if bulletin else 1
+        if bulletin and plan['director']['score']<95:
+            raise Hold('Yangilangan lavha sifati yetarli emas')
+        poster=film.verify(out,s,poster_at=at).read_bytes()
         video=out.read_bytes()
         preview=previews.render(out)
     if store.load()!=state:
@@ -405,6 +409,9 @@ def redraw(store,state,uid):
     for prefix,data in [('',video),('view/',preview)]:
         store.write(prefix+uid+'.mp4',data)
         store.write(prefix+uid+'.jpg',poster)
+    if bulletin:
+        row['director']=j['director']=plan['director']
+        j['newsRail']=True
     row.update(seconds=s['seconds'],bytes=len(video),digest=hashlib.sha256(video).hexdigest())
     store.save(state)
     print('::notice::Updated library animation with previously saved voice')
