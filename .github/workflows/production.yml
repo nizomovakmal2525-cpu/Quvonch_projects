@@ -8,6 +8,10 @@ on:
         description: Optional encrypted, owner-signed Studio relay event
         required: false
         type: string
+      style_pair:
+        type: boolean
+        default: false
+        description: Limit style-check to Bauhaus and Scale Zoom
       redraw_id:
         description: Existing library-only video ID for authored redraw with saved audio
         type: string
@@ -55,6 +59,7 @@ jobs:
       - name: Check drawing engine without Bella
         if: inputs.mode == 'style-check'
         env:
+          STYLE_PAIR: ${{ inputs.style_pair }}
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
           GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
           PYTHONPATH: animation:youtube:.

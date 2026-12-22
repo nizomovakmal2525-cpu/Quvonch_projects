@@ -284,6 +284,9 @@ def prepare(plan,s,store=None,uid=None):
                 if attempt or str(exc).startswith('Gemini'):
                     raise
                 feedback=str(exc)
+            if feedback and os.getenv('METHOD_TEST')=='1':
+                note=' '.join(str(feedback).split())[:350].replace('%','%25')
+                print(f'::notice::{key} review {attempt+1} · {note}',flush=True)
             if feedback and artwork:
                 raise Rejected(CAT[key]['uz']+' · qo‘lda chizilgan sahnani tekshiring')
             if not feedback:

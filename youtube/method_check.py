@@ -45,6 +45,8 @@ if __name__=='__main__':
     Path('style-check').mkdir(exist_ok=True)
     errors=0
     for key,lines in TOPICS.items():
+        if os.getenv('STYLE_PAIR')=='true' and key not in ('op40','op41'):
+            continue
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 check(key,lines,Path(tmp))

@@ -7,8 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 RULES = {
-    'op40': 'Bauhaus. Explain with geometric constructions. Blue, jade, yellow, ink, white. For amounts use exact area ratios. For counted objects draw exactly the stated quantity as separate high contrast pieces, showing the construction. Choose distinct arrangements, transformations and comparisons.',
-    'op41': 'Scale zoom. Flat vector illustrations. Blue, mint, yellow, coral, cream. Use custom SVG paths with curves for organic subjects, not just concentric rings. Build nested views with a distinct new subject at each scale. Camera zooms toward the first layer. The lens guide and locator are automatic.',
+    'op40': 'Bauhaus. Explain with geometric constructions. Blue, jade, yellow, ink, white. For amounts use exact area ratios. For counted objects draw exactly the stated quantity as separate high contrast pieces, showing the construction. Choose distinct arrangements, transformations and comparisons. Only solid discs, rectangles, lines, arcs and triangles. For square arrays of equal units set gridSide to the number of cells per side, otherwise 0. Use a constant unit size.',
+    'op41': 'Scale zoom. Flat vector illustrations. Blue, mint, yellow, coral, cream. Use custom SVG paths with curves for organic subjects, not just concentric rings. Build nested views with a distinct new subject at each scale. Camera zooms toward the first layer. The lens guide and locator are automatic. Choose view vector for custom drawings, cyclone for an orbital hurricane, vortex for close-up of a storm eye, flight for aircraft between cloud banks. Set fieldMetres to the approximate real width of the whole scene in metres, consistent with neighboring views, 0 if unknown. Avoid arrows and text.',
     'op44': 'Blueprint. Show large precise working parts, joints, orthographic cross sections, center lines and moving arrows. White, pale blue, signal yellow, dark blue, white. Place the key moving part first for a callout. Use hatch for cut material.',
     'op76': 'Oscilloscope. Illustrate the subject in luminous line diagrams above the automatic plot. Order of colors is green, mint, white, dark green, mint. Set signal=[cycles,second amplitude,phase start degrees,phase end degrees]. The plot shows two sine waves and their exact sum. Set optional ratio for frequency B divided by frequency A (e.g. 2 for octave). Use 1 to 8 visible cycles (not Hz), second amplitude 0 to 2, phases -360 to 360. Single wave: use zero second amplitude and ratio 1. Use relative values and change according to narration.',
     'op93': 'Thermal imaging. Use recognizable close-up silhouettes composed of layers. Color indices 0..4 represent cold through hot. Each layer can warm/cool to a different final color index via endHeat. The engine simulates thermal diffusion. Choose scan for visible-to-IR reveal, meter to track first object, or spread for heat diffusion.',
@@ -88,7 +88,21 @@ def validate(key,shots,data):
             if scene['mode'] not in ('scan','meter','spread'):
                 raise ValueError('unknown thermal effect')
             row['mode']=scene['mode']
+        if key=='op40':
+            side=scene.get('gridSide',0)
+            if type(side)!=int or not 0<=side<=12:
+                raise ValueError('invalid square grid')
+            row['gridSide']=side
+        if key=='op41':
+            row['view']=scene.get('view','vector')
+            if row['view'] not in VIEWS:
+                raise ValueError('unknown camera view')
+            row['fieldMetres']=number(scene.get('fieldMetres',0),0,1e32)
         result[scene['index']]=row
+    if key=='op40':
+        side=max((row.get('gridSide',0) for row in result.values()),default=0)
+        for row in result.values():
+            row['gridMax']=side
     return result
 
 
@@ -97,12 +111,20 @@ def compile_program(key,rows):
     return dict(key=key,code=ENGINE,design=dict(style=key,rows=rows))
 
 
+VIEWS=['vector','cyclone','vortex','flight']
+
+
 def scene_schema(key):
     fields={k:dict(type='NUMBER') for k in 'x y w h angle dx dy turn scale'.split()}
     fields.update(shape=dict(type='STRING'),color=dict(type='INTEGER',minimum=0,maximum=4))
     layer=dict(type='OBJECT',properties=fields,required=['shape','x','y','w','h','color'])
     scene=dict(index=dict(type='INTEGER'),title=dict(type='STRING'),detail=dict(type='STRING'),
                layers=dict(type='ARRAY',items=layer))
+    if key=='op40':
+        scene['gridSide']=dict(type='INTEGER',minimum=0,maximum=12)
+    if key=='op41':
+        scene['view']=dict(type='STRING',enum=VIEWS)
+        scene['fieldMetres']=dict(type='NUMBER')
     if key=='op93':
         scene['mode']=dict(type='STRING',enum=['scan','meter','spread'])
         fields['endHeat']=dict(type='NUMBER')
