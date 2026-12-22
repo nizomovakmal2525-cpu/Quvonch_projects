@@ -108,3 +108,23 @@ class Methods(unittest.TestCase):
         self.assertIs(methods.gemini_post('test'),ok)
         self.assertIs(methods.gemini_post('test'),daily)
         sleep.assert_called_once_with(62)
+
+    @patch.dict('os.environ',GEMINI_API_KEY_3='artist',GEMINI_API_KEY_4='critic')
+    @patch.object(methods.requests,'post')
+    def test_fixed_gemini_roles(self,post):
+        response=post.return_value
+        response.json.return_value=dict(candidates=[dict(finishReason='STOP',content=dict(parts=[dict(text='ok')]))])
+        methods.ask('draw')
+        methods.ask('audit',b'jpeg')
+        self.assertEqual([x.kwargs['headers']['x-goog-api-key'] for x in post.call_args_list],['artist','critic'])
+        response.status_code=429
+        response.ok=False
+        response.text='RequestsPerDay'
+        with self.assertRaisesRegex(methods.Rejected,'animatsiya.*429'):
+            methods.ask('draw')
+        self.assertEqual(post.call_count,3)
+
+    @patch.dict('os.environ',{'GEMINI_API_KEY':'ideas'},clear=True)
+    def test_missing_artist_does_not_use_ideas(self):
+        with self.assertRaisesRegex(methods.Rejected,'GEMINI_API_KEY_3'):
+            methods.ask('draw')

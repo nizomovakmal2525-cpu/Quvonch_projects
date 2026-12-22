@@ -104,6 +104,17 @@ def frames(programs,shots,s,timeline):
                 stop()
 
 
+ROLE_KEYS={'ssenariy':'GEMINI_API_KEY_2','animatsiya':'GEMINI_API_KEY_3','tekshiruv':'GEMINI_API_KEY_4'}
+
+
+def role_headers(role):
+    name=ROLE_KEYS[role]
+    value=os.getenv(name,'').strip()
+    if not value:
+        raise Rejected(f'Gemini · {role} · {name} topilmadi')
+    return {'x-goog-api-key':value}
+
+
 def gemini_post(url,**kwargs):
     for attempt in range(3):
         r=requests.post(url,**kwargs)
@@ -121,15 +132,16 @@ def gemini_post(url,**kwargs):
 
 
 def ask(text,image=None,*,structured=False):
+    role='tekshiruv' if image is not None else 'animatsiya'
     parts=[dict(text=text)]
     if image:
         parts.append(dict(inlineData=dict(mimeType='image/jpeg',data=base64.b64encode(image).decode())))
-    r=gemini_post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
-            headers={'x-goog-api-key':os.environ['GEMINI_API_KEY'].strip()},timeout=170,allow_redirects=False,
-            json=dict(contents=[dict(parts=parts)],generationConfig=dict(temperature=.25,thinkingConfig=dict(thinkingBudget=0),
+    r=gemini_post('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
+            headers=role_headers(role),timeout=170,allow_redirects=False,
+            json=dict(contents=[dict(parts=parts)],generationConfig=dict(temperature=.25,thinkingConfig=dict(thinkingLevel='minimal'),
                 maxOutputTokens=2048 if image else 24000,responseMimeType='application/json' if image or structured else 'text/plain')))
     if not r.ok:
-        raise Rejected('Gemini HTTP '+str(r.status_code))
+        raise Rejected(f'Gemini · {role} · HTTP {r.status_code}')
     candidate=r.json()['candidates'][0]
     if candidate['finishReason']!='STOP':
         raise Rejected('Uslub dasturi to‘liq emas')

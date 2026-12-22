@@ -112,7 +112,7 @@ class ProductionTest(unittest.TestCase):
             response.json.return_value=dict(candidates=[dict(content=dict(parts=[
                 dict(text=json.dumps(dict(script=text)))]))])
             return response
-        with patch.dict('os.environ',GEMINI_API_KEY='test'),patch.object(prod.requests,'post') as post:
+        with patch.dict('os.environ',GEMINI_API_KEY_2='test'),patch.object(prod.requests,'post') as post:
             post.side_effect=[answer('short'),answer('correct '*120),answer('ignored')]
             plan=prod.draft(dict(self.c,mode='topic'),[])
             self.assertEqual(len(plan['script'].split()),120)

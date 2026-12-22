@@ -138,11 +138,12 @@ class Autopilot(unittest.TestCase):
     def test_gemini_rejection_before_voice(self):
         c=a.plan(self.s,self.now)
         answers=[dict(title='What If Rain Stopped?',script='rain '*150),dict(hook=True,facts=False,engagement=True,scenes=True)]
-        with patch.dict('os.environ',GEMINI_API_KEY='mock'),patch('requests.post') as ask:
+        with patch.dict('os.environ',GEMINI_API_KEY_2='writer',GEMINI_API_KEY_4='critic'),patch('requests.post') as ask:
             import json
             ask.return_value.json.side_effect=[dict(candidates=[dict(content=dict(parts=[dict(text=json.dumps(d))]))]) for d in answers]
             with self.assertRaisesRegex(prod.Hold,'Gemini sifat'):
                 prod.draft(c,[])
+            self.assertEqual([x.kwargs['headers']['x-goog-api-key'] for x in ask.call_args_list],['writer','critic'])
 
     def test_daily_views(self):
         import evening

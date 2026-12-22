@@ -55,7 +55,8 @@ jobs:
       - name: Check drawing engine without Bella
         if: inputs.mode == 'style-check'
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
           PYTHONPATH: animation:youtube:.
         run: python youtube/method_check.py
       - uses: actions/upload-artifact@v4
@@ -72,7 +73,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
           VIBI_API_KEY: ${{ secrets.VIBI_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 || secrets.GEMENI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
           PARTIAL_MEDIA: '1'
           PYTHONPATH: animation:youtube:.
           REDRAW_ID: ${{ inputs.redraw_id }}
