@@ -26,10 +26,20 @@ async function main(){
           ctx.font='bold '+size+'px sans-serif';
           ctx.textAlign='center';
           const width=Math.min(w*.9,ctx.measureText(caption).width+size);
+          if(programs[group].design?.style==='op40'){
+            const right=w-size*.5,bottom=h-size*.6;
+            ctx.fillStyle='#f8f7f3';
+            ctx.fillRect(right-width,bottom-size*1.4,width,size*1.4);
+            ctx.fillStyle='#2138c8';
+            ctx.fillRect(right-width,bottom-size*1.4,size*.2,size*1.4);
+            ctx.fillStyle='#12193a';
+            ctx.fillText(caption,right-width/2,bottom-size*.38,width-size*.6);
+          }else{
           ctx.fillStyle='rgba(0,0,0,.82)';
           ctx.fillRect((w-width)/2,h*.85-size,width,size*1.4);
           ctx.fillStyle='white';
           ctx.fillText(caption,w/2,h*.85,width-size*.5);
+          }
         }
         return canvas.toDataURL('image/jpeg',.93).split(',')[1];
       };

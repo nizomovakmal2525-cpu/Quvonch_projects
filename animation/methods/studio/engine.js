@@ -110,7 +110,7 @@ const gridMax=Math.max(1,...Object.values(rows).map(row=>row.gridSide||0));
 function construction(row,i,p,u){
  const n=row.gridSide,unit=side*.81/gridMax,span=n*unit;
  const x=midX-span/2,y=midY-span/2;
- const reach=ease(p/.19)*(1-ease((p-.9)/.1)),arm=side*.482*reach;
+ const reach=ease(p/.31)*(1-ease((p-.56)/.26)),arm=side*.482*reach;
  c.save();c.lineCap='butt';
  const count=n||6,spacing=n?unit:side*.138;
  for(let j=0;j<=count;j++){
@@ -119,22 +119,23 @@ function construction(row,i,p,u){
   line(midX-arm,midY+d,midX+arm,midY+d,'#939bbb',2)
  }
  if(n){
-  const gap=Math.min(9,unit*.07);
-  for(let j=0;j<n*n;j++){
-   const a=j%n,b=Math.floor(j/n);
-   const horizontal=i%3===1;
-   const q=clamp((p-.12-.10*(horizontal?b:a)/n)/.48);
-   const off=(1-ease(q))*(1-1.3*q)*Math.min(unit*.94,(side*.98-span)*.5);
-   const left=x+a*unit+gap/2,top=y+b*unit+gap/2;
-   const dx=horizontal?(b%2?-off:off):0,dy=horizontal?0:(a%2?off:-off);
-   const color=C[0];
-   rect(left+dx,top+dy,unit-gap,unit-gap,color)
+  const previous=rows[i-1]?.gridSide||0;
+  const growth=ease((p-.13)/.4);
+  const length=lerp(previous*unit,span,growth);
+  const left=midX-length/2,top=midY-length/2;
+  rect(left,top,length,length,C[0]);
+  const split=ease((p-.36)/.21);
+  for(let k=1;k<n;k++){
+   const d=k*unit;
+   line(x+d,y,x+d,y+span*split,bg,5);
+   line(x,y+d,x+span*split,y+d,bg,5)
   }
-  const bar=y-Math.min(22,unit*.2);
-  line(x,bar,x+span*reach,bar,ink,3);
-  for(let j=0;j<=n;j++)line(x+j*unit,bar-6,x+j*unit,bar+6,ink,3);
-  const label=n+' × '+n+' = '+n*n;
-  text(label,wide?W*.785:midX,wide?H*.23:H*.212,portrait?62:36,ink,'center',side*.87)
+  const labelY=wide?H*.51:H*.157;
+  const labelX=wide?W*.765:midX;
+  const fs=portrait?116:86;
+  c.save();c.beginPath();c.rect(labelX-180,labelY-fs,360,fs+1);c.clip();
+  text(String(n*n),labelX,labelY+fs*(1-ease((p-.41)/.17)),fs,ink);
+  c.restore()
  }else{
   c.translate(0,(1-ease(p/.28))*side*.09*(i%2?1:-1));
   picture(row,midX,midY,side,u)
@@ -284,8 +285,10 @@ return (ctx,i,p)=>{
  else if(space)spaceView(row,i,p,u);
  else if(thermal)infrared(row,p,u);
  else{
-  rect(0,0,W,14,C[0]);rect(0,H*.747,W,H*.253,C[0]);
-  construction(row,i,p,u)
+
+  construction(row,i,p,u);
+  if(!row.gridSide)text(row.title,wide?W*.765:midX,wide?H*.46:H*.129,portrait?56:34,ink,'center',wide?W*.36:W*.9);
+  return
  }
  const tag=({op40:'FORM',op41:'ZOOM',op44:'FIG.',op76:'● RUN',op93:'● REC'})[style];
  text(tag+'   /   '+String(i+1).padStart(2,'0'),42,H*.069,22,geo?ink:accent,'left');
