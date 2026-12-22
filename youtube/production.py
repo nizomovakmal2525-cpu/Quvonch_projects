@@ -73,7 +73,7 @@ def draft(c, avoid):
 Title starts with {LANG[lang]}, under 90 characters, ends with ?. uz is the Uzbek title.
 For {s['seconds']} seconds target {target} spoken words in script.
 Write {n} paragraphs of about {round(target/n)} words each, separated by a newline. Check the word count before responding.
-Show a surprising consequence in the very first sentence. Reveal a new action, discovery or comparison every paragraph. No preamble, recap or repeated title. Keep script under 2950 characters. Use a concrete example with a defensible number, explain consequences, surprising payoff.
+In the first 3 seconds, open with a vivid consequence or contradiction in at most seven words. Start directly with the event. Resolve the question by the end. Reveal a new action, discovery or comparison every paragraph. No preamble, recap or repeated title. Keep script under 2950 characters. Use a concrete example with a defensible number, explain consequences, surprising payoff.
 No markdown, stage directions, named characters or celebrities. No fictional facts presented as real.
 Use the supplied script verbatim for script mode. Adapt ideas to language and timing.
 Description for YouTube, 8 relevant comma separated tags. Exactly {n} scenes in narrative order.
@@ -326,7 +326,8 @@ def process(store,state,j,c,v,old):
         return
     programs=None
     if methods.keys(s):
-        step('Usul · Yo‘riqnoma va kadrlar tekshiruvi',20)
+        step('AI Director · Sahna va sifat tekshiruvi' if s['style'] in methods.studio.RULES
+             else 'Usul · Yo‘riqnoma va kadrlar tekshiruvi',20)
         programs=methods.prepare(p,s,store,uid)
         if not current():
             return
@@ -352,6 +353,8 @@ def process(store,state,j,c,v,old):
             return
         step('Sifat nazorati',85)
         poster=film.verify(out,s).read_bytes()
+        if p.get('director') and programs and all(x.get('design') for x in programs):
+            j['director']=p.pop('director')
         video=out.read_bytes()
         preview=previews.render(out)
         step('Kutubxonaga saqlash',93)
@@ -365,7 +368,7 @@ def process(store,state,j,c,v,old):
     state['rows'].insert(0,dict(**{k:p[k] for k in FIELDS},src=src,id=uid,poster='films/'+uid+'.jpg',pack=0,
         category=cat,methods=methods.keys(s),style=s.get('style','classic'),ratio=s['ratio'],seconds=s['seconds'],language=s['language'],bytes=len(video),group=j['group'],
         eligible=s['publish']=='auto',publishMode=s['publish'],digest=hashlib.sha256(video).hexdigest(),
-        cost=j.get('cost'),created=int(time.time()*1000)))
+        director=j.get('director'),cost=j.get('cost'),created=int(time.time()*1000)))
     j.update(status='ready',progress=100,stage='Tayyor')
     store.save(state)
 

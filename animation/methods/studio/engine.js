@@ -49,9 +49,22 @@ function pathFor(k){
  }
  return path
 }
-for(const row of Object.values(rows))for(const a of row.layers)a.path=pathFor(a.shape);
+for(const row of Object.values(rows))for(const a of row.layers){
+ a.path=pathFor(a.shape);
+ a.camera=row.camera;
+ a.focus=row.layers[0]
+}
 function pose(a,u){
- return [a.x+a.dx*u,a.y+a.dy*u,lerp(1,a.scale,u),(a.angle+a.turn*u)*rad]
+ // Keep guide markers and their subjects in the same camera coordinates.
+ const f=a.focus,limit=v=>Math.min(9,Math.max(-9,v));
+ const zoom=a.camera==='push'?.94+.14*u:1;
+ let dx=0,dy=0;
+ if(a.camera==='pan')dx=6-12*u;
+ if(a.camera==='track'){
+  dx=limit((50-f.x-f.dx*u)*.58);dy=limit((50-f.y-f.dy*u)*.58)
+ }
+ return [50+(a.x+a.dx*u-50)*zoom+dx,50+(a.y+a.dy*u-50)*zoom+dy,
+         zoom*lerp(1,a.scale,u),(a.angle+a.turn*u)*rad]
 }
 function layer(a,u,heat=false){
  const [x,y,z,ang]=pose(a,u),k=a.shape;

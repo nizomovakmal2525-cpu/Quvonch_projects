@@ -66,7 +66,7 @@ def word_boundaries(text,n):
     return boundaries
 
 
-def soundtrack(folder,source,s,text,scenes=None,custom=False):
+def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     hz=22050
     samples=subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(source),
         '-ar',str(hz),'-ac','1','-f','s16le','-'])
@@ -108,7 +108,21 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False):
         part=audio[start:start+int(length*hz)]
         t=np.arange(len(part))/hz
         part+=amp*np.sin(math.tau*(f*t+slide*t*t))*np.exp(-4*t/length)*np.minimum(1,t*100)
-    if s['music']:
+    if s['music'] and direction:
+        from collections import Counter
+        mood=Counter(row['mood'] for row in direction).most_common(1)[0][0]
+        beat,root,steps={
+            'wonder':(.44,196,[0,7,14,12,4,9,16,7]),
+            'calm':(.62,174.61,[0,4,7,12,9,7,4,2]),
+            'playful':(.29,220,[0,12,4,7,9,4,14,7]),
+            'tension':(.35,146.83,[0,7,3,8,0,7,2,3])
+        }[mood]
+        for i,at in enumerate(np.arange(0,seconds,beat)):
+            pitch=root*2**(steps[i%8]/12)
+            note(at,pitch,beat*2.8,.032)
+            if i%4==0:
+                note(at,root*.5*2**([0,5,7,0][i//4%4]/12),beat*4,.047)
+    elif s['music']:
         for i,at in enumerate(np.arange(0,seconds,.39)):
             note(at,[196,293.66,392,440,174.61,261.63,349.23,392][i%8],1.2,.036)
             if i%4==0:note(at,[98,87.3,65.4,73.4][i//4%4],1.4,.06)
@@ -117,6 +131,24 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False):
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
+            if direction:
+                cue=direction[i]['cue']
+                span=cuts[i+1]-at
+                if cue=='impact':
+                    note(at+span*.45,140,.26,.095,-190)
+                    note(at+span*.45,670,.065,.045,-290)
+                elif cue=='tick':
+                    for j in range(3):
+                        note(at+span*(.24+.14*j),680+110*j,.09,.052,-160)
+                elif cue=='rise':
+                    note(at,225,min(span,.9),.064,510)
+                elif cue=='air':
+                    for z in range(8):
+                        note(at+.36*span,240+17*z,min(.95,span*.6),.013,-88)
+                elif cue=='pulse':
+                    for phase in (.15,.52):
+                        note(at+span*phase,320,.44,.07,-80)
+                continue
             freq={'scale':210,'stick':160,'blueprint':98,'wave':275,'micro':452}.get(s.get('style'),130)
             note(at,freq+i*12,.38,.105,390)
             if s.get('style')=='blueprint':

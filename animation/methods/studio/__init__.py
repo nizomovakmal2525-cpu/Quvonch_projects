@@ -1,4 +1,5 @@
 """Typed scene descriptions for the five Studio illustration engines."""
+from .. import director
 import hashlib
 import json
 import math
@@ -23,6 +24,11 @@ def instructions(key, shots, language, feedback):
     return f"""Create bespoke vector illustrations for a narrated science film. Respond with JSON
 {{"scenes":[{{"index":0,"title":"short heading","detail":"short fact","mode":"meter","signal":[2,1,0,90],
 "layers":[{{"shape":"disc","x":50,"y":50,"w":60,"h":60,"color":0,"dx":10,"dy":0,"turn":90,"scale":1.2}}]}}]}}.
+Direct the opening image to immediately reveal tension or a surprising consequence in the first 3 seconds.
+For each scene choose camera (push, pan, track the first object, steady), cue (rise, impact, tick,
+pulse, air, quiet) and score mood (wonder, tension, playful, calm). Keep one mood across the story.
+Use actor="" unless the FIRST layer is a recurring character. Give it the same short identifier in each
+appearance. Its silhouette, colour and proportions will be locked. Vary framing and action between shots.
 Exactly one scene per supplied absolute index in order. Use {language} for visible text. Title and detail max 24 characters each.
 The style is fixed. {RULES[key]}
 Design a different illustration of the actual subject and action for EACH sentence. No copied characters, real people, logos,
@@ -81,7 +87,7 @@ def validate(key,shots,data):
             out.append(part)
         if not built_in and not any(abs(a['dx'])+abs(a['dy'])+abs(a['turn'])+abs(a['scale']-1)+(abs(a['endHeat']-a['color']) if key=='op93' else 0)>.05 for a in out):
             raise ValueError('static drawing')
-        row=dict(layers=out)
+        row=dict(layers=out,**director.direction(scene,key))
         for k in ['title','detail']:
             row[k]=' '.join(scene[k].split())
             if not 1<=len(row[k])<=40:
@@ -110,6 +116,7 @@ def validate(key,shots,data):
 
 def compile_program(key,rows):
     # Only the maintained engine is executable. JSON is an argument, never JS source.
+    director.continuity(rows)
     return dict(key=key,code=ENGINE,design=dict(style=key,rows=rows))
 
 
@@ -133,9 +140,15 @@ def scene_schema(key):
     if key=='op76':
         scene['signal']=dict(type='ARRAY',items=dict(type='NUMBER'),minItems=4,maxItems=4)
         scene['ratio']=dict(type='NUMBER',minimum=.1,maximum=8)
+    for field,options in [('camera',director.CAMERAS),('cue',director.CUES),('mood',director.MOODS)]:
+        scene[field]=dict(type='STRING',enum=list(options))
+    scene['actor']=dict(type='STRING')
     item=dict(type='OBJECT',properties=scene,required=list(scene))
     return dict(type='OBJECT',properties=dict(scenes=dict(type='ARRAY',items=item)),required=['scenes'])
 
 
 REVIEW_SCHEMA=dict(type='OBJECT',required=['approved','fix'],properties=dict(
     approved=dict(type='ARRAY',items=dict(type='INTEGER')),fix=dict(type='STRING')))
+
+DIRECTOR_SCHEMA=dict(type='OBJECT',required=['approved','fix','hook','risks'],properties=dict(
+    **REVIEW_SCHEMA['properties'],hook=dict(type='BOOLEAN'),risks=dict(type='ARRAY',items=dict(type='INTEGER'))))
