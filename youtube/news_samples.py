@@ -107,6 +107,8 @@ def main(make=order,count=len(EDITIONS),marker='newsDemo'):
         except Exception as exc:
             errors+=1
             label=str(exc) if isinstance(exc,(prod.Hold,prod.methods.Rejected)) else type(exc).__name__
+            if hasattr(exc,'code'):
+                label+=f' {exc.code} at {j.get("stage")}'
             j.update(status='error',stage=label)
             store.save(state)
             print(f'::error::QV {i+1} {label}')

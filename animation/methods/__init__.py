@@ -416,7 +416,8 @@ def render(folder,src,s,plan,programs,progress):
                              caption=' '.join(words[a:a+4]) if s['subtitles'] and programs[group(i,len(programs),len(shots))]['key'] not in ('op08','op09') else ''))
     out=folder/'film.mp4'
     # Leave headroom for both base64 layers in the encrypted GitHub upload.
-    maxrate=min(4200,int(182000/s['seconds']))
+    budget=148000 if s.get('style')=='op09' and s['seconds']>45 else 182000
+    maxrate=min(4200,int(budget/s['seconds']))
     cmd=['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','-',
          '-i',str(folder/'mix.wav'),'-c:v','libx264','-preset','veryfast','-crf','20','-maxrate',
          f'{maxrate}k','-bufsize','6000k','-threads','3','-pix_fmt','yuv420p',
