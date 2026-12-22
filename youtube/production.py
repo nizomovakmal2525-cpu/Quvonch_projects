@@ -354,7 +354,8 @@ def process(store,state,j,c,v,old):
         if not current():
             return
         step('Sifat nazorati',85)
-        poster=film.verify(out,s).read_bytes()
+        at=methods.news.cover_time(p['director']) if s['style']=='op08' else 1
+        poster=film.verify(out,s,poster_at=at).read_bytes()
         if p.get('director') and programs and all(x.get('design') for x in programs):
             j['director']=p.pop('director')
         video=out.read_bytes()

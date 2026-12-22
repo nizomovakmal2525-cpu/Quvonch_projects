@@ -371,7 +371,7 @@ def render(folder,source,s,plan,progress=lambda n:None):
         if encoder.wait():raise ValueError('encode')
     return out
 
-def verify(out,s):
+def verify(out,s,poster_at=1):
     info=probe(out)
     video=next(r for r in info['streams'] if r['codec_type']=='video')
     audio=next(r for r in info['streams'] if r['codec_type']=='audio')
@@ -383,5 +383,5 @@ def verify(out,s):
            '-af','volumedetect','-f','null','-'],capture_output=True,check=True).stderr
     if b'black_start:' in report or b'max_volume: -inf' in report:raise ValueError('black')
     poster=out.with_suffix('.jpg')
-    subprocess.run(['ffmpeg','-loglevel','error','-y','-ss','1','-i',str(out),'-vf','scale=480:-2','-frames:v','1',str(poster)],check=True)
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-ss',str(poster_at),'-i',str(out),'-vf','scale=480:-2','-frames:v','1',str(poster)],check=True)
     return poster

@@ -70,3 +70,7 @@ for(const id of Object.keys(program.design.rows))
   for(const p of [0,.001,.03,.05,.1,.15,.25,.4,.73,.85,.99,1])
     draw(ctx,+id,p,p*5);
 """],input=json.dumps([*methods.film.dimensions(s),program]),text=True,check=True)
+
+    def test_poster_skips_common_intro(self):
+        self.assertEqual(news.cover_time(dict(timeline=[{},dict(at=4,seconds=5),{}])),7.6)
+        self.assertEqual(news.cover_time({}),1)

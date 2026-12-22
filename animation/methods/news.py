@@ -55,6 +55,15 @@ def compile_program(rows,language):
                 date=datetime.now(timezone.utc).strftime('%d %b %Y').upper()))
 
 
+def cover_time(report):
+    # The first shot is a shared logo and rundown. Use the first story after its wipe.
+    timeline=report.get('timeline',[])
+    if len(timeline)<3:
+        return 1
+    shot=timeline[1]
+    return round(shot['at']+shot['seconds']*.72,3)
+
+
 def srt(words,starts,end):
     def clock(t):
         ms=round(float(t)*1000)
