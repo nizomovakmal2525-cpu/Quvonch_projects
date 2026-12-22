@@ -2,7 +2,7 @@
 const {rows,date,language}=design, ids=Object.keys(rows).map(Number).sort((a,b)=>a-b);
 const W=w/Math.min(w,h)*1080,H=h/Math.min(w,h)*1080, vertical=H>W,wide=W>H;
 const ink='#121417',coal='#22262c',paper='#f4f1e8',lemon='#f2cf1d',gold='#d4b064';
-const tau=Math.PI*2,cl=x=>Math.min(1,Math.max(x)),ease=x=>1-(1-cl(x))**3;
+const tau=Math.PI*2,cl=x=>Math.min(1,Math.max(0,x)),ease=x=>1-(1-cl(x))**3;
 const copy=({uz:['FAN','LAVHALAR','YAKUN','TAHLIL'],ru:['НАУКА','В ВЫПУСКЕ','ИТОГИ','ОБЗОР']})[language]||['SCIENCE','RUNDOWN','RECAP','BRIEF'];
 let c;
 function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
