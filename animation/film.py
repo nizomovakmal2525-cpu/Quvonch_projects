@@ -109,7 +109,16 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
         t=np.arange(len(part))/hz
         part+=amp*np.sin(math.tau*(f*t+slide*t*t))*np.exp(-4*t/length)*np.minimum(1,t*100)
     bulletin=s.get('style')=='op08'
-    if s['music'] and bulletin:
+    book=s.get('style')=='op09'
+    if s['music'] and book:
+        for i,at in enumerate(np.arange(0,seconds,.41)):
+            degree=[0,4,7,12,9,7,2,5,9,14,12,7][i%12]
+            pitch=329.63*2**(degree/12)
+            note(at,pitch,1.12,.028)
+            note(at,pitch*2.01,.38,.008)
+            if i%3==0:
+                note(at,pitch/4,1.24,.038)
+    elif s['music'] and bulletin:
         # Original two-bar D minor desk theme at 120 BPM.
         for i,at in enumerate(np.arange(0,seconds,.25)):
             root=[146.83,116.54,130.81,110][i//8%4]
@@ -145,6 +154,15 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
+            if book:
+                start=int(at*hz)
+                buf=audio[start:start+int(min(.95,cuts[i+1]-at)*hz)]
+                t=np.arange(len(buf))/hz
+                grain=np.random.default_rng(i).normal(0,.017,len(buf))
+                buf+=np.convolve(grain,[.5,.5,-.5,-.5],'same')*np.sin(t*19)**4*np.exp(-2*t)
+                if direction and direction[i]['backdrop']=='night':
+                    for j in range(3):note(at+.3+j*.25,880*2**(j/4),.72,.022)
+                continue
             if bulletin and direction:
                 kind=direction[i]['kind']
                 span=cuts[i+1]-at

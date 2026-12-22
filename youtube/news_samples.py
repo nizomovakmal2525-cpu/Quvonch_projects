@@ -71,7 +71,7 @@ def order(i):
                 topic=title,action='start',settings=s,mode='script',script=script),plan
 
 
-def main():
+def main(make=order,count=len(EDITIONS),marker='newsDemo'):
     import production as prod
     os.environ['METHOD_TEST']='1'
     auth=json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
@@ -83,23 +83,23 @@ def main():
     v=prod.Vibi()
     titles=[r['title'] for r in prod.Library(worker).rows]
     errors=0
-    for i in range(len(EDITIONS)):
-        c,plan=order(i)
+    for i in range(count):
+        c,plan=make(i)
         if c['id'] not in state['jobs']:
             prod.reconcile(state,c)
-            state['jobs'][c['id']].update(sample=True,newsDemo=True,plan=plan)
+            state['jobs'][c['id']].update(sample=True,plan=plan,**{marker:True})
         j=state['jobs'][c['id']]
         if j['status']=='ready':
             uid=c['id']
             row=next(r for r in state['rows'] if r['id']==uid)
-            if not j.get('newsDemo') or row['style']!='op08':
+            if not j.get(marker) or row['style']!=c['settings']['style']:
                 raise ValueError('Wrong edition')
-            if not j.get('newsRail'):
+            if marker=='newsDemo' and not j.get('newsRail'):
                 prod.redraw(store,state,uid)
                 state=store.load()
             print(f"::notice::QV {i+1} ready {j['director']['score']}/100 {row['seconds']:.2f}s {j['director']['scores']}")
             continue
-        if j['plan']!=plan or j['settings']!=c['settings'] or not j.get('newsDemo'):
+        if j['plan']!=plan or j['settings']!=c['settings'] or not j.get(marker):
             raise ValueError('Edition changed')
         try:
             prod.process(store,state,j,c,v,titles)
