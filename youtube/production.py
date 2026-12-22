@@ -83,6 +83,8 @@ Choose the actual object mentioned there as symbol. The label should be a key fa
 For a relevant close-up use cutaway from jet, phones, quiet, chip, air, burst, flat, trace, shift, zero, solar, motor, gear, brake, night, lights, energy. Otherwise set cutaway to none. Do not use irrelevant shots.
 Brief {json.dumps({k:c.get(k) for k in ('topic','category','mode','script','variation')},ensure_ascii=False)}
 Avoid these titles {json.dumps(avoid[-100:],ensure_ascii=False)}"""
+    if key=='op11':
+        prompt+=' Use cinematic visual storytelling with a single concrete action in each short sentence. Begin with a striking change of light or motion. Preserve supplied scripts.'
     if key=='op10':
         prompt+=' Write a field journal. Each paragraph is one short sensory observation that advances a continuous story. Use a concrete, paintable subject and a concise specimen label. Preserve supplied scripts.'
     if key=='op09':
@@ -315,8 +317,16 @@ def process(store,state,j,c,v,old):
         j.update(status='review',stage='Tasdiq kutilmoqda',progress=18)
         return
     def current():
-        if j.get('sample') and (os.getenv('MODE')=='samples' and j.get('cached') or os.getenv('MODE')=='watercolor-samples' and j.get('waterDemo') and s.get('style')=='op10' or os.getenv('MODE')=='book-samples' and j.get('bookDemo') and s.get('style')=='op09' or os.getenv('MODE')=='news-samples' and j.get('newsDemo') and s.get('style')=='op08') and s['publish']=='library':
-            return True
+        demos={'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
+               'book-samples':('bookDemo','op09'),'news-samples':('newsDemo','op08')}
+        mode=os.getenv('MODE')
+        if j.get('sample') and s['publish']=='library':
+            if mode=='samples' and j.get('cached'):
+                return True
+            if mode in demos:
+                flag,style=demos[mode]
+                if j.get(flag) and s.get('style')==style:
+                    return True
         if j.get('pilotDay'):
             cfg=pilot.settings(store.sync)
             if not cfg['enabled'] or cfg!=state['pilot']['config']:
@@ -332,7 +342,7 @@ def process(store,state,j,c,v,old):
         return
     programs=None
     if methods.keys(s):
-        step('AI Director · Sahna va sifat tekshiruvi' if s['style'] in methods.studio.RULES or s['style'] in ('op08','op09','op10')
+        step('AI Director · Sahna va sifat tekshiruvi' if s['style'] in methods.studio.RULES or s['style'] in ('op08','op09','op10','op11')
              else 'Usul · Yo‘riqnoma va kadrlar tekshiruvi',20)
         programs=methods.prepare(p,s,store,uid)
         if not current():

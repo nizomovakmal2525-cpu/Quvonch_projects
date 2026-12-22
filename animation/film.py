@@ -111,7 +111,20 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     bulletin=s.get('style')=='op08'
     book=s.get('style')=='op09'
     journal=s.get('style')=='op10'
-    if s['music'] and journal:
+    oil=s.get('style')=='op11'
+    if s['music'] and oil:
+        # Plucked fifths, with a higher bell answering the first phrase.
+        for i,at in enumerate(np.arange(0,seconds,.5)):
+            if i%16==15:continue
+            pitch=196*2**([0,7,10,14,5,12,15,19,3,10,14,19,0,7,12,7][i%16]/12)
+            level=.027 if i%4 else .036
+            for mult,gain in ((1,1),(2.002,.33),(3.01,.12)):
+                note(at,pitch*mult,.92/mult,level*gain)
+            if not i%4:
+                note(at,pitch*.5,1.7,.035)
+            if i%8==6:
+                note(at,pitch*2,1.48,.012)
+    elif s['music'] and journal:
         for i,at in enumerate(np.arange(0,seconds,.55)):
             if i%24>=21:
                 continue
@@ -164,6 +177,18 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
+            if oil:
+                # A short blade scrape at each cut, followed by a soft contact.
+                start=int(at*hz)
+                buf=audio[start:start+int(.32*hz)]
+                t=np.arange(len(buf))/hz
+                noise=np.random.default_rng(i+100).normal(0,.009,len(buf))
+                buf+=np.convolve(noise,[.44,.38,-.1,-.35,-.37],'same')*np.sin(math.pi*t/.32)**2
+                note(at+.28,160,.095,.028,-280)
+                if direction and direction[i].get('subject') in ('beam','lens','stars','clock'):
+                    for j in range(2):
+                        note(at+.5+j,660*2**(j/3),.56,.023)
+                continue
             if journal:
                 for j,phase in enumerate((0,.16,.38,.59)):
                     offset=int(hz*(at+phase*(cuts[i+1]-at)))
