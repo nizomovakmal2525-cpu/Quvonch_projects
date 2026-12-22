@@ -7,10 +7,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 RULES = {
-    'op40': 'Bauhaus. Explain with geometric constructions. Blue, jade, yellow, ink, white. For amounts use exact area ratios. Choose distinct arrangements, transformations and comparisons.',
-    'op41': 'Scale zoom. Flat vector illustrations. Blue, mint, yellow, coral, cream. Build nested views with a distinct new subject at each scale. Camera zooms toward the first layer. The lens guide and locator are automatic.',
+    'op40': 'Bauhaus. Explain with geometric constructions. Blue, jade, yellow, ink, white. For amounts use exact area ratios. For counted objects draw exactly the stated quantity as separate high contrast pieces, showing the construction. Choose distinct arrangements, transformations and comparisons.',
+    'op41': 'Scale zoom. Flat vector illustrations. Blue, mint, yellow, coral, cream. Use custom SVG paths with curves for organic subjects, not just concentric rings. Build nested views with a distinct new subject at each scale. Camera zooms toward the first layer. The lens guide and locator are automatic.',
     'op44': 'Blueprint. Show large precise working parts, joints, orthographic cross sections, center lines and moving arrows. White, pale blue, signal yellow, dark blue, white. Place the key moving part first for a callout. Use hatch for cut material.',
-    'op76': 'Oscilloscope. Illustrate the subject in luminous line diagrams above the automatic plot. Order of colors is green, mint, white, dark green, mint. Set signal=[cycles,second amplitude,phase start degrees,phase end degrees]. The plot shows two sine waves and their exact sum. Set optional ratio for frequency B divided by frequency A (e.g. 2 for octave). Single wave: use zero second amplitude. Use relative values and change according to narration.',
+    'op76': 'Oscilloscope. Illustrate the subject in luminous line diagrams above the automatic plot. Order of colors is green, mint, white, dark green, mint. Set signal=[cycles,second amplitude,phase start degrees,phase end degrees]. The plot shows two sine waves and their exact sum. Set optional ratio for frequency B divided by frequency A (e.g. 2 for octave). Use 1 to 8 visible cycles (not Hz), second amplitude 0 to 2, phases -360 to 360. Single wave: use zero second amplitude and ratio 1. Use relative values and change according to narration.',
     'op93': 'Thermal imaging. Use recognizable close-up silhouettes composed of layers. Color indices 0..4 represent cold through hot. Each layer can warm/cool to a different final color index via endHeat. The engine simulates thermal diffusion. Choose scan for visible-to-IR reveal, meter to track first object, or spread for heat diffusion.',
 }
 SHAPES = 'disc ring rect triangle line arrow hatch gear spring wheel planet star ripple grid bar arc'.split()
@@ -35,6 +35,7 @@ Alternatively shape may be a short closed SVG path string starting with M using 
 Use paths to draw specific recognizable silhouettes that aren't covered by simple shapes.
 Optional numeric fields: angle (initial degrees), dx,dy (displacement over shot), turn (additional degrees),
 scale (final size multiplier), endHeat (thermal only). Use angle for lines and arrows, pointing right at zero.
+Keep x and y within 0..100, w and h within 1..100 even for lines, scale 0.1..4 (default 1), endHeat 0..4.
 Animate at least two meaningful parts per scene, leaving them within the stage. Vary motion, close-ups and compositions.
 Only use mode for thermal (scan, spread, meter), signal for oscilloscope. Do not invent measurements.
 Shots: {json.dumps(shots,ensure_ascii=False)}
@@ -101,10 +102,10 @@ def scene_schema(key):
     fields.update(shape=dict(type='STRING'),color=dict(type='INTEGER',minimum=0,maximum=4))
     layer=dict(type='OBJECT',properties=fields,required=['shape','x','y','w','h','color'])
     scene=dict(index=dict(type='INTEGER'),title=dict(type='STRING'),detail=dict(type='STRING'),
-               layers=dict(type='ARRAY',items=layer,minItems=3,maxItems=24))
+               layers=dict(type='ARRAY',items=layer))
     if key=='op93':
         scene['mode']=dict(type='STRING',enum=['scan','meter','spread'])
-        fields['endHeat']=dict(type='NUMBER',minimum=0,maximum=4)
+        fields['endHeat']=dict(type='NUMBER')
     if key=='op76':
         scene['signal']=dict(type='ARRAY',items=dict(type='NUMBER'),minItems=4,maxItems=4)
         scene['ratio']=dict(type='NUMBER',minimum=.1,maximum=8)
