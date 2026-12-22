@@ -48,8 +48,13 @@ if __name__=='__main__':
     os.environ['METHOD_TEST']='1'
     Path('style-check').mkdir(exist_ok=True)
     errors=0
+    selected={k.strip() for k in os.getenv('STYLE_IDS','').split(',') if k.strip()}
+    if selected-set(TOPICS):
+        raise SystemExit('Unknown Studio style')
+    if not selected:
+        selected={'op40','op41'} if os.getenv('STYLE_PAIR')=='true' else set(TOPICS)
     for key,lines in TOPICS.items():
-        if os.getenv('STYLE_PAIR')=='true' and key not in ('op40','op41'):
+        if key not in selected:
             continue
         try:
             with tempfile.TemporaryDirectory() as tmp:

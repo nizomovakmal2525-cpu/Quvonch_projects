@@ -1,5 +1,6 @@
 """Guide-bound illustration programs. Generated code never runs on the runner host."""
 import base64
+from copy import deepcopy
 import hashlib
 import io
 import json
@@ -117,7 +118,13 @@ def role_headers(role):
 
 def gemini_post(url,**kwargs):
     for attempt in range(3):
-        r=requests.post(url,**kwargs)
+        try:
+            r=requests.post(url,**kwargs)
+        except requests.Timeout:
+            if attempt:
+                raise
+            time.sleep(5)
+            continue
         if attempt==2:
             return r
         if r.status_code==429:
@@ -299,6 +306,7 @@ def prepare(plan,s,store=None,uid=None):
                   for x in segment for p in (.25,.73)]
         directed=key in studio.RULES and artwork is None
         candidate=None
+        approved=None
         failed=[]
         feedback=''
         for attempt in range(2):
@@ -323,9 +331,16 @@ def prepare(plan,s,store=None,uid=None):
                             if g==0 and not metrics['hook'] and 0 not in failed:
                                 failed.append(0)
                             if failed:
+                                # Only an already approved cut may survive an optional
+                                # pacing edit. Never publish a rejected replacement.
+                                approved=deepcopy(candidate)
                                 feedback='Improve the immediate action and visual payoff in shots '+str(failed)
-            except Rejected as exc:
-                if attempt or str(exc).startswith('Gemini'):
+            except (Rejected,requests.RequestException) as exc:
+                if approved is not None:
+                    approved.update(repairs=1,keptOriginal=True)
+                    programs.append(approved)
+                    break
+                if isinstance(exc,requests.RequestException) or attempt or str(exc).startswith('Gemini'):
                     raise
                 feedback=str(exc)
             if feedback and os.getenv('METHOD_TEST')=='1':
@@ -337,7 +352,10 @@ def prepare(plan,s,store=None,uid=None):
                 programs.append(candidate)
                 break
         else:
-            raise Rejected(CAT[key]['uz']+' · kadrlar uslub yoki matnga mos kelmadi')
+            if approved is None:
+                raise Rejected(CAT[key]['uz']+' · kadrlar uslub yoki matnga mos kelmadi')
+            approved.update(repairs=1,keptOriginal=True)
+            programs.append(approved)
     if store:
         store.write(path,json.dumps(dict(fingerprint=fingerprint,programs=programs)).encode())
     return programs

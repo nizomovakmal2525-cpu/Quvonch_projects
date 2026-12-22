@@ -8,6 +8,10 @@ on:
         description: Optional encrypted, owner-signed Studio relay event
         required: false
         type: string
+      style_ids:
+        type: string
+        description: Optional comma-separated Studio IDs for style-check
+        required: false
       style_pair:
         type: boolean
         default: false
@@ -59,6 +63,7 @@ jobs:
       - name: Check drawing engine without Bella
         if: inputs.mode == 'style-check'
         env:
+          STYLE_IDS: ${{ inputs.style_ids }}
           STYLE_PAIR: ${{ inputs.style_pair }}
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
           GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}

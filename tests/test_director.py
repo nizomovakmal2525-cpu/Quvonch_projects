@@ -65,3 +65,27 @@ class Director(unittest.TestCase):
     def test_invalid_camera(self):
         with self.assertRaises(ValueError):
             make([dict(scene(0),camera='invalid')])
+
+    @patch.object(methods,'frames',return_value=[])
+    def test_optional_edit_outage_keeps_only_previously_approved_cut(self,frames):
+        plan=dict(script='An engine. A wheel.',scenes=[dict(label='Parts')])
+        config=dict(style='op44',seconds=20,ratio='9:16')
+        def check(*args,metrics,**kwargs):
+            metrics.update(hook=True,risks=[1],failed=[])
+        with patch.object(methods,'audit',side_effect=check),patch.object(methods,'program',
+                side_effect=[make([scene(0),scene(1)]),methods.Rejected('Gemini 503')]):
+            result=methods.prepare(plan,config)[0]
+            self.assertTrue(result['keptOriginal'])
+            self.assertEqual(result['risks'],[1])
+
+    @patch.object(methods,'frames',return_value=[])
+    def test_rejected_cut_never_survives_outage(self,frames):
+        plan=dict(script='An engine. A wheel.',scenes=[dict(label='Parts')])
+        config=dict(style='op44',seconds=20,ratio='9:16')
+        def check(*args,metrics,**kwargs):
+            metrics.update(hook=True,risks=[],failed=[0])
+            return 'redraw'
+        with patch.object(methods,'audit',side_effect=check),patch.object(methods,'program',
+                side_effect=[make([scene(0),scene(1)]),methods.Rejected('Gemini 503')]):
+            with self.assertRaises(methods.Rejected):
+                methods.prepare(plan,config)
