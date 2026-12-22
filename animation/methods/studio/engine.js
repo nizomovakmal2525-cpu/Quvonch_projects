@@ -202,8 +202,8 @@ function spaceView(row,i,p,u){
  c.setLineDash([3,10]);line(gx,gy,tx,ty,accent,3);c.setLineDash([]);
  dot(tx,ty,side*(.05+.04*u),accent,2);
  c.save();c.translate(gx,gy);c.rotate(.11*Math.sin(p*tau));
- rect(-58,-10,116,20,C[0]);line(0,-24,8,-47,accent,4);dot(8,-47,6,C[3]);
- dot(0,0,34,accent);dot(0,0,26,ink);dot(0,0,20,bg);
+ line(0,-24,8,-47,accent,4);dot(8,-47,6,C[3]);
+ dot(-27,14,10,C[3]);dot(27,14,10,C[3]);dot(0,0,34,accent);dot(0,0,26,ink);dot(0,0,20,bg);
  dot(dx>0?7:-7,-5,11,C[0]);dot(0,-9,5,ink);c.restore();
  const end=W-44,start=end-Math.min(224,W*.32),base=H*.926;
  line(start,base,end,base,'#9298d4',3);line(start,base,lerp(start,end,progress),base,accent,4);
@@ -290,13 +290,17 @@ return (ctx,i,p)=>{
   if(!row.gridSide)text(row.title,wide?W*.765:midX,wide?H*.46:H*.129,portrait?56:34,ink,'center',wide?W*.36:W*.9);
   return
  }
+ if(space){
+  const y=wide?midY:H*.157;
+  text(row.title,wide?W*.766:midX,y+24*(1-ease(p/.23)),portrait?55:35,ink,'center',wide?W*.38:W*.85);
+  return
+ }
  const tag=({op40:'FORM',op41:'ZOOM',op44:'FIG.',op76:'● RUN',op93:'● REC'})[style];
  text(tag+'   /   '+String(i+1).padStart(2,'0'),42,H*.069,22,geo?ink:accent,'left');
  const center=wide&&!scope?W*.785:W/2;
  text(row.title,center,(wide&&!scope)?H*.39:H*.141,portrait?58:wide&&!scope?45:36,ink,'center',wide&&!scope?W*.36:W*.85);
  const detailY=wide&&!scope?H*.551:portrait?H*.796:H*.778;
  text(row.detail,center,detailY,portrait?36:27,geo&&!wide?C[4]:accent,'center',wide&&!scope?W*.34:W*.85);
- if(space)return;
  line(42,H*.937,W-42,H*.937,geo?C[3]:'#556381',3);
  line(42,H*.937,42+(W-84)*(i+p)/shots.length,H*.937,geo?C[2]:accent,6)
 }
