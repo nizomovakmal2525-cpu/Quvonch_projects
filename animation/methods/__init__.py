@@ -131,21 +131,24 @@ def gemini_post(url,**kwargs):
             return r
 
 
-def ask(text,image=None,*,structured=False):
+def ask(text,image=None,*,schema=None):
     role='tekshiruv' if image is not None else 'animatsiya'
     parts=[dict(text=text)]
     if image:
         parts.append(dict(inlineData=dict(mimeType='image/jpeg',data=base64.b64encode(image).decode())))
+        schema=studio.REVIEW_SCHEMA
+    config=dict(temperature=.25,thinkingConfig=dict(thinkingLevel='minimal'),maxOutputTokens=2048 if image else 24000)
+    if schema:
+        config.update(responseMimeType='application/json',responseSchema=schema)
     r=gemini_post('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
             headers=role_headers(role),timeout=170,allow_redirects=False,
-            json=dict(contents=[dict(parts=parts)],generationConfig=dict(temperature=.25,thinkingConfig=dict(thinkingLevel='minimal'),
-                maxOutputTokens=2048 if image else 24000,responseMimeType='application/json' if image or structured else 'text/plain')))
+            json=dict(contents=[dict(parts=parts)],generationConfig=config))
     if not r.ok:
         raise Rejected(f'Gemini · {role} · HTTP {r.status_code}')
     candidate=r.json()['candidates'][0]
     if candidate['finishReason']!='STOP':
         raise Rejected('Uslub dasturi to‘liq emas')
-    return candidate['content']['parts'][0]['text'].strip()
+    return ''.join(p.get('text','') for p in candidate['content']['parts'] if not p.get('thought')).strip()
 
 
 def brief(key,shots,s):
@@ -178,7 +181,7 @@ def program(key,shots,s,feedback):
         for start in range(0,len(shots),12):
             chunk=shots[start:start+12]
             prompt=studio.instructions(key,chunk,s['language'],feedback)
-            raw=ask(prompt,structured=True)
+            raw=ask(prompt,schema=studio.scene_schema(key))
             try:
                 rows.update(studio.validate(key,chunk,json.loads(raw)))
             except (AttributeError,KeyError,TypeError,ValueError,OverflowError) as exc:

@@ -94,3 +94,23 @@ def validate(key,shots,data):
 def compile_program(key,rows):
     # Only the maintained engine is executable. JSON is an argument, never JS source.
     return dict(key=key,code=ENGINE,design=dict(style=key,rows=rows))
+
+
+def scene_schema(key):
+    fields={k:dict(type='NUMBER') for k in 'x y w h angle dx dy turn scale'.split()}
+    fields.update(shape=dict(type='STRING'),color=dict(type='INTEGER',minimum=0,maximum=4))
+    layer=dict(type='OBJECT',properties=fields,required=['shape','x','y','w','h','color'])
+    scene=dict(index=dict(type='INTEGER'),title=dict(type='STRING'),detail=dict(type='STRING'),
+               layers=dict(type='ARRAY',items=layer,minItems=3,maxItems=24))
+    if key=='op93':
+        scene['mode']=dict(type='STRING',enum=['scan','meter','spread'])
+        fields['endHeat']=dict(type='NUMBER',minimum=0,maximum=4)
+    if key=='op76':
+        scene['signal']=dict(type='ARRAY',items=dict(type='NUMBER'),minItems=4,maxItems=4)
+        scene['ratio']=dict(type='NUMBER',minimum=.1,maximum=8)
+    item=dict(type='OBJECT',properties=scene,required=list(scene))
+    return dict(type='OBJECT',properties=dict(scenes=dict(type='ARRAY',items=item)),required=['scenes'])
+
+
+REVIEW_SCHEMA=dict(type='OBJECT',required=['approved','fix'],properties=dict(
+    approved=dict(type='ARRAY',items=dict(type='INTEGER')),fix=dict(type='STRING')))
