@@ -336,9 +336,11 @@ function frame(i,t,beat){
  const [lines,paint]=page(i,r);
  // Keep the framing moving through each spoken beat, including the end of a pan.
  const dolly=beat?.index>=0?(r.camera==='pull'?-1:1)*(.012+.093*p):0;
- const z=1+dolly+(r.camera==='push'?.17*q:r.camera==='pull'?.18*(1-q)+.105:.075);
+ const lens=beat?.lens;
+ const z=lens?1.025+(lens.z-1)*.82:1+dolly+(r.camera==='push'?.17*q:r.camera==='pull'?.18*(1-q)+.105:.075);
  c.save();c.translate(W/2,H*.48);c.scale(z,z);
- c.translate(-W*.5+(r.camera==='pan'?W*.086*(.5-q):r.camera==='follow'?W*.086*(.5-ease(p-.06)):0),-H*.48+(r.camera==='crane'?(.5-q)*H*.085:0));
+ if(lens)c.translate(W*(-.5+lens.x*.62),H*(-.48+lens.y*.62));
+ else c.translate(-W*.5+(r.camera==='pan'?W*.086*(.5-q):r.camera==='follow'?W*.086*(.5-ease(p-.06)):0),-H*.48+(r.camera==='crane'?(.5-q)*H*.085:0));
  const edge=new Path2D();seed=377+i;
  for(let j=0;j<240;j++){
   const a=tau*j/240,f=.958+random()*.054;
@@ -356,7 +358,7 @@ function frame(i,t,beat){
  }
  c.restore();
  const scale=(wide?1.15:1.52)*(k==='bird'?1.12:1);
- const x=W*(.5+(moving?(q-.5)*(wide?.42:.245):0)),y=H*(k==='bird'?.51:.674)+(k==='boat'?6*Math.sin(t*3):0);
+ const x=W*(.5+(lens?.x||0)*.88+(moving?(q-.5)*(wide?.42:.245):0)),y=H*((k==='bird'?.51:.674)+(lens?.y||0)*.56)+(k==='boat'?6*Math.sin(t*3):0);
  seed=857+i*29+(['walker','courier','crowd','couple','crossing','violin','cyclist'].includes(k)?Math.floor(t*12):0);
  pigment=ease((p-.1)/.32);sw=1.77;
  local(x,y,scale,0,()=>{

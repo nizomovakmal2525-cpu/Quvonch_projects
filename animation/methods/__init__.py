@@ -417,10 +417,14 @@ def render(folder,src,s,plan,programs,progress):
     clock=film.word_sync.Clock(words,starts,cuts,[0,*film.word_boundaries(text,len(shots)),len(words)],
         [plan['scenes'][shot['scene']] for shot in shots],s)
     from animation import dynamic_captions
+    from animation.camera import Camera
     plan['wordSync']=clock.report
+    shot_styles=[programs[group(i,len(programs),len(shots))]['key'] for i in range(len(shots))]
+    camera=Camera(clock,s,direction or [plan['scenes'][x['scene']] for x in shots],shot_styles)
     timeline=[]
     for k in range(round(s['seconds']*fps)):
         i,p,beat=clock.at(k)
+        beat["lens"]=camera.at(k)
         t=(k-clock.boundaries[i])/fps
         g=group(i,len(programs),len(shots))
         a=clock.edges[i]+max(0,beat['index'])//4*4

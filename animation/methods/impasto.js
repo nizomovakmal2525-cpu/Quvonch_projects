@@ -205,10 +205,10 @@ function assets(i,r){
  const art={bg,fg:knife(c,30,true)};
  if(cache.size>=3)cache.delete(cache.keys().next().value);cache.set(i,art);c=target;return art
 }
-function draw(i,p,t){
+function draw(i,p,t,lens){
  const r=design.rows[i],k=r.subject,q=smooth(p),{bg,fg}=assets(i,r);
- const z=1.08+(r.camera==='push'?q:r.camera==='pull'?1-q:0)*.17;
- const horiz=r.camera==='pan'?(.5-q)*.132*W:r.camera==='drift'?(q-.5)*W*.087:0,vert=r.camera==='tilt'?(q-.5)*.131*H:0;
+ const z=lens?1.045+(lens.z-1)*.92:1.08+(r.camera==='push'?q:r.camera==='pull'?1-q:0)*.17;
+ const horiz=lens?lens.x*W:r.camera==='pan'?(.5-q)*.132*W:r.camera==='drift'?(q-.5)*W*.087:0,vert=lens?lens.y*H:r.camera==='tilt'?(q-.5)*.131*H:0;
  const bob=Math.sin(t*pi),voyage=['boat','bird'].includes(k);
  c.save();c.translate(W/2+horiz*.4,H/2+vert*.4);c.scale(z,z);c.drawImage(bg,-W/2,-H/2,W,H);c.restore();
  seed=455+i;
@@ -288,4 +288,4 @@ function draw(i,p,t){
   c.markSpeech?.(lines,W*.5,H*.872,size*1.23,W*.86,'#ffd076',size*.25)
  }
 }
-return (ctx,i,p,t)=>{c=ctx;c.scale(S,S);draw(i,p,t)}
+return (ctx,i,p,t,shot,beat)=>{c=ctx;c.scale(S,S);draw(i,p,t,beat?.lens)}

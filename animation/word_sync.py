@@ -71,7 +71,8 @@ def verify_sample(path, report):
     diff=np.abs(frames[idx].astype('int16')-frames[np.array(idx)-1])
     def changed(top,bottom):
         return int(((diff[:,top:bottom]>10).sum(axis=(1,2,3))>=5).sum())
-    report.update(moving=changed(44,246),captionChanges=changed(248,320))
+    band=(210,242) if report.get('groups') else (248,320)
+    report.update(moving=changed(44,band[0]),captionChanges=changed(*band))
     print(f"::notice::Word sync {report['source']} {report['matched']}/{len(idx)} · "
           f"frame rounding max {report['maxMs']} ms · {len(frames)} frames · "
           f"visual changes {report['moving']} · caption changes {report['captionChanges']}",flush=True)

@@ -392,8 +392,10 @@ def render(folder,source,s,plan,progress=lambda n:None):
     n=len(scenes)
     clock=word_sync.Clock(words,starts,cuts,[0,*word_boundaries(plan['script'],n),len(words)],plan['scenes'],s)
     from animation import dynamic_captions
+    from animation.camera import Camera
     plan['wordSync']=clock.report
     style=s.get('style','classic')
+    camera=Camera(clock,s,scenes,[style]*n)
     w,h=dimensions(s)
     fps=s['fps']
     frames=round(s['seconds']*fps)
@@ -429,6 +431,11 @@ def render(folder,source,s,plan,progress=lambda n:None):
             m.context(image)
             c=a.pen
             c.scale(w/width,h/height)
+            lens=camera.at(k)
+            c.save()
+            if lens:
+                c.translate(width*((1-lens['z'])/2+lens['x']),height*((1-lens['z'])/2+lens['y']))
+                c.scale(lens['z'],lens['z'])
             if director:
                 accent=director.paint(now)
             elif style!='classic' or any(k in scene for k in ('ocean','subject','revisit')):
@@ -447,6 +454,7 @@ def render(folder,source,s,plan,progress=lambda n:None):
                     c.scale(.80,.80)
                 action(scene,p,t,accent)
                 c.restore()
+            c.restore()
             if not director:
                 x=width/2
                 top=156 if vertical else 70

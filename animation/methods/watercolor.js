@@ -241,14 +241,15 @@ function plate(index){
 const ids=Object.keys(design.rows).map(Number).sort((a,b)=>a-b);
 function display(c,i,p,beat){
  const r=design.rows[i],obj=plate(i),q=ss(p),dir=i%2?-1:1;
- const travel=((beat?.index>=0 ? .55*p+.45*q : q)-.5)*(r.camera==='pan'?244:74);
+ const lens=beat?.lens;
+ const travel=lens?-lens.x*W*1.5:((beat?.index>=0 ? .55*p+.45*q : q)-.5)*(r.camera==='pan'?244:74);
  c.drawImage(sheet.canvas,0,0,W,H);
  c.globalCompositeOperation='multiply';
  c.drawImage(obj.back,-200-travel*.26,0,obj.back.width/S,H);
  c.globalAlpha=.7;c.drawImage(obj.ground,-200-travel*.65,0,obj.ground.width/S,H);c.globalAlpha=1;
  c.globalCompositeOperation='source-over';
- const x=W*(wide?.5-.075*dir:.5)-travel*.43,y=H*(wide?.441:.475)+(r.camera==='tilt'?106*(q-.5):0);
- const z=(wide?1.11:1.46)*(r.camera==='push'?.86+.26*q:r.camera==='pull'?1.12-.28*q:1);
+ const x=W*(wide?.5-.075*dir:.5)-travel*.43,y=H*(wide?.441:.475)+(lens?lens.y*H*.58:r.camera==='tilt'?106*(q-.5):0);
+ const z=(wide?1.11:1.46)*(lens?.z?(.93+(lens.z-1)*.89):r.camera==='push'?.86+.26*q:r.camera==='pull'?1.12-.28*q:1);
  c.save();c.translate(x,y);c.scale(z,z);
  const progress=ss(.16+.89*p);
  if(['spruce','alder','forest','mangrove','milkweed','meadow'].includes(r.subject))c.transform(1,0,.01*Math.sin(7*p)*ss((p-.66)/.2),1,0,0);

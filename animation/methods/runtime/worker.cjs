@@ -34,6 +34,12 @@ async function main(){
           }
         };
         ctx.save();
+        const lens=beat?.lens;
+        if(lens&&!lens.depth){
+          const {x,y,z}=lens;
+          ctx.translate(w*((1-z)/2+x),h*((1-z)/2+y));
+          ctx.scale(z,z);
+        }
         draws[group](ctx,index,p,t,shots[index],beat);
         ctx.restore();
         if(caption){
