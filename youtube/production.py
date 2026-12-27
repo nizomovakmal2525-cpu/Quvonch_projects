@@ -44,6 +44,7 @@ def validate(s):
             and s.get('style','classic') in (*film.styles.COLORS,*methods.CAT,'auto','classic','opAuto','opMix') and s['language'] in LANG
             and s.get('story','auto') in ('auto',*story_editor.ARCS)
             and s['publish'] in ('library','review','auto')
+            and s.get('captionStyle','dynamic') in ('dynamic','mint','native')
             and all(type(s[k]) is bool for k in ['review','subtitles','music','effects'])):
         raise Hold('Video sozlamalari xato')
     methods.keys(s)
@@ -331,7 +332,7 @@ def process(store,state,j,c,v,old):
         j.update(status='review',stage='Tasdiq kutilmoqda',progress=18)
         return
     def current():
-        demos={'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
+        demos={'caption-samples':('captionDemo',s['style']),'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
                'book-samples':('bookDemo','op09'),'news-samples':('newsDemo','op08')}
         mode=os.getenv('MODE')
         if j.get('sample') and s['publish']=='library':
@@ -390,6 +391,9 @@ def process(store,state,j,c,v,old):
             j['director']=p.pop('director')
         if 'wordSync' in p:
             j['wordSync']=p.pop('wordSync')
+            if j.get('captionDemo'):
+                from animation import dynamic_captions
+                dynamic_captions.verify(out,j['wordSync'])
             if j.get('syncDemo'):
                 film.word_sync.verify_sample(out,j['wordSync'])
                 j['syncRevision']=3

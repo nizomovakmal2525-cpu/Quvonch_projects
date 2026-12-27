@@ -391,6 +391,7 @@ def render(folder,source,s,plan,progress=lambda n:None):
         scenes=match(scenes,'\n'.join(groups),english=s['language']=='en')
     n=len(scenes)
     clock=word_sync.Clock(words,starts,cuts,[0,*word_boundaries(plan['script'],n),len(words)],plan['scenes'],s)
+    from animation import dynamic_captions
     plan['wordSync']=clock.report
     style=s.get('style','classic')
     w,h=dimensions(s)
@@ -411,6 +412,7 @@ def render(folder,source,s,plan,progress=lambda n:None):
         from animation.story import Director
         director=Director(style,words,starts,s['seconds'])
     last=-1
+    dynamic_captions.attach(cmd,folder,s,words,clock,w,h)
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
         for k in range(frames):
             now=k/fps
@@ -455,7 +457,7 @@ def render(folder,source,s,plan,progress=lambda n:None):
                     for l,part in enumerate([parts[:br],parts[br:]]):
                         a.label(x,top+(l+1)*54,' '.join(part),45,a.WHITE,629)
             a.box(0,height-6,width*now/s['seconds'],6,accent)
-            if s['subtitles']:
+            if s['subtitles'] and not dynamic_captions.enabled(s):
                 idx=max(0,bisect_right(clock.frames,k)-1)
                 group=captions[idx]
                 span=sum(v[2] for v in group)+14*(len(group)-1)

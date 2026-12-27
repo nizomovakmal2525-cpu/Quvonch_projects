@@ -317,6 +317,9 @@ def group(i,count,n):
 
 
 def prepare(plan,s,store=None,uid=None):
+    from animation import dynamic_captions
+    if dynamic_captions.enabled(s):
+        s=dict(s,subtitles=False)
     ids=keys(s)
     shots=storyboard(plan)
     artwork=authored(ids[0],shots,s) if len(ids)==1 else None
@@ -413,6 +416,7 @@ def render(folder,src,s,plan,programs,progress):
     fps=s['fps']
     clock=film.word_sync.Clock(words,starts,cuts,[0,*film.word_boundaries(text,len(shots)),len(words)],
         [plan['scenes'][shot['scene']] for shot in shots],s)
+    from animation import dynamic_captions
     plan['wordSync']=clock.report
     timeline=[]
     for k in range(round(s['seconds']*fps)):
@@ -421,7 +425,7 @@ def render(folder,src,s,plan,programs,progress):
         g=group(i,len(programs),len(shots))
         a=clock.edges[i]+max(0,beat['index'])//4*4
         timeline.append(dict(index=i,group=g,t=t,p=p,beat=beat,
-            caption=' '.join(words[a:min(a+4,clock.edges[i+1])]) if s['subtitles'] and programs[g]['key'] not in NATIVE else ''))
+            caption=' '.join(words[a:min(a+4,clock.edges[i+1])]) if s['subtitles'] and not dynamic_captions.enabled(s) and programs[g]['key'] not in NATIVE else ''))
     out=folder/'film.mp4'
     # Leave headroom for both base64 layers in the encrypted GitHub upload.
     budget=148000 if s.get('style') in ILLUSTRATORS and s['seconds']>45 else 182000
@@ -431,6 +435,7 @@ def render(folder,src,s,plan,programs,progress):
          f'{maxrate}k','-bufsize','6000k','-threads','3','-pix_fmt','yuv420p',
          '-c:a','aac','-b:a','112k','-movflags','+faststart',str(out)]
     last=-1
+    dynamic_captions.attach(cmd,folder,s,words,clock,*film.dimensions(s))
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
         for frame,data in zip(timeline,frames(programs,shots,s,timeline),strict=True):
             if shots[frame['index']]['scene']!=last:
