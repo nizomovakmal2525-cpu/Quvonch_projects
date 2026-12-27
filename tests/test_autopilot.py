@@ -127,6 +127,7 @@ class Autopilot(unittest.TestCase):
         v.request.side_effect=[dict(credit_balance=3000),dict(voices=[dict(name='Bella - Professional Bright Warm',id='b')]),
             dict(id='task'),dict(status='done',result=dict(audio_url='url'),credits_deducted=440),b'voice',dict(credit_balance=2560)]
         with patch.object(a,'settings',return_value=self.c),patch.object(prod,'draft',return_value=plan), \
+            patch('animation.frame_quality.scan',return_value=dict(held=False)), \
             patch.object(prod.film,'render') as render,patch.object(prod.film,'verify'),patch.object(prod.previews,'render'):
             render.return_value.read_bytes.return_value=b'video'
             prod.process(store,self.s,j,c,v,[])

@@ -34,7 +34,7 @@ class Clock:
                 w=token(words[i])
                 return (bool(cue and w==cue),w in labels,len(w)>3,-abs(i-center))
             self.focus.append(max(range(a,b),key=rank))
-        self.report=dict(fps=self.fps,frames=self.frames,focus=self.focus,
+        self.report=dict(boundaries=self.boundaries,fps=self.fps,frames=self.frames,focus=self.focus,
                          maxMs=round(max(abs(f/self.fps-t) for f,t in zip(self.frames,starts))*1000,2),
                          **settings.get('_alignment',dict(source='estimate',matched=0)))
 

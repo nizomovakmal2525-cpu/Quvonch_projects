@@ -349,7 +349,7 @@ def process(store,state,j,c,v,old):
         j.update(status='review',stage='Tasdiq kutilmoqda',progress=18)
         return
     def current():
-        demos={'sound-sample':('soundDemo','op10'),'acting-sample':('actingDemo','op09'),'camera-sample':('cameraDemo','op11'),'caption-samples':('captionDemo',s['style']),'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
+        demos={'quality-sample':('qualityDemo','op12'),'sound-sample':('soundDemo','op10'),'acting-sample':('actingDemo','op09'),'camera-sample':('cameraDemo','op11'),'caption-samples':('captionDemo',s['style']),'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
                'book-samples':('bookDemo','op09'),'news-samples':('newsDemo','op08')}
         mode=os.getenv('MODE')
         if j.get('sample') and s['publish']=='library':
@@ -430,12 +430,16 @@ def process(store,state,j,c,v,old):
                 report=j['wordSync']
                 print('::notice::Camera shots '+str([(x['move'],x['cue']) for x in report['camera']]))
                 film.word_sync.verify_sample(out,report)
-            if j.get('soundDemo') or j.get('captionDemo') or j.get('cameraDemo') or j.get('actingDemo'):
+            if j.get('qualityDemo'):
+                film.word_sync.verify_sample(out,j['wordSync'])
+            if j.get('qualityDemo') or j.get('soundDemo') or j.get('captionDemo') or j.get('cameraDemo') or j.get('actingDemo'):
                 from animation import dynamic_captions
                 dynamic_captions.verify(out,j['wordSync'])
             if j.get('syncDemo'):
                 film.word_sync.verify_sample(out,j['wordSync'])
                 j['syncRevision']=3
+        from animation import frame_quality
+        qc=frame_quality.scan(out,s,j.get('wordSync') or {})
         video=out.read_bytes()
         preview=previews.render(out)
         step('Kutubxonaga saqlash',93)
@@ -448,7 +452,8 @@ def process(store,state,j,c,v,old):
     cat=category(src,dict(Title=p['title'],Tags=p['tags'],Category=c.get('category') if c.get('category') in TOPICS else None))
     state['rows'].insert(0,dict(**{k:p[k] for k in FIELDS},src=src,id=uid,poster='films/'+uid+'.jpg',pack=0,
         category=cat,methods=methods.keys(s),style=s.get('style','classic'),ratio=s['ratio'],seconds=s['seconds'],language=s['language'],bytes=len(video),group=j['group'],
-        eligible=s['publish']=='auto',publishMode=s['publish'],digest=hashlib.sha256(video).hexdigest(),
+        quality=qc,eligible=s['publish']=='auto' and not qc['held'],
+        publishMode='review' if qc['held'] and s['publish']=='auto' else s['publish'],digest=hashlib.sha256(video).hexdigest(),
         director=j.get('director'),wordSync=j.get('wordSync'),cost=j.get('cost'),created=int(time.time()*1000)))
     j.update(status='ready',progress=100,stage='Tayyor')
     store.save(state)
@@ -491,6 +496,8 @@ def redraw(store,state,uid):
         if bulletin and plan['director']['score']<95:
             raise Hold('Yangilangan lavha sifati yetarli emas')
         poster=film.verify(out,s,poster_at=at).read_bytes()
+        from animation import frame_quality
+        qc=frame_quality.scan(out,s,plan['wordSync'])
         video=out.read_bytes()
         preview=previews.render(out)
     if store.load()!=state:
@@ -505,7 +512,7 @@ def redraw(store,state,uid):
     if bulletin:
         row['director']=j['director']=plan['director']
         j['newsRail']=True
-    row.update(seconds=s['seconds'],bytes=len(video),digest=hashlib.sha256(video).hexdigest())
+    row.update(quality=qc,seconds=s['seconds'],bytes=len(video),digest=hashlib.sha256(video).hexdigest())
     store.save(state)
     print('::notice::Updated library animation with previously saved voice')
 

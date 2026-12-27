@@ -362,6 +362,9 @@ function frame(i,t,beat){
  seed=857+i*29+(['walker','courier','crowd','couple','crossing','violin','cyclist'].includes(k)?Math.floor(t*12):0);
  pigment=ease((p-.1)/.32);sw=1.77;
  local(x,y,scale,0,()=>{
+  if(k==='car'&&beat&&/\bvanish(?:ed|es)?\b/i.test(shots[i].narration)){
+   c.globalAlpha*=1-ease((beat.hit+.09)/.46)
+  }
   if(!['bird','letter','map','custom','river'].includes(k))wash(ellipse(0,0,151,15),'shadow',.42);
   if(t<.52){c.beginPath();c.rect(-370,-550,740*ease(.22+t*1.5),684);c.clip()}
   if(beat&&k==='lamp'&&beat.hit>=0){
