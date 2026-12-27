@@ -285,6 +285,7 @@ function draw(i,p,t){
   c.fillStyle=P.cream;c.shadowColor='#07091e';c.shadowBlur=7;
   lines.forEach((v,j)=>c.fillText(v,W*.5,H*.872+(j-(lines.length-1)/2)*size*1.23,W*.86));
   c.shadowBlur=0
+  c.markSpeech?.(lines,W*.5,H*.872,size*1.23,W*.86,'#ffd076',size*.25)
  }
 }
 return (ctx,i,p,t)=>{c=ctx;c.scale(S,S);draw(i,p,t)}

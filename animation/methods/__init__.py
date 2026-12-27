@@ -411,14 +411,17 @@ def render(folder,src,s,plan,programs,progress):
     if s['style']=='op08' and s['subtitles']:
         plan['director']['srt']=news.srt(words,starts,s['seconds'])
     fps=s['fps']
+    clock=film.word_sync.Clock(words,starts,cuts,[0,*film.word_boundaries(text,len(shots)),len(words)],
+        [plan['scenes'][shot['scene']] for shot in shots],s)
+    plan['wordSync']=clock.report
     timeline=[]
     for k in range(round(s['seconds']*fps)):
-        now=k/fps
-        i=bisect_right(cuts,now)-1
-        t=now-cuts[i]
-        a=max(0,bisect_right(starts,now)-1)//4*4
-        timeline.append(dict(index=i,group=group(i,len(programs),len(shots)),t=t,p=t/(cuts[i+1]-cuts[i]),
-                             caption=' '.join(words[a:a+4]) if s['subtitles'] and programs[group(i,len(programs),len(shots))]['key'] not in NATIVE else ''))
+        i,p,beat=clock.at(k)
+        t=(k-clock.boundaries[i])/fps
+        g=group(i,len(programs),len(shots))
+        a=clock.edges[i]+max(0,beat['index'])//4*4
+        timeline.append(dict(index=i,group=g,t=t,p=p,beat=beat,
+            caption=' '.join(words[a:min(a+4,clock.edges[i+1])]) if s['subtitles'] and programs[g]['key'] not in NATIVE else ''))
     out=folder/'film.mp4'
     # Leave headroom for both base64 layers in the encrypted GitHub upload.
     budget=148000 if s.get('style') in ILLUSTRATORS and s['seconds']>45 else 182000

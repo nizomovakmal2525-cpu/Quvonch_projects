@@ -42,6 +42,7 @@ Use numbers only where meaningful. No fabricated studies, quotes or statistics."
     if pilot:
         return outline
     return outline + """
+For each scene set cueWord to one exact spoken word in that scene where the main motion should peak, preferably near the middle.
 In each scene return narration (one spoken paragraph, no line breaks) and visual (concrete visible
 action in the same language, max 100 characters). No stage directions in narration."""
 
@@ -72,7 +73,7 @@ def compose(ask, prompt, shape, mode, n, target, hold):
     shape['properties']['arc'] = dict(type='STRING',enum=list(ARCS) if mode=='auto' else [mode])
     shape['required'].append('arc')
     shot = shape['properties']['scenes']['items']
-    for key in ('narration','visual'):
+    for key in ('narration','visual','cueWord'):
         shot['properties'][key] = dict(type='STRING')
         shot['required'].append(key)
     gate = dict(type='OBJECT', properties={k:dict(type='BOOLEAN') for k in CHECKS},

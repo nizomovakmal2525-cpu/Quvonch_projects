@@ -241,7 +241,7 @@ function subject(r){
  case 'market':case 'bakery':case 'cafe':storefront(k);break;
  case 'clock':oval(0,-182,163,163,'cream',.39);
   for(let j=0;j<12;j++)local(0,-182,1,j*pi/6,()=>stroke([0,-146,0,-125],4));
-  local(0,-182,1,p*.74-.56,()=>stroke([0,17,0,-118],6));stroke([0,-182,-51,-119],8);break;
+  local(0,-182,1,r.title==='One warning'?Math.min(0,p-.5):p*.74-.56,()=>stroke([0,17,0,-118],6));stroke([0,-182,-70,-142],8);break;
  case 'tree':tree(0,0,1.1);break;
  case 'bench':
   for(const x of [-165,165]){stroke([x,0,x,-200],9);stroke([x,-84,x+29,0],6)}
@@ -331,7 +331,7 @@ function handwriting(text,x,y,size,max,amount,center=false){
  c.beginPath();c.rect(left-6,y-size*1.25,(span+14)*amount,size*1.7);c.clip();
  c.fillText(text,left,y,max);c.restore()
 }
-function frame(i,t){
+function frame(i,t,beat){
  const r=design.rows[i],k=r.subject,q=ease(p),moving=['tram','boat','car','bus','courier','walker','cyclist','bird','crossing'].includes(k);
  const [lines,paint]=page(i,r);
  const z=1+(r.camera==='push'?.17*q:r.camera==='pull'?.18*(1-q):.075);
@@ -360,6 +360,12 @@ function frame(i,t){
  local(x,y,scale,0,()=>{
   if(!['bird','letter','map','custom','river'].includes(k))wash(ellipse(0,0,151,15),'shadow',.42);
   if(t<.52){c.beginPath();c.rect(-370,-550,740*ease(.22+t*1.5),684);c.clip()}
+  if(beat&&k==='lamp'&&beat.hit>=0){
+   const radius=150+32*Math.exp(-beat.hit*5);
+   const glow=c.createRadialGradient(0,-362,0,0,-362,radius);
+   glow.addColorStop(0,'#ffdc69ec');glow.addColorStop(1,'#ffc93900');
+   c.fillStyle=glow;c.fillRect(-radius,-362-radius,radius*2,radius*2)
+  }
   subject(r)
  });
  c.restore();
@@ -376,11 +382,13 @@ function frame(i,t){
   }
   if(row)parts.push(row);
   const d=Math.min(size,H*.178/(1.16*parts.length));
+  c.font=d+'px "Patrick Hand",cursive';
+  c.markSpeech?.(parts,W*.5,H*.89,d*1.16,W*.88,P.red,d*.22);
   parts.forEach((v,j)=>handwriting(v,W*.5,H*.89+(j-(parts.length-1)/2)*d*1.16,d,W*.88,ease((t-j*.09)/.32),true))
  }
 }
-return (ctx,index,progress,t)=>{
+return (ctx,index,progress,t,shot,beat)=>{
  c=ctx;p=progress;age=Math.floor(t*12)/12;c.scale(S,S);
- c.drawImage(paper.canvas,0,0,W,H);frame(index,t);
+ c.drawImage(paper.canvas,0,0,W,H);frame(index,t,beat);
  c.fillStyle=tooth;c.fillRect(0,0,W,H)
 }

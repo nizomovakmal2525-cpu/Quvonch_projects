@@ -331,7 +331,7 @@ def process(store,state,j,c,v,old):
         j.update(status='review',stage='Tasdiq kutilmoqda',progress=18)
         return
     def current():
-        demos={'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
+        demos={'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
                'book-samples':('bookDemo','op09'),'news-samples':('newsDemo','op08')}
         mode=os.getenv('MODE')
         if j.get('sample') and s['publish']=='library':
@@ -388,6 +388,10 @@ def process(store,state,j,c,v,old):
         poster=film.verify(out,s,poster_at=at).read_bytes()
         if p.get('director') and programs and all(x.get('design') for x in programs):
             j['director']=p.pop('director')
+        if 'wordSync' in p:
+            j['wordSync']=p.pop('wordSync')
+            if j.get('syncDemo'):
+                film.word_sync.verify_sample(out,j['wordSync'])
         video=out.read_bytes()
         preview=previews.render(out)
         step('Kutubxonaga saqlash',93)
@@ -401,7 +405,7 @@ def process(store,state,j,c,v,old):
     state['rows'].insert(0,dict(**{k:p[k] for k in FIELDS},src=src,id=uid,poster='films/'+uid+'.jpg',pack=0,
         category=cat,methods=methods.keys(s),style=s.get('style','classic'),ratio=s['ratio'],seconds=s['seconds'],language=s['language'],bytes=len(video),group=j['group'],
         eligible=s['publish']=='auto',publishMode=s['publish'],digest=hashlib.sha256(video).hexdigest(),
-        director=j.get('director'),cost=j.get('cost'),created=int(time.time()*1000)))
+        director=j.get('director'),wordSync=j.get('wordSync'),cost=j.get('cost'),created=int(time.time()*1000)))
     j.update(status='ready',progress=100,stage='Tayyor')
     store.save(state)
 

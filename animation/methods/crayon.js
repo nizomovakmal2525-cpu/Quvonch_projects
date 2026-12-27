@@ -159,6 +159,7 @@ function lettering(str,p){
   line+=(line?' ':'')+word
  }
  if(line)lines.push(line);
+ c.markSpeech?.(lines,W/2,H*.897,size*1.12,W*.91,pal.navy,size*.48);
  let remain=Math.ceil([...str].length*cl(age/.35));
  lines.forEach((v,i)=>{
   const len=c.measureText(v).width,y=H*.897+(i-(lines.length-1)/2)*size*1.12;

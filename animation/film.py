@@ -9,7 +9,7 @@ from bisect import bisect_right
 import numpy as np
 import cairocffi as ca
 import art as a
-from animation import styles
+from animation import styles, word_sync
 from atlas import movie as m
 
 MOTIONS=['orbit','fall','multiply','wave','compare','race','grow','lift','pendulum','freeze']
@@ -21,7 +21,7 @@ def dimensions(s):
 def probe(path):
     return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(path)]))
 
-def align_english(samples,words):
+def align_english(samples,words,info=None):
     """Force the known script onto Bella's actual speech, including pauses."""
     from pocketsphinx import Decoder
     decoder=Decoder(lm=None,loglevel='FATAL')
@@ -44,6 +44,8 @@ def align_english(samples,words):
     duration=len(samples)/44100
     starts=np.interp(np.arange(len(words)),[-1,*known,len(words)],[0,*frames,duration])
     if np.all(np.diff(starts)>0) and starts[-1]<duration and duration-starts[-1]<3:
+        if info is not None:
+            info.update(source='speech',matched=len(known))
         return starts
 
 
@@ -90,9 +92,10 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     data*=.78/np.max(abs(data))
     words=text.split()
     starts=None
+    s["_alignment"]=dict(source="estimate",matched=0)
     if s.get('language')=='en':
         try:
-            starts=align_english(samples,words)
+            starts=align_english(samples,words,s["_alignment"])
         except (RuntimeError,ValueError,TypeError):
             pass
     if starts is None:
@@ -387,6 +390,8 @@ def render(folder,source,s,plan,progress=lambda n:None):
         groups=[' '.join(words[i:j]) for i,j in zip(edges,edges[1:])]
         scenes=match(scenes,'\n'.join(groups),english=s['language']=='en')
     n=len(scenes)
+    clock=word_sync.Clock(words,starts,cuts,[0,*word_boundaries(plan['script'],n),len(words)],plan['scenes'],s)
+    plan['wordSync']=clock.report
     style=s.get('style','classic')
     w,h=dimensions(s)
     fps=s['fps']
@@ -409,9 +414,8 @@ def render(folder,source,s,plan,progress=lambda n:None):
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
         for k in range(frames):
             now=k/fps
-            j=min(n-1,bisect_right(cuts,now)-1)
-            t=now-cuts[j]
-            p=t/max(.001,cuts[j+1]-cuts[j])
+            j,p,beat=clock.at(k)
+            t=(k-clock.boundaries[j])/fps
             scene=scenes[j]
             if j!=last:
                 progress(j)
@@ -452,7 +456,7 @@ def render(folder,source,s,plan,progress=lambda n:None):
                         a.label(x,top+(l+1)*54,' '.join(part),45,a.WHITE,629)
             a.box(0,height-6,width*now/s['seconds'],6,accent)
             if s['subtitles']:
-                idx=max(0,bisect_right(starts,now)-1)
+                idx=max(0,bisect_right(clock.frames,k)-1)
                 group=captions[idx]
                 span=sum(v[2] for v in group)+14*(len(group)-1)
                 if span>640:raise ValueError('subtitle')
