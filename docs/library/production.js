@@ -96,7 +96,7 @@ export async function setup(vault,catalog,refresh){
   const dialog=node('dialog','','filmDialog');
   dialog.id='production';
   dialog.setAttribute('aria-label','Video yaratish');
-  dialog.innerHTML=`<div class="storyHead"><div class="filmTop"><div><small>QUVONCH STUDIO / 4.9.1</small><h2>${guest?'Video navbati':'Video yaratish'}</h2></div><button id="filmClose" aria-label="Yopish">×</button></div>
+  dialog.innerHTML=`<div class="storyHead"><div class="filmTop"><div><small>QUVONCH STUDIO / 4.9.2</small><h2>${guest?'Video navbati':'Video yaratish'}</h2></div><button id="filmClose" aria-label="Yopish">×</button></div>
     ${guest?'':'<div role="navigation" class="storyNav" aria-label="Video yaratish bo‘limlari"><button data-go="form">Mavzu</button><button data-go="#storyPanel">Ssenariy</button><button data-go=".filmLooks">Animatsiya</button><button data-go="#filmShort">Format</button><button data-go=".filmBody section">Navbat</button></div>'}</div>
     <div class="filmNotice" role="status"></div>
     <div class="filmBody">${guest?'':'<form>'+form+'</form>'}
@@ -306,9 +306,20 @@ export async function setup(vault,catalog,refresh){
         times.push(time);
         head.append(node('strong',(i+1)+' · '+scene.beat),time);
         box.append(head);
+        const cue=node('select'),cueLabel=node('label','Tayanch so‘z · harakat urg‘usi');
+        function choices(){
+          const words=[...new Set(lines[i].trim().split(/\s+/).filter(Boolean))];
+          const selected=words.find(w=>w.toLowerCase().replace(/[^\p{L}\d]/gu,'')===scene.cueWord?.toLowerCase().replace(/[^\p{L}\d]/gu,''));
+          cue.replaceChildren(new Option('Avtomatik',''),...words.map(w=>new Option(w,w)));
+          cue.value=selected||'';
+        }
+        choices();
+        cue.onchange=()=>{scene.cueWord=cue.value;update();};
+        cueLabel.append(cue);
         field(box,'Bella matni',lines[i],3,v=>{
-          lines[i]=v.replace(/[\r\n]+/g,' ');p.script=lines.join('\n');
+          lines[i]=v.replace(/[\r\n]+/g,' ');p.script=lines.join('\n');choices();
         });
+        box.append(cueLabel);
         field(box,'Kadrda',scene.visual,2,v=>scene.visual=v).maxLength=160;
         form.append(box);
       }

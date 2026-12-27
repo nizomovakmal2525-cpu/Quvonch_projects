@@ -68,3 +68,11 @@ Keyingi ishlar tartibi
 - 4.9.11 Aralash 2D va 3D animatsiya
 
 3D sinovlarida alohida mahalliy render variantini baholash rejalashtirilgan. Muallifda Roblox Studio va RTX 3050 6 GB bor. GitHub Actions kompyuterga bevosita ulanmaydi. Mahalliy render ixtiyoriy bo‘lishi va kompyuter o‘chiq paytda bulutdagi jadvalni to‘xtatmasligi kerak. Bosqichlar yakunida barcha bo‘limlar uchun umumiy navigatsiya va mobil interfeys ko‘rib chiqiladi.
+
+### 4.9.2 · So‘z va kadr
+
+Yangi videolar uchun ssenariy so‘zlari yakuniy ovozga moslanadi. Inglizcha nutq PocketSphinx orqali tahlil qilinadi. Lug‘atda yo‘q so‘zlar qo‘shni vaqtlar orasiga joylanadi. Boshqa tillar yoki tahlil muvaffaqiyatsiz bo‘lsa, dastur so‘z uzunligi va ovozdagi tanaffuslardan vaqtni taxmin qiladi. Hisobotda bu holatlar ajratilgan.
+
+Ssenariyni tasdiqlashdan oldin sahna uchun tayanch so‘zni tanlash mumkin. Animatsiya sur’ati so‘zlarga ergashadi, sahna ichidagi asosiy harakat tanlangan so‘zga bog‘lanadi. Uzluksiz fon harakatlari o‘z vaqtida ishlaydi. Har bir so‘z alohida yangi obyekt yaratmaydi. Video oynasida «So‘z va kadr»ni ochib, kerakli so‘zni bosish orqali o‘sha paytdan eshitish mumkin. Kadr raqamlari noldan boshlanadi. Yaxlitlash ko‘rsatkichi nutqni aniqlash xatosini o‘lchamaydi.
+
+GitHub Actions ichida `sync-samples` faqat kutubxona uchun ikkita 30 soniyalik namuna yaratadi. Dastur MP4 fayllarini qayta o‘qib, belgilangan kadrlarda tasvir va subtitr sohalari o‘zgarishini alohida sanaydi. Ushbu o‘lchovlar mazmuniy moslikni kafolatlamaydi.

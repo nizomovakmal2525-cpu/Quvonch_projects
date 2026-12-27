@@ -104,3 +104,11 @@
 .storyFooter .storyError{color:#a33324}
 .filmDialog button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:760px){.storyNav{padding:7px;gap:4px}.storyNav button{font-size:12px;padding:7px}.filmBody:has(.filmEdit) #filmQueue{max-height:none}}
+.speechPanel{margin:12px 0;border-radius:12px;padding:12px 14px;background:#f4f3fc;color:#352b70;font-size:13px}
+.speechPanel summary{cursor:pointer;font-weight:700}
+.speechPanel p{line-height:1.45;margin:8px 0}
+.speechPanel div{position:relative;max-height:185px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px;overscroll-behavior:contain}
+.speechPanel button{color:var(--ink);background:#fff;border-radius:7px;padding:6px;max-width:100%;overflow-wrap:anywhere;font-size:13px}
+.speechPanel button.anchorWord{color:#5936ac;background:#e3dcff;font-weight:750}
+.speechPanel button:hover,.speechPanel button[aria-current=true]{background:#40299a;color:white}
+.speechPanel output{display:block;margin-top:8px;font-variant-numeric:tabular-nums;font-size:12px}

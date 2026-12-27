@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=16').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=17').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -146,7 +146,62 @@ function fields(v){
 function full(v){
   return fields(v).map(([label,text])=>label+'\n'+text).join('\n\n');
 }
+function wordPanel(v){
+  const {frames,fps,focus,source,matched,maxMs}=v.wordSync;
+  const words=v.script.trim().split(/\s+/);
+  if(!fps||frames.length!==words.length)return;
+  const panel=el('details',undefined,'speechPanel');
+  panel.append(el('summary','So‘z va kadr · '+words.length+' so‘z'),
+    el('p',source==='speech'?matched+' ta so‘z ovozga moslandi. '+(words.length-matched)+' tasi taxminiy.':'So‘z vaqtlari taxminiy.'),
+    el('p','So‘zni bosing va shu joydan eshiting. Binafsha rang tayanch so‘zlarni bildiradi.'));
+  const list=el('div'),status=el('output','Kadrga yaxlitlash · ≤ '+maxMs+' ms');
+  const buttons=words.map((word,i)=>{
+    const b=el('button',word,focus.includes(i)?'anchorWord':'');
+    b.type='button';
+    const time=frames[i]/fps;
+    b.title=time.toFixed(2)+' s · '+frames[i]+'-kadr';
+    b.onclick=()=>{
+      if(!video.readyState)return toast('Video yuklanmoqda. Biroz kuting.');
+      video.currentTime=time;
+      video.play().catch(()=>toast('Ijro tugmasini bosing.'));
+    };
+    list.append(b);
+    return b;
+  });
+  let last=-1;
+  function follow(){
+    const i=frames.findLastIndex(f=>f<=video.currentTime*fps+.001);
+    if(i===last)return;
+    buttons[last]?.removeAttribute('aria-current');
+    last=i;
+    if(i<0){status.textContent='Ovoz boshlanishi kutilmoqda';return;}
+    const b=buttons[i];
+    b.setAttribute('aria-current','true');
+    status.textContent=b.title+' · '+words[i];
+    if(b.offsetTop<list.scrollTop||b.offsetTop+b.offsetHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop=b.offsetTop-list.clientHeight/3;
+  }
+  panel.append(list,status);
+  let raf=0;
+  function refreshWord(){
+    if(!panel.open||!panel.isConnected||active!==v)return;
+    follow();
+    if(!video.paused)raf=requestAnimationFrame(refreshWord);
+  }
+  function resumeWords(){
+    cancelAnimationFrame(raf);
+    refreshWord();
+  }
+  panel.ontoggle=()=>{
+    if(panel.open&&active===v){
+      video.ontimeupdate=resumeWords;
+      resumeWords();
+    }else if(video.ontimeupdate===resumeWords)video.ontimeupdate=null;
+  };
+  $('metadata').append(panel);
+}
 function showDetails(v){
+  video.ontimeupdate=null;
   $('metadata').replaceChildren();
   for(const [label,text] of fields(v)){
     const field=el('div',undefined,'field');
@@ -168,6 +223,7 @@ function showDetails(v){
     }
     field.append(header,value);
     $('metadata').append(field);
+    if(label==='Video nomi'&&v.wordSync&&v.script)wordPanel(v);
   }
   if(!v.description || !v.tags) $('metadata').append(el('p','YouTube matnlari hali to‘liq emas.'));
   $('watch').classList.toggle('wideFilm',v.ratio==='16:9');
