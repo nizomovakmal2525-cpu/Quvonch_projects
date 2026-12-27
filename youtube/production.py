@@ -40,12 +40,13 @@ def commands(sync,complete=None):
 
 def validate(s):
     from animation.camera import MODES
-    from animation import acting
+    from animation import acting,sound_design
     if not (s['ratio'] in film.SIZES and s['fps'] in (24,30,60) and s['quality'] in (720,1080)
             and type(s['seconds']) is int and 15<=s['seconds']<=(180 if s['ratio']=='16:9' else 59)
             and s.get('style','classic') in (*film.styles.COLORS,*methods.CAT,'auto','classic','opAuto','opMix') and s['language'] in LANG
             and s.get('story','auto') in ('auto',*story_editor.ARCS)
             and s['publish'] in ('library','review','auto')
+            and s.get('soundProfile','balanced') in (*sound_design.PROFILES,'native')
             and s.get('acting','auto') in acting.MODES
             and s.get('cameraMode','auto') in MODES
             and s.get('captionStyle','dynamic') in ('dynamic','mint','native')
@@ -176,6 +177,7 @@ def normalized(text):
 
 def check_plan(p,s,titles):
     from animation.acting import MOODS
+    from animation.sound_design import KINDS
     if (not all(isinstance(p[k],str) and p[k].strip() and len(p[k])<=3000 for k in FIELDS)
         or len(p['title'])>100 or len(p['tags'])>400 or re.search('[<>]',p['title']+p['description'])
         or not p['title'].lower().startswith(LANG[s['language']].lower())
@@ -188,6 +190,8 @@ def check_plan(p,s,titles):
     if not 1.3<=len(p['script'].split())/s['seconds']<=3.05:
         raise Hold('Ssenariy uzunligini vaqtga moslang')
     for i,scene in enumerate(p['scenes']):
+        if 'sound' in scene and scene['sound'] not in KINDS:
+            raise Hold('Ovoz effektini qayta tanlang')
         if 'emotion' in scene and scene['emotion'] not in MOODS:
             raise Hold('Hissiyotni qayta tanlang')
         if scene.get('motion') in ('brake','gear'):
@@ -345,7 +349,7 @@ def process(store,state,j,c,v,old):
         j.update(status='review',stage='Tasdiq kutilmoqda',progress=18)
         return
     def current():
-        demos={'acting-sample':('actingDemo','op09'),'camera-sample':('cameraDemo','op11'),'caption-samples':('captionDemo',s['style']),'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
+        demos={'sound-sample':('soundDemo','op10'),'acting-sample':('actingDemo','op09'),'camera-sample':('cameraDemo','op11'),'caption-samples':('captionDemo',s['style']),'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
                'book-samples':('bookDemo','op09'),'news-samples':('newsDemo','op08')}
         mode=os.getenv('MODE')
         if j.get('sample') and s['publish']=='library':
@@ -404,6 +408,17 @@ def process(store,state,j,c,v,old):
             j['director']=p.pop('director')
         if 'wordSync' in p:
             j['wordSync']=p.pop('wordSync')
+            if 'sound' in j['wordSync']:
+                from animation import sound_design
+                sound=j['wordSync']['sound']
+                sound['lufs'],sound['truePeak']=sound_design.measure(out)
+                if j.get('soundDemo'):
+                    events=sound['events']
+                    print('::notice::Final AAC '+str(sound['lufs'])+' LUFS, '+str(sound['truePeak'])+' dBTP '+str(events))
+                    if (len(set(x['kind'] for x in events))!=6 or sound['truePeak']>=0 or
+                            not -24<sound['lufs']<-12):
+                        raise Hold('Ovoz sifatini tekshiring')
+                    film.word_sync.verify_sample(out,j['wordSync'])
             if j.get('actingDemo'):
                 report=j['wordSync']
                 cues=[(x['role'],x['emotion'],x['cue']) for x in report['acting']]
@@ -415,7 +430,7 @@ def process(store,state,j,c,v,old):
                 report=j['wordSync']
                 print('::notice::Camera shots '+str([(x['move'],x['cue']) for x in report['camera']]))
                 film.word_sync.verify_sample(out,report)
-            if j.get('captionDemo') or j.get('cameraDemo') or j.get('actingDemo'):
+            if j.get('soundDemo') or j.get('captionDemo') or j.get('cameraDemo') or j.get('actingDemo'):
                 from animation import dynamic_captions
                 dynamic_captions.verify(out,j['wordSync'])
             if j.get('syncDemo'):

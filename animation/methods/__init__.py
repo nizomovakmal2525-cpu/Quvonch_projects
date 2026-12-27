@@ -421,6 +421,8 @@ def render(folder,src,s,plan,programs,progress):
     from animation import dynamic_captions
     from animation.camera import Camera
     plan['wordSync']=clock.report
+    if s.get('_sound'):
+        clock.report['sound']=s['_sound']
     shot_styles=[programs[group(i,len(programs),len(shots))]['key'] for i in range(len(shots))]
     camera=Camera(clock,s,direction or [plan['scenes'][x['scene']] for x in shots],shot_styles)
     from animation import acting

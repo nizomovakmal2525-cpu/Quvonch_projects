@@ -116,6 +116,13 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     starts+=.15
     audio=np.zeros(round(seconds*hz))
     audio[int(.15*hz):int(.15*hz)+len(data)]=data
+    from animation import sound_design
+    s.pop('_sound',None)
+    profile=s.get('soundProfile','balanced')
+    designed=s['effects'] and profile!='native' and bool(scenes)
+    if designed:
+        voice=audio
+        audio=np.zeros_like(voice)
     def note(at,f,length,amp,slide=0):
         start=int(at*hz)
         part=audio[start:start+int(length*hz)]
@@ -200,7 +207,7 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     n=len(scenes or []) or 5
     boundaries=word_boundaries(text,n)
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
-    if s['effects']:
+    if s['effects'] and not designed:
         for i,at in enumerate(cuts[:-1]):
             if urban:
                 start=int(at*hz)
@@ -312,10 +319,21 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
                 offset={'shift':math.pi*u/u[-1],'zero':math.pi,'error':math.pi+.5*np.sin(3*u)}.get(shot,0)
                 signal+=np.sin(carrier+offset)
             audio[left:right]+=.033*fade*signal
-    audio[-(hz//4):]*=np.linspace(1,0,hz//4)
-    with wave.open(str(folder/'mix.wav'),'wb') as out:
-        out.setparams((1,2,hz,0,'NONE',''))
-        out.writeframes((np.clip(audio,-1,1)*32767).astype('<i2').tobytes())
+    if designed:
+        clock=word_sync.Clock(words,starts,cuts,[0,*boundaries,len(words)],scenes,s)
+        audio,s['_sound']=sound_design.mix(voice,audio,hz,words,clock,scenes,direction,profile)
+    fade=np.linspace(1,0,hz//4)
+    audio[-len(fade):]*=fade[:,None] if designed else fade
+    target=folder/'mix.wav'
+    def write(gain):
+        with wave.open(str(target),'wb') as out:
+            out.setparams((2 if designed else 1,2,hz,0,'NONE',''))
+            out.writeframes((np.clip(audio*gain,-1,1)*32767).astype('<i2').tobytes())
+    write(1)
+    if designed:
+        loudness,peak=sound_design.measure(target)
+        gain=min(-16-loudness,-2-peak,6)
+        write(10**(gain/20))
     return starts,cuts
 
 def action(scene,p,t,accent):
@@ -394,6 +412,8 @@ def render(folder,source,s,plan,progress=lambda n:None):
     from animation import dynamic_captions
     from animation.camera import Camera
     plan['wordSync']=clock.report
+    if s.get('_sound'):
+        clock.report['sound']=s['_sound']
     style=s.get('style','classic')
     camera=Camera(clock,s,scenes,[style]*n)
     from animation import acting
