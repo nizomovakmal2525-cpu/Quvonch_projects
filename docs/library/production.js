@@ -3,7 +3,13 @@ import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
 import {media} from './film-media.js?v=3';
 const looks={scale:['Kosmik masshtab','Sayyoralar va orbitalar'],stick:['Qahramon','Astra bilan sayohat'],micro:['Mikroskop','Hujayralar va mikroolam'],blueprint:['Texnik chizma','Mexanizm va energiya'],wave:['To‘lqinlar','Tovush va fizika']};
-const defaults={mix:'',style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
+const arcs={
+  auto:['Gemini tanlasin','Mavzuga mos hikoya tuzilmasi tanlanadi.'],
+  science:['Ilmiy tajriba','Natija → tajriba → sabab → oqibat → javob'],
+  mystery:['Sirli voqea','Sir → dalil → taxmin → qarama-qarshilik → yechim'],
+  tale:['Qahramonli hikoya','Qoida → maqsad → xavf → tanlov → kutilmagan yakun']
+};
+const defaults={story:'auto',mix:'',style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
   review:true,music:true,effects:true,subtitles:true};
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
 const uuid=()=>crypto.randomUUID();
@@ -49,6 +55,9 @@ const form=`
 <label hidden>Ssenariy<textarea name="script" rows="5" maxlength="3000"></textarea></label>
 <div id="filmIdeas" hidden></div>
 <label>Kategoriya<select name="category"><option value="">AI tanlasin</option></select></label>
+<div class="storyScene" id="storyPanel">
+<label>AI ssenariy · 4.9.1<select name="story" aria-describedby="storyGuide"></select></label>
+<p id="storyGuide"></p><small id="storyLength"></small></div>
 <div class="filmLooks">
 <div class="filmLine"><b>Animatsiya</b><button type="button" id="seeMethods" hidden>Usullar · 77</button></div>
 <label>Uslub<select name="style"><option value="auto">✦ Gemini tanlasin</option><option value="classic">Quvonch Classic</option></select></label>
@@ -87,7 +96,8 @@ export async function setup(vault,catalog,refresh){
   const dialog=node('dialog','','filmDialog');
   dialog.id='production';
   dialog.setAttribute('aria-label','Video yaratish');
-  dialog.innerHTML=`<div class="filmTop"><div><small>QUVONCH STUDIO / 2D</small><h2>${guest?'Video navbati':'Video yaratish'}</h2></div><button id="filmClose" aria-label="Yopish">×</button></div>
+  dialog.innerHTML=`<div class="storyHead"><div class="filmTop"><div><small>QUVONCH STUDIO / 4.9.1</small><h2>${guest?'Video navbati':'Video yaratish'}</h2></div><button id="filmClose" aria-label="Yopish">×</button></div>
+    ${guest?'':'<div role="navigation" class="storyNav" aria-label="Video yaratish bo‘limlari"><button data-go="form">Mavzu</button><button data-go="#storyPanel">Ssenariy</button><button data-go=".filmLooks">Animatsiya</button><button data-go="#filmShort">Format</button><button data-go=".filmBody section">Navbat</button></div>'}</div>
     <div class="filmNotice" role="status"></div>
     <div class="filmBody">${guest?'':'<form>'+form+'</form>'}
     <section><div class="filmLine"><b>Ishlar navbati</b><button id="filmRefresh">↻ Yangilash</button></div>
@@ -97,6 +107,9 @@ export async function setup(vault,catalog,refresh){
   const $=s=>dialog.querySelector(s),f=$('form'),input=k=>f.elements.namedItem(k);
   let state={rows:[],jobs:{}},store,ideas,stats,connecting,locked=false,filter='all',editId,dirty=false;
   const msg=text=>$('.filmNotice').textContent=text;
+  for(const b of dialog.querySelectorAll('[data-go]')){
+    b.onclick=()=>$(b.dataset.go).scrollIntoView({block:'start'});
+  }
   const pref=()=>({...defaults,...store?.rows.get('preferences')?.settings});
   function fill(settings){
     if(rows.length)input('style').querySelector('[value="opMix"]').disabled=!settings.mix;
@@ -138,6 +151,13 @@ export async function setup(vault,catalog,refresh){
     if(key==='op09')$('#lookCaption').textContent='Rasmli kitob · Qalam chizmalari, akvarel va musiqa. Subtitrlar tanlansa, hikoya sahifada yoziladi.';
     if(key==='op08')$('#lookCaption').textContent='QV News · Efir rejasi, raqamlar va xulosa. Subtitrni tanlasangiz, alohida SRT faylini navbatdan olasiz.';
     const mode=input('mode').value;
+    const seconds=+input('seconds').value,manual=mode==='script',news=key==='op08';
+    input('story').disabled=manual||news;
+    $('#storyGuide').textContent=manual?'Tayyor matn saqlanadi. Gemini unga mos sahnalar tuzadi.':
+      news?'QV News ilmiy tajriba rejasidan foydalanadi.':arcs[input('story').value][1];
+    const words=Math.min(460,Math.round(seconds*(input('language').value==='en'?2.75:2.18)));
+    $('#storyLength').textContent=Math.max(5,Math.ceil(seconds/5))+' sahna · '+(manual?input('script').value.trim().split(/\s+/).filter(Boolean).length:'≈ '+words)+' so‘z';
+
     input('topic').parentNode.hidden=!['topic','script'].includes(mode);
     input('script').parentNode.hidden=mode!=='script';
     input('topic').required=!input('topic').parentNode.hidden;
@@ -242,21 +262,62 @@ export async function setup(vault,catalog,refresh){
   }
   function editor(j,card){
     const form=node('div','','filmEdit'),p=structuredClone(j.plan);
+    const total=node('p'),save=button('Tasdiqlash va yaratish',()=>guard(()=>send([change(j,'approve',{plan:p})])),'filmPrimary');
+    const lines=p.script.split('\n'),times=[],seconds=j.settings.seconds;
+    const structured=!!p.arc&&lines.length===p.scenes.length;
+    const note=node('p',p.editorNote);
+    function update(){
+      const counts=lines.map(x=>x.trim().split(/\s+/).filter(Boolean).length);
+      const words=structured?counts.reduce((a,b)=>a+b,0):p.script.trim().split(/\s+/).filter(Boolean).length;
+      const min=Math.ceil(seconds*1.3),max=Math.floor(seconds*3.05);
+      let at=0;
+      times.forEach((t,i)=>{
+        const start=at;at+=counts[i];
+        t.textContent='≈ '+Math.round(start*seconds/(words||1))+'–'+Math.round(at*seconds/(words||1))+' s';
+      });
+      const error=structured&&counts.includes(0)?'Bo‘sh sahnani to‘ldiring.':
+        words<min||words>max?'Matn '+min+'–'+max+' so‘z bo‘lishi kerak.':
+        p.script.length>3000?'Matn 3000 belgidan oshdi.':
+        p.scenes.some(x=>!x.label.trim()||structured&&!x.visual.trim())?'Sahna nomi va tasvirini to‘ldiring.':'';
+      save.disabled=!!error;
+      total.textContent=words+' so‘z · Bella ≈ '+price(p.script.length)+' kredit. '+error;
+      total.className=error?'storyError':'';
+      if(structured&&JSON.stringify(p)!==JSON.stringify(j.plan)){
+        note.textContent='Tahrirlangan nusxa. Gemini xulosasi dastlabki matnga tegishli.';
+      }
+    }
+    function field(parent,title,value,rows,set){
+      const l=node('label',title),a=node(rows?'textarea':'input');
+      a.value=value;
+      if(rows)a.rows=rows;
+      a.oninput=()=>{set(a.value);update();};
+      l.append(a);parent.append(l);
+      return a;
+    }
+    if(structured)form.append(node('b',arcs[p.arc][0]+' · '+p.scenes.length+' sahna'),note);
     for(const [k,text] of Object.entries(labels)){
-      const l=node('label',text),a=node('textarea');
-      a.value=p[k];a.rows=k==='script'?7:2;
-      a.oninput=()=>{p[k]=a.value;total.textContent='Bella · ≈ '+price(p.script.length)+' kredit';};
-      l.append(a);form.append(l);
+      if(structured&&k==='script')continue;
+      field(form,text,p[k],k==='script'?7:2,v=>p[k]=v);
     }
     for(const [i,scene] of p.scenes.entries()){
-      const l=node('label',(i+1)+' · '+scene.symbol+' '+scene.motion),a=node('input');
-      a.value=scene.label;a.maxLength=70;a.oninput=()=>scene.label=a.value;
-      l.append(a);form.append(l);
+      const box=structured?node('div','','storyScene'):form;
+      if(structured){
+        const head=node('div','','filmLine'),time=node('small');
+        times.push(time);
+        head.append(node('strong',(i+1)+' · '+scene.beat),time);
+        box.append(head);
+        field(box,'Bella matni',lines[i],3,v=>{
+          lines[i]=v.replace(/[\r\n]+/g,' ');p.script=lines.join('\n');
+        });
+        field(box,'Kadrda',scene.visual,2,v=>scene.visual=v).maxLength=160;
+        form.append(box);
+      }
+      field(box,structured?'Sahna nomi':(i+1)+' · '+scene.symbol+' '+scene.motion,scene.label,0,v=>scene.label=v).maxLength=70;
     }
-    const total=node('p','Bella · ≈ '+price(p.script.length)+' kredit');
-    form.append(total,button('Tasdiqlash va yaratish',()=>guard(()=>send([change(j,'approve',{plan:p})])),'filmPrimary'),
-      button('Yopish',()=>{editId=null;draw();}));
-    card.append(form);
+    const footer=node('div','','storyFooter');
+    footer.append(total,save,button('Yopish',()=>{editId=null;draw();}));
+    form.append(footer);card.append(form);update();
+    form.scrollIntoView({block:'start'});
   }
   function draw(){
     if(editId)return;
@@ -292,6 +353,7 @@ export async function setup(vault,catalog,refresh){
       const title=methodName(style,j.settings?.mix||row?.methods?.join(',')||'');
       if(title)card.append(node('small',title+' · '+(row?.ratio||j.settings?.ratio||'')));
       if(looks[style])card.append(node('small',looks[style][0]+' · '+(row?.ratio||j.settings?.ratio||'')));
+      if(j.plan?.arc)card.append(node('small',arcs[j.plan.arc][0]+' · '+j.plan.scenes.length+' sahna'));
       const report=row?.director||j.director;
       if(report?.timeline?.length&&report.scores)card.append(directorPanel(report));
       if(row&&!guest&&report?.srt)controls.append(button('↓ Subtitr · SRT',()=>{
@@ -373,6 +435,7 @@ export async function setup(vault,catalog,refresh){
     for(const [id,ratio,seconds] of [['filmShort','9:16',55],['filmLong','16:9',180]]){
       $('#'+id).onclick=()=>{input('ratio').value=ratio;input('seconds').value=seconds;dirty=true;estimate();};
     }
+    for(const [id,[label]] of Object.entries(arcs))input('story').add(new Option(label,id));
     for(const c of categories)input('category').add(new Option(c,c));
     fill(defaults);
     f.oninput=e=>{

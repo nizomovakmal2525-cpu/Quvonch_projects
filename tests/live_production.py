@@ -45,7 +45,13 @@ def check(browser):
     assert 'QV News' in p.inner_text('#lookCaption') and p.is_visible('#directorInfo')
     p.select_option('#production [name=style]','op40')
     assert p.is_visible('#directorInfo')
+    p.click('[data-go="#storyPanel"]')
+    p.select_option('#production [name=story]','mystery')
+    assert 'dalil' in p.inner_text('#storyGuide')
+    p.select_option('#production [name=mode]','script')
+    assert p.is_disabled('#production [name=story]')
     p.select_option('#production [name=mode]','topic')
+    assert p.is_enabled('#production [name=story]')
     p.fill('#production [name=topic]',topic)
     p.click('#filmCreate')
     p.wait_for_selector('.filmItem',timeout=40000)
@@ -57,6 +63,7 @@ def check(browser):
         time.sleep(3)
     assert len(orders)==1 and orders[0]['settings']['review'] and orders[0]['settings']['publish']=='library'
     assert orders[0]['settings']['style']=='op40'
+    assert orders[0]['settings']['story']=='mystery'
     notice('Server independently read and verified exactly one signed request with review enabled')
     offline_topic='What If Gravity Stopped for One Minute?'
     p.fill('#production [name=topic]',offline_topic)

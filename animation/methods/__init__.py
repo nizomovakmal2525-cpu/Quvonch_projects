@@ -62,6 +62,8 @@ def storyboard(plan):
             if end==b or re.search(r'[.!?…][”"»)]?$',words[end-1]):
                 shots.append(dict(index=len(shots),narration=' '.join(words[start:end]),
                                   label=plan['scenes'][i]['label'],scene=i))
+                if plan.get('arc'):
+                    shots[-1]['visual']=plan['scenes'][i]['visual']
                 start=end
     return shots
 

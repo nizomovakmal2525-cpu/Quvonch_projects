@@ -47,3 +47,24 @@ Belgilar avval brauzerga yoziladi. Tizimga kirganda Nostr serverlariga (relay.da
 4.8.5 Urban Sketch · Pen & Wash va undan keyingi yangi uslublar uchun har safar ikkita 30 soniyalik Shorts (9:16) tayyorlanadi. Inglizcha Bella ovozi bilan tayyorlangan namunalar faqat kutubxonaga saqlanadi. Uzun sinov videosi faqat alohida so‘rov bilan yaratiladi. Oddiy buyurtmalarda davomiylikni foydalanuvchi tanlaydi.
 
 Urban Sketch namunalarini yaratish uchun GitHub Actions ichida `Studio video production` jarayonining `urban-samples` rejimi ishlatiladi. Tayyor namunalar qayta yaratilmaydi.
+
+### Skill Kombo 4.9
+
+4.9.1 — Video yaratish → Ssenariy. Gemini mavzuga qarab tanlaydi yoki muallif ilmiy tajriba, sirli voqea, qahramonli hikoyani belgilaydi. QV News ilmiy reja bilan ishlaydi. Tayyor matnni tizim qayta yozmaydi. Autopilot ilmiy tuzilma va o‘zining avvalgi tekshiruvini ishlatadi.
+
+Yangi AI buyurtmalarida ssenariy hajmi va takrorlar tekshiriladi. Gemini kirish, mantiq, tasvir, yakun va faktlarni baholaydi. Zarurat bo‘lsa, bir marta qayta yozadi. Bu tekshiruv manbalar orqali faktlarni tasdiqlamaydi. Tasdiqlash yoqilgan bo‘lsa, Navbat → Ko‘rish va tahrirlash orqali matn, tasvir rejasi va sahna nomini o‘zgartiring. Vaqtlar so‘z soniga asoslangan taxmin. Yakuniy vaqt ovozga bog‘liq. GitHub Actions ichidagi `story-check` rejimi faqat ssenariyni tekshiradi.
+
+Keyingi ishlar tartibi
+
+- 4.9.2 So‘z va animatsiya sinxronligi
+- 4.9.3 Dinamik subtitrlar
+- 4.9.4 Kamera va rejissyorlik
+- 4.9.5 Personajlar va hissiyotlar
+- 4.9.6 Ovoz effektlari
+- 4.9.7 Kadrma-kadr sifat nazorati
+- 4.9.8 Alohida sahnani qayta yaratish
+- 4.9.9 2D qo‘g‘irchoq animatsiyasi
+- 4.9.10 Original blokli 3D animatsiya
+- 4.9.11 Aralash 2D va 3D animatsiya
+
+3D sinovlarida alohida mahalliy render variantini baholash rejalashtirilgan. Muallifda Roblox Studio va RTX 3050 6 GB bor. GitHub Actions kompyuterga bevosita ulanmaydi. Mahalliy render ixtiyoriy bo‘lishi va kompyuter o‘chiq paytda bulutdagi jadvalni to‘xtatmasligi kerak. Bosqichlar yakunida barcha bo‘limlar uchun umumiy navigatsiya va mobil interfeys ko‘rib chiqiladi.

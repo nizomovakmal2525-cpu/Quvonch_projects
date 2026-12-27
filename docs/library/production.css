@@ -92,3 +92,15 @@
 .newsEditions:not(:empty){display:grid;gap:5px;margin:6px 0}
 .filmDialog .editionLink{text-align:left;color:#26202e;background:#fff7cd;line-height:1.35;white-space:normal}
 .filmDialog .editionLink:hover:not(:disabled){background:#f8de4a}
+.storyHead{position:sticky;top:0;z-index:2}
+.storyNav{display:flex;gap:6px;overflow:auto;padding:8px 16px;background:white;border-bottom:1px solid var(--border)}
+.storyNav button{flex:none}
+.filmDialog :is(form,#storyPanel,.filmLooks,#filmShort,.filmBody section,.filmEdit){scroll-margin-top:148px}
+.storyScene{display:grid;gap:9px;background:#f0f8f7;border:1px solid #cfe8e5;border-radius:14px;padding:12px;min-width:0}
+.storyScene strong,.storyScene small{color:#14685e;font-size:12px}
+.storyScene p,.storyFooter p{margin:0}
+.storyFooter{background:white;border-top:1px solid var(--border);padding:10px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;position:sticky;bottom:0}
+.storyFooter p{flex-basis:100%}
+.storyFooter .storyError{color:#a33324}
+.filmDialog button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){.storyNav{padding:7px;gap:4px}.storyNav button{font-size:12px;padding:7px}.filmBody:has(.filmEdit) #filmQueue{max-height:none}}
