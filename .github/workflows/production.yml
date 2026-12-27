@@ -23,7 +23,7 @@ on:
       mode:
         description: Check connections or process owner orders
         type: choice
-        options: [check, queue, sample-audio, samples, news-samples, book-samples, watercolor-samples, impasto-samples, urban-samples, sync-samples, caption-samples, camera-sample, story-check, style-check, redraw]
+        options: [check, queue, sample-audio, samples, news-samples, book-samples, watercolor-samples, impasto-samples, urban-samples, sync-samples, caption-samples, camera-sample, acting-sample, story-check, style-check, redraw]
         default: check
 permissions:
   contents: write
@@ -99,7 +99,9 @@ jobs:
           STUDIO_EVENT: ${{ inputs.envelope }}
           MODE: ${{ inputs.mode || 'queue' }}
         run: |
-          if [[ "$MODE" == camera-sample ]]; then
+          if [[ "$MODE" == acting-sample ]]; then
+            python youtube/acting_sample.py
+          elif [[ "$MODE" == camera-sample ]]; then
             python youtube/camera_sample.py
           elif [[ "$MODE" == caption-samples ]]; then
             python youtube/caption_samples.py

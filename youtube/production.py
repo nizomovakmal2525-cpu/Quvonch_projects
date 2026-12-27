@@ -40,11 +40,13 @@ def commands(sync,complete=None):
 
 def validate(s):
     from animation.camera import MODES
+    from animation import acting
     if not (s['ratio'] in film.SIZES and s['fps'] in (24,30,60) and s['quality'] in (720,1080)
             and type(s['seconds']) is int and 15<=s['seconds']<=(180 if s['ratio']=='16:9' else 59)
             and s.get('style','classic') in (*film.styles.COLORS,*methods.CAT,'auto','classic','opAuto','opMix') and s['language'] in LANG
             and s.get('story','auto') in ('auto',*story_editor.ARCS)
             and s['publish'] in ('library','review','auto')
+            and s.get('acting','auto') in acting.MODES
             and s.get('cameraMode','auto') in MODES
             and s.get('captionStyle','dynamic') in ('dynamic','mint','native')
             and all(type(s[k]) is bool for k in ['review','subtitles','music','effects'])):
@@ -334,7 +336,7 @@ def process(store,state,j,c,v,old):
         j.update(status='review',stage='Tasdiq kutilmoqda',progress=18)
         return
     def current():
-        demos={'camera-sample':('cameraDemo','op11'),'caption-samples':('captionDemo',s['style']),'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
+        demos={'acting-sample':('actingDemo','op09'),'camera-sample':('cameraDemo','op11'),'caption-samples':('captionDemo',s['style']),'sync-samples':('syncDemo',s['style']),'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
                'book-samples':('bookDemo','op09'),'news-samples':('newsDemo','op08')}
         mode=os.getenv('MODE')
         if j.get('sample') and s['publish']=='library':
@@ -393,11 +395,18 @@ def process(store,state,j,c,v,old):
             j['director']=p.pop('director')
         if 'wordSync' in p:
             j['wordSync']=p.pop('wordSync')
+            if j.get('actingDemo'):
+                report=j['wordSync']
+                cues=[(x['role'],x['emotion'],x['cue']) for x in report['acting']]
+                if len(cues)!=6 or len(set(m for _,m,_ in cues))<5:
+                    raise Hold('Personajlar sahnalari to‘liq emas')
+                print('::notice::Acting '+str(cues))
+                film.word_sync.verify_sample(out,report)
             if j.get('cameraDemo'):
                 report=j['wordSync']
                 print('::notice::Camera shots '+str([(x['move'],x['cue']) for x in report['camera']]))
                 film.word_sync.verify_sample(out,report)
-            if j.get('captionDemo') or j.get('cameraDemo'):
+            if j.get('captionDemo') or j.get('cameraDemo') or j.get('actingDemo'):
                 from animation import dynamic_captions
                 dynamic_captions.verify(out,j['wordSync'])
             if j.get('syncDemo'):

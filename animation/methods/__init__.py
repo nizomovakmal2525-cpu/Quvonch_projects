@@ -421,10 +421,15 @@ def render(folder,src,s,plan,programs,progress):
     plan['wordSync']=clock.report
     shot_styles=[programs[group(i,len(programs),len(shots))]['key'] for i in range(len(shots))]
     camera=Camera(clock,s,direction or [plan['scenes'][x['scene']] for x in shots],shot_styles)
+    from animation import acting
+    cast=acting.direct(clock,s,direction or shots,
+        [direction[i].get('hero') if direction and style=='op09' else None for i,style in enumerate(shot_styles)])
     timeline=[]
     for k in range(round(s['seconds']*fps)):
         i,p,beat=clock.at(k)
         beat["lens"]=camera.at(k)
+        if cast:
+            beat['acting']=acting.reaction(cast[i],beat)
         t=(k-clock.boundaries[i])/fps
         g=group(i,len(programs),len(shots))
         a=clock.edges[i]+max(0,beat['index'])//4*4
