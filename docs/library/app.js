@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=17').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=18').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -182,6 +182,25 @@ function wordPanel(v){
       list.scrollTop=b.offsetTop-list.clientHeight/3;
   }
   panel.append(list,status);
+  const {groups,captionStyle}=v.wordSync;
+  if(groups?.length){
+    panel.append(el('p',(captionStyle==='mint'?'Yalpiz':'Oltin')+' · '+groups.length+' ta ibora'));
+    if(!viewer){
+      const save=el('button','Subtitrni yuklash · SRT');
+      save.type='button';
+      save.onclick=()=>{
+        const time=f=>new Date(Math.round(f*1000/fps)).toISOString().slice(11,23).replace('.',',');
+        const srt=groups.map(([a,b,end],i)=>
+          [i+1,time(frames[a])+' --> '+time(end),words.slice(a,b).join(' ')].join('\r\n')).join('\r\n\r\n');
+        const link=el('a');
+        link.download=v.src.split('/').pop().replace(/\.mp4$/,'.srt');
+        link.href=URL.createObjectURL(new Blob([srt+'\r\n'],{type:'application/x-subrip;charset=utf-8'}));
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      };
+      panel.append(save);
+    }
+  }
   let raf=0;
   function refreshWord(){
     if(!panel.open||!panel.isConnected||active!==v)return;
@@ -203,6 +222,16 @@ function wordPanel(v){
 function showDetails(v){
   video.ontimeupdate=null;
   $('metadata').replaceChildren();
+  if(v.group&&v.wordSync?.groups){
+    const batch=catalog.filter(item=>item.group===v.group);
+    if(batch.length>1){
+      const next=batch[(batch.indexOf(v)+1)%batch.length];
+      const jump=el('button','Shu to‘plamdagi keyingi video →','batchJump');
+      jump.title=next.title;
+      jump.onclick=()=>{location.hash=encodeURIComponent(next.src);};
+      $('metadata').append(jump);
+    }
+  }
   for(const [label,text] of fields(v)){
     const field=el('div',undefined,'field');
     const header=el('div',undefined,'line');

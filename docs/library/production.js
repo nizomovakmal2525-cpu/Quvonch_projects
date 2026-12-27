@@ -10,7 +10,7 @@ const arcs={
   tale:['Qahramonli hikoya','Qoida → maqsad → xavf → tanlov → kutilmagan yakun']
 };
 const defaults={story:'auto',mix:'',style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
-  review:true,music:true,effects:true,subtitles:true};
+  review:true,music:true,effects:true,subtitles:true,captionStyle:"dynamic"};
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
 const uuid=()=>crypto.randomUUID();
 const button=(text,fn,cls='')=>Object.assign(node('button',text,cls),{onclick:fn,type:'button'});
@@ -79,6 +79,14 @@ const form=`
 <label>Kadr/soniya<select name="fps"><option>24</option><option>30</option><option>60</option></select></label>
 </div>
 <div class="filmChecks"><label><input type="checkbox" name="subtitles">Subtitr</label><label><input type="checkbox" name="music">Musiqa</label><label><input type="checkbox" name="effects">Effektlar</label></div>
+<div id="captionSettings">
+<label>Subtitr uslubi<select name="captionStyle">
+<option value="dynamic">Oltin · katta harflar</option>
+<option value="mint">Yalpiz · tabiiy yozuv</option>
+<option value="native">Asl uslub</option>
+</select></label>
+<div id="captionPreview" aria-hidden="true"><span>What</span> <span>if</span> <span>time</span> <span>stopped?</span></div>
+</div>
 <label>Tayyor bo‘lganda<select name="publish"><option value="library">Faqat kutubxonaga</option><option value="review">Tasdiqlasam YouTube navbatiga</option><option value="auto">Avto yuklash navbatiga</option></select></label>
 <label class="filmReview"><input type="checkbox" name="review">Bella’dan oldin ssenariyni tasdiqlayman</label>
 <p id="filmEstimate"></p>
@@ -125,6 +133,10 @@ export async function setup(vault,catalog,refresh){
   const price=n=>fmt(n*(state.rate||1));
   function estimate(){
     if(guest)return;
+    $('#captionSettings').hidden=!input('subtitles').checked;
+    const caption=input('captionStyle').value;
+    $('#captionPreview').hidden=caption==='native';
+    $('#captionPreview').dataset.style=caption;
     const wide=input('ratio').value==='16:9';
     input('seconds').max=wide?180:59;
     $('#filmShort').classList.toggle('current',input('ratio').value==='9:16');
