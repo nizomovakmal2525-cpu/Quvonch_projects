@@ -432,7 +432,8 @@ def redraw(store,state,uid):
     plan=dict(j['plan'])
     ids=methods.keys(s)
     bulletin=ids==['op08'] and j.get('newsDemo') and plan.get('cards')
-    timed=ids in (['op10'],['op12']) and j.get('syncDemo') and plan.get('cards') and s['seconds']==30
+    camera_demo=ids==['op11'] and j.get('cameraDemo')
+    timed=(camera_demo or ids in (['op10'],['op12']) and j.get('syncDemo')) and plan.get('cards') and s['seconds']==30
     if (not j.get('cached') or j['status']!='ready' or row.get('eligible')
             or row.get('publishMode')!='library' or s['publish']!='library'
             or len(ids)!=1 or row['style']!=ids[0] or plan['script']!=row['script']
@@ -448,6 +449,9 @@ def redraw(store,state,uid):
         out=methods.render(folder,src,s,plan,programs,lambda i:None)
         if timed:
             film.word_sync.verify_sample(out,plan['wordSync'])
+            if camera_demo:
+                from animation import dynamic_captions
+                dynamic_captions.verify(out,plan['wordSync'])
             if plan['wordSync']['matched']<row['wordSync']['matched']:
                 raise Hold('Ovoz aniqligi pasaydi')
         at=methods.news.cover_time(plan['director']) if bulletin else 1

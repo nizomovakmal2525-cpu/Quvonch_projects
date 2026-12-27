@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=18').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=19').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -218,6 +218,28 @@ function wordPanel(v){
     }else if(video.ontimeupdate===resumeWords)video.ontimeupdate=null;
   };
   $('metadata').append(panel);
+  const {camera,cameraMode}=v.wordSync;
+  if(camera?.length){
+    const modes={auto:'Avtomatik',cinema:'Kinematik',gentle:'Sokin'};
+    const moves={push:'Yaqinlashish',pull:'Uzoqlashish',pan:'Panorama',track:'Kuzatish',tilt:'Vertikal siljish',steady:'Barqaror'};
+    const guide=el('details',undefined,'speechPanel lensPanel');
+    guide.append(el('summary','Kamera · '+modes[cameraMode]+' · '+camera.length+' sahna'),
+      el('p','Sahnani ochish uchun qatorni bosing. Ajratilgan so‘z kamera harakatiga yo‘nalish beradi.'));
+    const time=f=>Math.floor(f/fps/60)+':'+String(Math.floor(f/fps)%60).padStart(2,'0');
+    for(const shot of camera){
+      const row=el('button');
+      row.type='button';
+      row.append(el('time',time(shot.start)),el('span',moves[shot.move]),el('b',words[frames.indexOf(shot.cue)]||''));
+      row.title='Tayanch so‘z · '+(shot.cue/fps).toFixed(2)+' s';
+      row.onclick=()=>{
+        if(!video.readyState)return toast('Video yuklanmoqda. Biroz kuting.');
+        video.currentTime=shot.start/fps;
+        video.play().catch(()=>toast('Ijro tugmasini bosing.'));
+      };
+      guide.append(row);
+    }
+    $('metadata').append(guide);
+  }
 }
 function showDetails(v){
   video.ontimeupdate=null;

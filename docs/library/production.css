@@ -123,3 +123,7 @@
 @media(prefers-reduced-motion:reduce){#captionPreview span{animation:none}#captionPreview span:first-child{color:var(--accent)}}
 #metadata .batchJump{font-size:13px;color:#5735ce;font-weight:750;padding:8px 0}
 #metadata .batchJump:hover{text-decoration:underline}
+.lensPanel button{display:grid;width:100%;grid-template-columns:40px 1fr minmax(0,30%);text-align:left;margin-top:5px;align-items:center;gap:4px;min-height:39px}
+.lensPanel button time{font-variant-numeric:tabular-nums}
+.lensPanel button b{text-align:right;color:#5d38c9}
+.lensPanel button:hover b{color:inherit}

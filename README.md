@@ -54,11 +54,12 @@ Urban Sketch namunalarini yaratish uchun GitHub Actions ichida `Studio video pro
 
 Yangi AI buyurtmalarida ssenariy hajmi va takrorlar tekshiriladi. Gemini kirish, mantiq, tasvir, yakun va faktlarni baholaydi. Zarurat bo‘lsa, bir marta qayta yozadi. Bu tekshiruv manbalar orqali faktlarni tasdiqlamaydi. Tasdiqlash yoqilgan bo‘lsa, Navbat → Ko‘rish va tahrirlash orqali matn, tasvir rejasi va sahna nomini o‘zgartiring. Vaqtlar so‘z soniga asoslangan taxmin. Yakuniy vaqt ovozga bog‘liq. GitHub Actions ichidagi `story-check` rejimi faqat ssenariyni tekshiradi.
 
+4.9.2 va 4.9.3 — So‘z va kadr paneli, vaqtga mos dinamik subtitrlar va SRT eksporti.
+
+4.9.4 — Video yaratish → Kamera va rejissyorlik. Avtomatik rejim kirish va yakunni kuchaytiradi, Sokin harakatni kamaytiradi, Kinematik kengroq harakat beradi. Asl kamera qo‘shimcha harakatni o‘chiradi. Yakuniy ovoz va tayanch so‘z kamera sur’atini belgilaydi. Akvarel, moybo‘yoq va shahar eskizida tasvir qatlamlari alohida harakatlanadi. Yangiliklar, kitob va katakli maketlarda asl kompozitsiya saqlanadi. Kutubxona → Kamera panelida sahnani bosib ko‘ring. GitHub Actions orqali camera-sample bir dona 30 soniyali kutubxona namunasi yaratadi.
+
 Keyingi ishlar tartibi
 
-- 4.9.2 So‘z va animatsiya sinxronligi
-- 4.9.3 Dinamik subtitrlar
-- 4.9.4 Kamera va rejissyorlik
 - 4.9.5 Personajlar va hissiyotlar
 - 4.9.6 Ovoz effektlari
 - 4.9.7 Kadrma-kadr sifat nazorati

@@ -214,14 +214,24 @@ function draw(i,p,t,lens){
  seed=455+i;
  let x=W*.5+horiz+(voyage?(q-.5)*W*.47:0),y=H*.435+vert+(voyage?bob*11:0);
  const tall=['beam','lighthouse','clock','lens','lantern'].includes(k);
- const magnify=(wide?(tall?.79:.91):1.29)*z;
+ let magnify=(wide?(tall?.79:.91):1.29)*z;
  const base={skyline:87,harbor:87,street:195,boat:103,cabin:154,bridge:100,lighthouse:197,beam:197,mountain:150,snow:150,rocks:132,waves:60}[k];
  if(base)y=H*(.5+.11*z)+vert*.4-base*magnify+(k==='boat'?bob*8:0);
  if(['sun','dawn','moon'].includes(k)){x+=W*(q-.5)*.21;y+=Math.cos(p*pi)*H*.094}
+ // As the observer recedes, shrink the landmark and occlude its base first.
+ const offshore=lens&&(k==='beam'||k==='lighthouse')&&/horizon|disappear|vanish/i.test(shots[i].narration);
+ if(offshore){
+  const away=smooth((p-.12)/.84);
+  magnify*=1-.5*away;
+  const water=H*.609;
+  y=water+((k==='beam'?430:250)*away-197)*magnify;
+  c.save();c.beginPath();c.rect(0,0,W,water);c.clip();
+ }
  if(k==='beam'||k==='lighthouse'){
   const a=y-157*magnify,delta=Math.cos(t*pi*.5);
   c.globalAlpha=.32;path('gold',x,a,x+W*delta,a-144,x+W*delta,a+105);c.globalAlpha=1
  }
+ if(offshore)c.restore();
  if(['boat','harbor','rocks','lighthouse','beam','waves','bridge','shore'].includes(k)){
   for(let j=0;j<62;j++){
    const xx=roll()*W+Math.sin(t*2+j)*26,yy=H*(.62+roll()*.13);
@@ -238,6 +248,7 @@ function draw(i,p,t,lens){
   }
  }
  const turn=k==='earth'||k==='orbit'?(q-.5)*.63:voyage?.046*bob:k==='galaxy'?.18*q:0;
+ if(offshore){c.save();c.beginPath();c.rect(0,0,W,H*.609);c.clip()}
  place(x,y,magnify,turn,()=>{
   c.drawImage(fg,-300,-300);
   if(k==='window'&&r.tone==='amber'){
@@ -256,6 +267,7 @@ function draw(i,p,t,lens){
   if(k==='lens'||k==='lantern'){c.globalAlpha=.18+.55*smooth(Math.sin(t*pi));disk('cream',0,k==='lens'?0:76,39);c.globalAlpha=1}
   if(k==='chart')disk('cream',-209+385*q,108-218*q,9)
  });
+ if(offshore)c.restore();
  if(k==='skyline'&&r.tone==='midnight'){
   c.fillStyle='#080c20';c.globalAlpha=.84*q;c.fillRect(0,0,W,H);c.globalAlpha=1;
   for(let j=0;j<50;j++)disk('cream',roll()*W,roll()*H*.36,q*2.4)
