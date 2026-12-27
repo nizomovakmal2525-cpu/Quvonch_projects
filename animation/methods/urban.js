@@ -206,6 +206,10 @@ function arch(k){
  box(-239,-292,478,261,'cream');
  const pts=[-165,0];
  for(let i=0;i<=24;i++)pts.push(-165*Math.cos(pi*i/24),-57-169*Math.sin(pi*i/24));
+ for(let y=-267;y<-32;y+=27){
+  stroke([-236,y,236,y],1.1,P.shadow);
+  for(let x=-219+(y%2?29:0);x<232;x+=53)stroke([x,y,x,y+26],1,P.shadow)
+ }
  shape([...pts,165,0],tunnel?'ink':'slate',tunnel?.93:.44);
  if(tunnel){
   for(let j=1;j<6;j++)local(0,-34*j,1-j*.155,0,()=>stroke(pts,2,P.cream))
@@ -245,11 +249,31 @@ function subject(r){
   box(-210,-88,420,23,'cream');if(r.habitat==='depot')envelope(4,-115,.32,-.18);break;
  case 'bridge':case 'tunnel':case 'gate':arch(k);break;
  case 'boat':shape([-241,-91,225,-91,144,-8,-152,-8],'red');stroke([0,-90,0,-376],5);shape([-12,-345,-178,-110,-12,-110],'cream');shape([13,-306,177,-110,13,-110],'gold');break;
- case 'river':case 'map':
+ case 'river':{
+  const channel=u=>[63*Math.sin(6*u),31+161*u,-127+212*u];
+  const left=[],right=[];
+  for(let j=0;j<=30;j++){
+   const [x,a,y]=channel(j/30);
+   left.push(x-a,y);right.unshift(x+a,y)
+  }
+  wash([-328,-137,...left,-330,85],'leaf',.76,13);
+  wash([328,85,...right,330,-137],'pine',.61,16);
+  shape([...left,...right],'aqua',.59);
+  for(let j=0;j<57;j++){
+   const [x,a,y]=channel((j/57+age*.23)%1),z=x+a*(Math.sin(j*43)*.81-.12);
+   stroke([z,y,z+a*.13,y+2,z+a*.26,y-1],2.6,j%3?P.paper:P.blue)
+  }
+  tree(-183,-62,.64);tree(158,-104,.41);tree(244,-48,.76);
+  for(let j=0;j<39;j++){
+   const x=(j%2?-1:1)*(227+48*Math.sin(j)),y=30+40*Math.cos(9*j);
+   stroke([x,y,x+15*Math.sin(j*13+age),y-45],2,P.pine)
+  }
+  break}
+ case 'map':
   if(k==='map')box(-224,-376,448,357,'cream',.4);
   for(let j=0;j<12;j++){
    const pts=[];for(let n=0;n<=36;n++)pts.push(n*12-217,-174+Math.sin(n*.22+age*.17)*79+j*3);
-   stroke(pts,4,j%4?'blue':'aqua')
+   stroke(pts,4,j%4?P.blue:P.aqua)
   }
   if(k==='map'){for(let j=0;j<7;j++)stroke([-180+j*56,-344,-121+j*49,-40]);stroke([-194,-98,-115,-228,95,-169,161,-301],4,P.red);oval(161,-301,11,11,'red')}
   break;
@@ -259,8 +283,14 @@ function subject(r){
   for(let i=0;i<4;i++)oval(-100+i*62,-273+age*96%171,7,13,'blue');break;
  case 'rain':oval(0,-222,199,90,'red');box(-8,-222,16,169,'ink');stroke([0,-60,8,-17,39,-18,48,-49],9);break;
  case 'bird':{
-  const v=85*Math.sin(age*5);shape([-195,-239+v,-75,-244+v,0,-180,63,-252+v,201,-250+v,72,-162,0,-134,-79,-162],'blue');
-  oval(9,-151,49,25,'cream');shape([51,-161,91,-148,51,-143],'gold');break}
+  const v=95*Math.sin(age*5);
+  shape([-34,-157,5,-219+v,88,-281+v,59,-209+v,45,-154],'slate');
+  shape([-41,-147,-140,-181,-128,-157,-159,-137,-34,-129],'pine');
+  oval(0,-145,85,40,'cream');oval(66,-173,37,34,'gold');
+  shape([97,-182,140,-169,98,-161],'red');oval(79,-182,5,5,'ink',1);
+  shape([35,-150,-32,-232+v,-141,-283+v,-122,-246+v,-135,-245+v,-97,-207+v,-109,-206+v,-62,-160,-8,-130],'blue');
+  for(let j=0;j<5;j++)stroke([-111+j*11,-255+j*13+v,7-j*9,-158+j*4],2,P.slate);
+  break}
  case 'flower':
   for(let i=-3;i<=3;i++){const x=i*48,y=-193+54*Math.sin(i*5);
    stroke([i*22,-36,x,y],4,P.pine);
@@ -328,7 +358,7 @@ function frame(i,t){
  seed=857+i*29+(['walker','courier','crowd','couple','crossing','violin','cyclist'].includes(k)?Math.floor(t*12):0);
  pigment=ease((p-.1)/.32);sw=1.77;
  local(x,y,scale,0,()=>{
-  if(!['bird','letter','map','custom'].includes(k))wash(ellipse(0,0,151,15),'shadow',.42);
+  if(!['bird','letter','map','custom','river'].includes(k))wash(ellipse(0,0,151,15),'shadow',.42);
   if(t<.52){c.beginPath();c.rect(-370,-550,740*ease(.22+t*1.5),684);c.clip()}
   subject(r)
  });
