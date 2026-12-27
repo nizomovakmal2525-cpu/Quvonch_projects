@@ -17,8 +17,10 @@ from threading import Timer
 import requests
 from PIL import Image, ImageChops, ImageStat
 from animation import film
-from . import studio, director, news, crayon, watercolor, impasto
+from . import studio, director, news, crayon, watercolor, impasto, urban
 
+ILLUSTRATORS={'op09':crayon,'op10':watercolor,'op11':impasto,'op12':urban}
+NATIVE={'op08':news,**ILLUSTRATORS}
 ROOT=Path(__file__).resolve().parent
 VERSION='439b98af08b04400f8fd8a8dd19cd773c0c96532'
 CAT={x['id']:x for x in json.loads((ROOT.parents[1]/'docs/library/methods.json').read_text())}
@@ -184,9 +186,9 @@ def authored(key,shots,s):
 
 
 def program(key,shots,s,feedback):
-    if key in ('op09','op10','op11'):
+    if key in ILLUSTRATORS:
         guide(key)
-        engine={'op09':crayon,'op10':watercolor,'op11':impasto}[key]
+        engine=ILLUSTRATORS[key]
         try:
             return engine.program(shots,s,feedback,ask)
         except (ValueError,KeyError,TypeError,AttributeError):
@@ -238,7 +240,7 @@ captions if enabled: """+str(s['subtitles'])+'. Corrections from prior review: '
 
 def audit(key,shots,s,images,*,reviewed=False,metrics=None):
     w,h=film.dimensions(s)
-    separate=key in ('op11','op10','op09','op08','op40','op41','op93') and not reviewed
+    separate=(key in NATIVE or key in ('op40','op41','op93')) and not reviewed
     samples=[]
     scale=(480 if separate else 320)/max(w,h)
     tile=(round(w*scale),round(h*scale))
@@ -285,12 +287,8 @@ def audit(key,shots,s,images,*,reviewed=False,metrics=None):
         media=buf.getvalue()
         sequence='Review actual rendered pairs (two frames per shot in row-major order, ignore unused black cells).'
     contract=brief(key,shots,s)
-    if key=='op11':
-        contract+='\n'+impasto.RULE
-    if key=='op10':
-        contract+='\n'+watercolor.RULE
-    if key=='op09':
-        contract+='\n'+crayon.RULE
+    if key in ILLUSTRATORS:
+        contract+='\n'+ILLUSTRATORS[key].RULE
     if key=='op08':
         contract+='\n'+news.RULE+' Review the studio edition. The opening and closing narration accompany the rundown and recap. Dateline is edition date, not an event date. Assess the single-language layout and chosen ratio. Check facts against the supplied script.'
     if key in studio.RULES and not reviewed:
@@ -320,7 +318,7 @@ def prepare(plan,s,store=None,uid=None):
     ids=keys(s)
     shots=storyboard(plan)
     artwork=authored(ids[0],shots,s) if len(ids)==1 else None
-    if ids in (['op08'],['op09'],['op10'],['op11']) and plan.get('cards'):
+    if len(ids)==1 and ids[0] in NATIVE and plan.get('cards'):
         for shot,card in zip(shots,plan['cards'],strict=True):
             shot['card']=card
     path='programs/'+str(uid)+'.bin'
@@ -329,14 +327,8 @@ def prepare(plan,s,store=None,uid=None):
         version.append(artwork)
     elif any(key in studio.RULES for key in ids):
         version.append(studio.VERSION)
-    if 'op11' in ids:
-        version.append(impasto.ENGINE)
-    if 'op10' in ids:
-        version.append(watercolor.ENGINE)
-    if 'op09' in ids:
-        version.append(crayon.ENGINE)
-    if 'op08' in ids:
-        version.append(news.ENGINE)
+    for key in sorted(set(ids)&NATIVE.keys(),reverse=True):
+        version.append(NATIVE[key].ENGINE)
     fingerprint=hashlib.sha256(json.dumps(version,sort_keys=True).encode()).hexdigest()
     if store:
         cache=json.loads(store.read(path,True) or '{}')
@@ -347,7 +339,7 @@ def prepare(plan,s,store=None,uid=None):
         segment=[x for x in shots if group(x['index'],len(ids),len(shots))==g]
         timeline=[dict(index=x['index'],group=0,p=p,t=p*s['seconds']/len(shots))
                   for x in segment for p in (.25,.73)]
-        directed=(key in studio.RULES or key in ('op08','op09','op10','op11')) and artwork is None
+        directed=(key in studio.RULES or key in NATIVE) and artwork is None
         candidate=None
         approved=None
         failed=[]
@@ -424,10 +416,10 @@ def render(folder,src,s,plan,programs,progress):
         t=now-cuts[i]
         a=max(0,bisect_right(starts,now)-1)//4*4
         timeline.append(dict(index=i,group=group(i,len(programs),len(shots)),t=t,p=t/(cuts[i+1]-cuts[i]),
-                             caption=' '.join(words[a:a+4]) if s['subtitles'] and programs[group(i,len(programs),len(shots))]['key'] not in ('op08','op09','op10','op11') else ''))
+                             caption=' '.join(words[a:a+4]) if s['subtitles'] and programs[group(i,len(programs),len(shots))]['key'] not in NATIVE else ''))
     out=folder/'film.mp4'
     # Leave headroom for both base64 layers in the encrypted GitHub upload.
-    budget=148000 if s.get('style') in ('op09','op10','op11') and s['seconds']>45 else 182000
+    budget=148000 if s.get('style') in ILLUSTRATORS and s['seconds']>45 else 182000
     maxrate=min(4200,int(budget/s['seconds']))
     cmd=['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','-',
          '-i',str(folder/'mix.wav'),'-c:v','libx264','-preset','veryfast','-crf','20','-maxrate',

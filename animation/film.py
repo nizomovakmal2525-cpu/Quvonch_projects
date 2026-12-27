@@ -73,8 +73,18 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     data=np.frombuffer(samples,dtype='<i2').astype(float)
     if not len(data) or np.std(data)<25 or len(data)>hz*max(30,2*s['seconds']):
         raise ValueError('voice')
-    # Leave room for the first consonant and final breath. Never stretch speech.
+    # Fit short demos only. Leave shorter takes at natural speed for a musical tail.
+    if s.get('sampleShort') and len(data)>hz*29.45:
+        tempo=len(data)/(hz*29.30)
+        samples=subprocess.check_output(['ffmpeg','-loglevel','error','-ar',str(hz),'-ac','1',
+            '-f','s16le','-i','pipe:0','-af',f'atempo={tempo}','-f','s16le','-'],input=samples)
+        data=np.frombuffer(samples,dtype='<i2').astype(float)
+        if len(data)>hz*29.8:
+            raise ValueError('demo voice too long')
+    # Leave room for the first consonant and final breath.
     frames=math.ceil((len(data)/hz+.55)*s['fps'])
+    if s.get('sampleShort'):
+        frames=30*s['fps']
     seconds=frames/s['fps']
     s['seconds']=seconds
     data*=.78/np.max(abs(data))
@@ -112,7 +122,19 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     book=s.get('style')=='op09'
     journal=s.get('style')=='op10'
     oil=s.get('style')=='op11'
-    if s['music'] and oil:
+    urban=s.get('style')=='op12'
+    if s['music'] and urban:
+        # Original three-beat street waltz, bass and offbeat chord answers.
+        for i,at in enumerate(np.arange(0,seconds,.5)):
+            root=146.83*2**([0,5,2,7][i//3%4]/12)
+            if i%3==0:
+                note(at,root*.5,.97,.044)
+            else:
+                for semitone in [3 if i//3%4 in (0,2) else 4,7,14]:
+                    note(at,root*2**(semitone/12),.48,.012)
+            if i%12 not in (4,8,11):
+                note(at,293.66*2**([0,3,7,5,0,9,10,7,0,5,2,0][i%12]/12),.74,.016)
+    elif s['music'] and oil:
         # Plucked fifths, with a higher bell answering the first phrase.
         for i,at in enumerate(np.arange(0,seconds,.5)):
             if i%16==15:continue
@@ -177,6 +199,17 @@ def soundtrack(folder,source,s,text,scenes=None,custom=False,direction=None):
     cuts=[0]+[starts[i] for i in boundaries]+[seconds]
     if s['effects']:
         for i,at in enumerate(cuts[:-1]):
+            if urban:
+                start=int(at*hz)
+                buf=audio[start:start+int(min(.83,cuts[i+1]-at)*hz)]
+                t=np.arange(len(buf))/hz
+                noise=np.random.default_rng(541+i).normal(0,.012,len(buf))
+                buf+=np.convolve(noise,[.32,.49,-.31,-.5],'same')*np.sin(22*t)**4*np.exp(-2*t)
+                if direction and direction[i].get('subject') in ('tram','bicycle','cyclist','clock'):
+                    for delta in (.32,.59):
+                        note(at+delta,1046,.53,.022)
+                        note(at+delta,2099,.23,.008)
+                continue
             if oil:
                 # A short blade scrape at each cut, followed by a soft contact.
                 start=int(at*hz)

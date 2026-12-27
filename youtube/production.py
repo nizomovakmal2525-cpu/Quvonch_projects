@@ -83,6 +83,8 @@ Choose the actual object mentioned there as symbol. The label should be a key fa
 For a relevant close-up use cutaway from jet, phones, quiet, chip, air, burst, flat, trace, shift, zero, solar, motor, gear, brake, night, lights, energy. Otherwise set cutaway to none. Do not use irrelevant shots.
 Brief {json.dumps({k:c.get(k) for k in ('topic','category','mode','script','variation')},ensure_ascii=False)}
 Avoid these titles {json.dumps(avoid[-100:],ensure_ascii=False)}"""
+    if key=='op12':
+        prompt+=' Tell a location sketchbook story. Write a short observable action per sentence, connected by one recurring subject. Use specific street details and concise place labels. Preserve supplied scripts.'
     if key=='op11':
         prompt+=' Use cinematic visual storytelling with a single concrete action in each short sentence. Begin with a striking change of light or motion. Preserve supplied scripts.'
     if key=='op10':
@@ -317,7 +319,7 @@ def process(store,state,j,c,v,old):
         j.update(status='review',stage='Tasdiq kutilmoqda',progress=18)
         return
     def current():
-        demos={'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
+        demos={'urban-samples':('urbanDemo','op12'),'impasto-samples':('oilDemo','op11'),'watercolor-samples':('waterDemo','op10'),
                'book-samples':('bookDemo','op09'),'news-samples':('newsDemo','op08')}
         mode=os.getenv('MODE')
         if j.get('sample') and s['publish']=='library':
@@ -342,7 +344,7 @@ def process(store,state,j,c,v,old):
         return
     programs=None
     if methods.keys(s):
-        step('AI Director · Sahna va sifat tekshiruvi' if s['style'] in methods.studio.RULES or s['style'] in ('op08','op09','op10','op11')
+        step('AI Director · Sahna va sifat tekshiruvi' if s['style'] in methods.studio.RULES or s['style'] in methods.NATIVE
              else 'Usul · Yo‘riqnoma va kadrlar tekshiruvi',20)
         programs=methods.prepare(p,s,store,uid)
         if not current():
@@ -361,6 +363,8 @@ def process(store,state,j,c,v,old):
                 step(f'Animatsiya · {i+1}/{n}',38+round(i*40/(n-1)))
         if j.get('sample'):
             p={**p,'custom':True}
+        if j.get('sample') and s['ratio']=='9:16' and s['seconds']==30:
+            s['sampleShort']=True
         if methods.keys(s):
             out=methods.render(folder,src,s,p,programs,progress)
         else:
