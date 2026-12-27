@@ -1,4 +1,4 @@
-"""One library-only, 30-second camera test with a stable ID for retries."""
+"""One library-only, 30-second frame quality test with a stable ID for retries."""
 import time
 import uuid
 

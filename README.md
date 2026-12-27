@@ -62,9 +62,12 @@ Yangi AI buyurtmalarida ssenariy hajmi va takrorlar tekshiriladi. Gemini kirish,
 
 4.9.6 — Video yaratish → Effektlar → Ovoz effektlari. Mayin, Muvozanatli va Kinematik rejimlarda 15 turdagi sintezlangan tovushdan mosini tanlaydi. Tasdiqlash oynasida sahna uchun effekt yoki sukunat belgilang. Bitta sahna bir necha kadrga bo‘linsa, tanlov har biriga qo‘llanadi. Sukunat faqat effektni o‘chiradi. Asl rejim avvalgi uslub ovozini saqlaydi. Stereo rejimlarda Bella gapirganda effektlar va musiqa pasayadi. Ovoz balandligi −16 LUFS ga mo‘ljallanadi, cho‘qqilar uchun zaxira qoldiriladi. Kutubxona → Ovoz effektlari panelida tayanch so‘zga o‘ting va AAC o‘lchovlarini ko‘ring. GitHub Actions sound-sample rejimi bir dona 30 soniyali kutubxona namunasi yaratadi.
 
+4.9.7 — Kadr nazorati. Har bir yangi MP4 asl kadrlar tartibida dekodlanadi. Rang va harakat o‘lchovi uchun tasvir 216×384, 384×216 yoki 288×288 gacha kichraytiriladi. FFprobe vaqt belgilarini tekshiradi. Asosiy tasvirda bir xil rang, chaqnash, 0,85 soniyadan uzoq harakatsizlik va dinamik subtitr maydonida urg‘u rangi yo‘qolishi belgilanadi. Bu texnik tekshiruv matn ma’nosini yoki sahna chiroyini baholamaydi.
+
+Avto navbatdagi videoda kuchli chaqnash, kamida 0,65 s bo‘sh tasvir, 2 s qotish, 1 s urg‘u rangi yo‘qligi yoki yarim kadrdan katta vaqt siljishi topilsa, video tasdiq kutadi. Video yaratish → Navbat orqali egasi tekshirib ruxsat beradi. Dekodlash xatosi, noto‘g‘ri davomiylik yoki uzoq qora ekran kabi qat’iy tekshiruvdan o‘tmagan buyurtmalar xato sifatida qoladi. Kutubxona → Kadr nazoratida sahna yoki ogohlantirish ustiga bosing. −1 va +1 tugmalari asl video kadrini siljitadi. Mehmon nusxasi 18 fps. Avvalgi fayllar qayta ishlanmaydi.
+
 Keyingi ishlar tartibi
 
-- 4.9.7 Kadrma-kadr sifat nazorati
 - 4.9.8 Alohida sahnani qayta yaratish
 - 4.9.9 2D qo‘g‘irchoq animatsiyasi
 - 4.9.10 Original blokli 3D animatsiya

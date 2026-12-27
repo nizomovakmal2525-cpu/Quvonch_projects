@@ -94,6 +94,18 @@ def main(make=order,count=len(EDITIONS),marker='newsDemo'):
             row=next(r for r in state['rows'] if r['id']==uid)
             if not j.get(marker) or row['style']!=c['settings']['style']:
                 raise ValueError('Wrong edition')
+            if marker=='qualityDemo':
+                from animation import frame_quality
+                import tempfile
+                with tempfile.TemporaryDirectory() as folder:
+                    path=Path(folder)/'film.mp4'
+                    path.write_bytes(store.read(uid+'.mp4'))
+                    qc=frame_quality.scan(path,c['settings'],row['wordSync'])
+                    if qc!=row.get('quality'):
+                        if state!=store.load():
+                            raise prod.Hold('Navbat o‘zgardi')
+                        row['quality']=qc
+                        store.save(state)
             if ((marker=='newsDemo' and not j.get('newsRail'))
                     or (marker=='syncDemo' and j.get('syncRevision',0)<(3 if row['style']=='op12' else 2))):
                 prod.redraw(store,state,uid)

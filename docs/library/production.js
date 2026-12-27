@@ -438,6 +438,11 @@ export async function setup(vault,catalog,refresh){
       if(title)card.append(node('small',title+' · '+(row?.ratio||j.settings?.ratio||'')));
       if(looks[style])card.append(node('small',looks[style][0]+' · '+(row?.ratio||j.settings?.ratio||'')));
       if(j.plan?.arc)card.append(node('small',arcs[j.plan.arc][0]+' · '+j.plan.scenes.length+' sahna'));
+      if(row?.quality){
+        const q=row.quality;
+        card.append(node('p',q.frames+' kadr tekshirildi · '+(q.total?q.total+' ta ogohlantirish':'Muammo topilmadi')));
+        if(q.held&&!guest&&!row.eligible)card.append(node('p','Kadr nazoratida muammo aniqlandi. Videoni ochib tekshiring.','storyError'));
+      }
       const report=row?.director||j.director;
       if(report?.timeline?.length&&report.scores)card.append(directorPanel(report,(row?.wordSync||j.wordSync)?.camera,(row?.wordSync||j.wordSync)?.sound));
       if(row&&!guest&&report?.srt)controls.append(button('↓ Subtitr · SRT',()=>{
@@ -450,7 +455,13 @@ export async function setup(vault,catalog,refresh){
       if(!guest&&store&&store.rows.get(j.id)?.version===j.version){
         const act=(label,action,extra)=>controls.append(button(label,()=>guard(()=>send([change(j,action,extra)]))));
         if(j.estimate)card.append(node('p',j.cost!=null?'Bella · '+fmt(j.cost)+' kredit':'Bella · ≈ '+fmt(j.estimate)+' kredit'));
-        if(row?.publishMode==='review'&&!row.eligible)act('YouTube navbatiga qo‘shish','release');
+        if(row?.publishMode==='review'&&!row.eligible){
+          if(row.quality?.held)controls.append(button('Tekshirdim · YouTube navbatiga qo‘shish',()=>{
+            if(confirm('Kadr nazoratida muammo topilgan. Videoni tekshirdingizmi va YouTube navbatiga qo‘shasizmi?'))
+              guard(()=>send([change(j,'release')]));
+          }));
+          else act('YouTube navbatiga qo‘shish','release');
+        }
         if(row)card.append(node('p',row.eligible?'Avto yuklashga ruxsat berilgan':'Faqat kutubxonada'));
         if(j.status==='review'||j.status==='error'&&j.plan&&!j.requested){
           controls.append(button('Ko‘rish va tahrirlash',()=>{if(!editId){editId=j.id;editor(j,card);}},'filmPrimary'));

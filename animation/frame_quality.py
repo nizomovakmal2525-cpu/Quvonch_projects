@@ -57,7 +57,11 @@ def inspect(stream,count,fps,cuts,sync):
         if prev is not None:
             motion[i]=np.abs(core-prev).mean()
         if older is not None and min(motion[i-1],motion[i])>38:
-            flash[i-1]=abs(luma[i-1]-luma[i])>40 and np.abs(core-older).mean()<12
+            # Allow ordinary subject motion across the flash, but require the
+            # surrounding frames to be much closer than either adjacent step.
+            baseline=np.abs(core-older).mean()
+            contrast=min(abs(luma[i-1]-luma[i-2]),abs(luma[i-1]-luma[i]))
+            flash[i-1]=contrast>40 and baseline<min(24,.34*contrast)
         if active[i]:
             r,g,b=img[int(h*(y-.05)):int(h*(y+.05)),:].transpose(2,0,1)
             color=((g>178)&(r<155)&(b>100)) if mint else ((r>190)&(g>158)&(b<143))
@@ -76,7 +80,7 @@ def inspect(stream,count,fps,cuts,sync):
             add(kind,start,end,end-start>=fps*.65)
     for start,end in ranges(flash & ~blank):
         add('flash',start,end,True)
-    for start,end in ranges(active & ~accent,max(2,math.ceil(fps*.15))):
+    for start,end in ranges(active & ~accent):
         add('caption',start,end,end-start>=fps)
     scenes=[]
     for a,b in zip(cuts,cuts[1:]):
@@ -99,6 +103,23 @@ def scan(path,s,sync):
     w,h={'9:16':(216,384),'16:9':(384,216),'1:1':(288,288)}[s['ratio']]
     cuts=sync.get('boundaries',[0,count])
     report=inspect(frames(path,w,h),count,fps,cuts,sync)
+    # Recheck short gaps in the full-size caption strip. Downsampling can erase
+    # the colored interior of narrow glyphs. Bound the cost on corrupt inputs.
+    gaps=[r for r in report['issues'] if r['kind']=='caption' and r['end']==r['start']+1]
+    for gap in gaps[:6]:
+        y=.705 if h>w else .79
+        raw=subprocess.check_output(['ffmpeg','-nostdin','-v','error','-ss',str(gap['start']/fps),
+            '-i',str(path),'-frames:v','1','-vf',f'crop=iw:ih*.1:0:ih*{y-.05}',
+            '-pix_fmt','rgb24','-f','rawvideo','-'])
+        r,g,b=np.frombuffer(raw,dtype=np.uint8).reshape(-1,3).T
+        color=((g>190)&(r<145)&(b>100)) if sync.get('captionStyle')=='mint' else ((r>200)&(g>165)&(b<130))
+        if np.count_nonzero(color)>15:
+            report['colored']+=1
+            report['issues'].remove(gap)
+            report['total']-=1
+            for shot in report['shots']:
+                if shot['start']<=gap['start']<shot['end']:
+                    shot['alerts']-=1
     # Check real timestamps too. Frame count alone can conceal a duplicated timestamp.
     pts=subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
         '-show_entries','frame=best_effort_timestamp_time','-of','json',str(path)])

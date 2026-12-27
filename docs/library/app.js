@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=21').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=22').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -285,7 +285,69 @@ function wordPanel(v){
     $('metadata').append(guide);
   }
 }
+function qualityPanel(v){
+  const q=v.quality;
+  if(!q?.shots?.length)return;
+  const box=el('details',undefined,'frameQC');
+  box.dataset.state=q.held?'hold':q.total?'warn':'pass';
+  const summary=el('summary','Kadr nazorati');
+  summary.append(el('strong',q.held?'Tekshirish kerak':q.total?q.total+' ta ogohlantirish':'Muammo topilmadi'));
+  box.append(summary,el('p',q.frames+' kadr · '+q.fps+' fps · '+q.shots.length+' sahna'));
+  const labels={flash:'Keskin chaqnash',black:'Qora kadr',white:'Oq kadr',flat:'Bir xil rang',
+    caption:'Subtitr rangi topilmadi',freeze:'Harakat juda kam',timing:'Kadr vaqti siljigan'};
+  const position=el('output'),slider=el('input'),strip=el('div',undefined,'qcShots');
+  Object.assign(slider,{type:'range',min:0,max:q.frames-1,step:1,value:0});
+  slider.setAttribute('aria-label','Kadrni tanlash');
+  const stamp=n=>(n/q.fps).toFixed(2)+' s';
+  const show=n=>{
+    slider.value=n;
+    position.textContent=(n+1)+' / '+q.frames+' · '+stamp(n);
+    const idx=q.shots.findIndex(s=>s.start<=n&&n<s.end);
+    for(const [i,button] of [...strip.children].entries())button.setAttribute('aria-current',String(i===idx));
+  };
+  const seek=n=>{
+    if(!video.readyState)return toast('Video ochilishini kuting.');
+    const frame=Math.min(q.frames-1,Math.max(0,n));
+    video.pause();
+    $('start').hidden=true;
+    video.currentTime=(frame+.25)/q.fps;
+    show(frame);
+  };
+  const button=(label,fn)=>{
+    const b=el('button',label);b.type='button';b.onclick=fn;return b;
+  };
+  q.shots.forEach((shot,i)=>{
+    const b=button(String(i+1),()=>seek(shot.start));
+    b.title=(i+1)+'-sahna · '+stamp(shot.start)+' · '+shot.alerts+' ta ogohlantirish';
+    b.setAttribute('aria-label',b.title);
+    if(shot.alerts)b.className='qcAlert';
+    strip.append(b);
+  });
+  const controls=el('div',undefined,'qcSteps');
+  controls.append(button('−1',()=>seek(+slider.value-1)),position,button('+1',()=>seek(+slider.value+1)));
+  slider.oninput=()=>seek(+slider.value);
+  box.append(strip,slider,controls);
+  if(viewer)box.append(el('small','Mehmon nusxasida kadr vaqti taxminiy. Hisobot asl videoga tegishli.'));
+  for(const issue of q.issues){
+    const b=button((issue.hold?'⚠ ':'')+labels[issue.kind]+' · '+stamp(issue.start)+' · '+(issue.start+1)+'–'+issue.end,()=>seek(issue.start));
+    b.className='qcIssue';
+    box.append(b);
+  }
+  if(q.total>q.issues.length)box.append(el('small',q.total+' holatdan '+q.issues.length+' tasi ko‘rsatildi.'));
+  box.append(el('small','Kadr vaqtining eng katta og‘ishi '+q.timingMs+' ms.'+
+    (q.captionFrames?' Subtitr rangi '+q.colored+' / '+q.captionFrames+' kadrda aniqlandi.':'')));
+  const follow=()=>show(Math.min(q.frames-1,Math.max(0,Math.floor(video.currentTime*q.fps+.001))));
+  box.ontoggle=()=>{
+    if(box.open&&box.isConnected){
+      follow();
+      video.addEventListener('timeupdate',follow);
+    }else video.removeEventListener('timeupdate',follow);
+  };
+  box.cleanup=()=>video.removeEventListener('timeupdate',follow);
+  $('metadata').append(box);
+}
 function showDetails(v){
+  $('metadata').querySelector('.frameQC')?.cleanup();
   video.ontimeupdate=null;
   $('metadata').replaceChildren();
   if(v.group&&v.wordSync?.groups){
@@ -318,6 +380,7 @@ function showDetails(v){
     }
     field.append(header,value);
     $('metadata').append(field);
+    if(label==='Video nomi')qualityPanel(v);
     if(label==='Video nomi'&&v.wordSync&&v.script)wordPanel(v);
   }
   if(!v.description || !v.tags) $('metadata').append(el('p','YouTube matnlari hali to‘liq emas.'));
