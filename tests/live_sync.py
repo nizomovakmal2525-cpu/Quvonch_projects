@@ -39,10 +39,19 @@ def profile(browser, width, viewer=False):
     page.route('**/account.json',fixture)
     page.route('**/vault/**',fixture)
     page.goto(URL,wait_until='domcontentloaded')
+    page.wait_for_selector('#user:enabled')
     page.fill('#user','guest' if viewer else 'fixture')
     page.fill('#password',password+'-viewer' if viewer else password)
     page.click('#enter')
-    page.wait_for_selector('#sync[data-status=ok]')
+    try:
+        page.wait_for_selector('#sync[data-status=ok]')
+    except Exception:
+        notice('Profile failure: '+page.evaluate('''() => JSON.stringify({
+          studio:!!window.studio, login:!!document.querySelector('#login'),
+          authError:!!document.querySelector('#msg')?.textContent,
+          sync:document.querySelector('#sync')?.dataset.status
+        })'''))
+        raise
     return page
 
 

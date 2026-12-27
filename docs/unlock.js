@@ -123,9 +123,10 @@
   if(sessionStorage.getItem(slot))attempt();
   else if(worker){
     btn.disabled=true;
-    form.inert=true;
+    const inputs=form.querySelectorAll('input');
+    inputs.forEach(input=>input.disabled=true);
     inherited().then(key=>{
-      form.inert=false;
+      inputs.forEach(input=>input.disabled=false);
       btn.disabled=false;
       if(key)attempt(null,key);
     });
