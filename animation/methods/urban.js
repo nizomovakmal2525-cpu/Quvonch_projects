@@ -371,6 +371,19 @@ function frame(i,t,beat){
   subject(r)
  });
  c.restore();
+ // A windblown leaf traces the route through the street. Each spoken
+ // beat carries it into the next arc, independent of the camera movement.
+ if(beat&&beat.index>=0){
+  const u=(beat.index+beat.phase)/shots[i].narration.split(/\s+/).length;
+  const theta=(i%2?-1:1)*u*tau;
+  const lx=W*(.1+.8*u),ly=H*(.696+.027*Math.sin(2*theta+i));
+  local(lx,ly,wide?.76:1,theta+.4*Math.sin(theta*3),()=>{
+   c.beginPath();c.moveTo(-29,0);c.bezierCurveTo(-7,-24,9,-12,30,0);
+   c.bezierCurveTo(6,5,-7,26,-29,0);c.fillStyle='#bf5527';c.fill();
+   c.strokeStyle=P.ink;c.lineWidth=1.8;c.stroke();
+   c.beginPath();c.moveTo(-36,4);c.quadraticCurveTo(-18,-1,22,0);c.stroke()
+  })
+ }
  const amount=ease(t/.55);
  handwriting(r.title,W*.068,H*.103,wide?57:70,W*.86,amount);
  stroke([W*.07,H*.121,W*(.07+.172*amount),H*.118],1.8);

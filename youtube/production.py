@@ -392,7 +392,7 @@ def process(store,state,j,c,v,old):
             j['wordSync']=p.pop('wordSync')
             if j.get('syncDemo'):
                 film.word_sync.verify_sample(out,j['wordSync'])
-                j['syncRevision']=2
+                j['syncRevision']=3
         video=out.read_bytes()
         preview=previews.render(out)
         step('Kutubxonaga saqlash',93)
@@ -454,7 +454,7 @@ def redraw(store,state,uid):
     if timed:
         row['wordSync']=j['wordSync']=plan['wordSync']
         row['director']=j['director']=plan['director']
-        j['syncRevision']=2
+        j['syncRevision']=3
     if bulletin:
         row['director']=j['director']=plan['director']
         j['newsRail']=True

@@ -95,7 +95,7 @@ def main(make=order,count=len(EDITIONS),marker='newsDemo'):
             if not j.get(marker) or row['style']!=c['settings']['style']:
                 raise ValueError('Wrong edition')
             if ((marker=='newsDemo' and not j.get('newsRail'))
-                    or (marker=='syncDemo' and j.get('syncRevision',0)<2)):
+                    or (marker=='syncDemo' and j.get('syncRevision',0)<(3 if row['style']=='op12' else 2))):
                 prod.redraw(store,state,uid)
                 state=store.load()
                 j=state["jobs"][uid]
