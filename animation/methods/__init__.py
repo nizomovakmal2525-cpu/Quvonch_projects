@@ -62,6 +62,8 @@ def storyboard(plan):
             if end==b or re.search(r'[.!?…][”"»)]?$',words[end-1]):
                 shots.append(dict(index=len(shots),narration=' '.join(words[start:end]),
                                   label=plan['scenes'][i]['label'],scene=i))
+                if scene_emotion:=plan['scenes'][i].get('emotion'):
+                    shots[-1]['emotion']=scene_emotion
                 if plan.get('arc'):
                     shots[-1]['visual']=plan['scenes'][i]['visual']
                 start=end
@@ -422,8 +424,11 @@ def render(folder,src,s,plan,programs,progress):
     shot_styles=[programs[group(i,len(programs),len(shots))]['key'] for i in range(len(shots))]
     camera=Camera(clock,s,direction or [plan['scenes'][x['scene']] for x in shots],shot_styles)
     from animation import acting
-    cast=acting.direct(clock,s,direction or shots,
-        [direction[i].get('hero') if direction and style=='op09' else None for i,style in enumerate(shot_styles)])
+    # Mixed productions may include unstructured drawings without a director track.
+    cast_rows={int(k):row for program in programs if program['key']=='op09'
+               for k,row in program['design']['rows'].items()}
+    actors=[cast_rows.get(i,{}) for i in range(len(shots))]
+    cast=acting.direct(clock,s,actors,[row.get('hero') for row in actors])
     timeline=[]
     for k in range(round(s['seconds']*fps)):
         i,p,beat=clock.at(k)

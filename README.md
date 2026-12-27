@@ -58,9 +58,10 @@ Yangi AI buyurtmalarida ssenariy hajmi va takrorlar tekshiriladi. Gemini kirish,
 
 4.9.4 — Video yaratish → Kamera va rejissyorlik. Avtomatik rejim kirish va yakunni kuchaytiradi, Sokin harakatni kamaytiradi, Kinematik kengroq harakat beradi. Asl kamera qo‘shimcha harakatni o‘chiradi. Yakuniy ovoz va tayanch so‘z kamera sur’atini belgilaydi. Akvarel, moybo‘yoq va shahar eskizida tasvir qatlamlari alohida harakatlanadi. Yangiliklar, kitob va katakli maketlarda asl kompozitsiya saqlanadi. Kutubxona → Kamera panelida sahnani bosib ko‘ring. GitHub Actions orqali camera-sample bir dona 30 soniyali kutubxona namunasi yaratadi.
 
+4.9.5 — Video yaratish → Personajlar va hissiyotlar. Rasmli kitob (op09), Astra va klassik uslubdagi yuzli qahramonlarda Avtomatik, Mayin, Ifodali yoki Asl mimika rejimini tanlang. Tasdiqlash yoqilsa, har bir sahna uchun sakkiz hissiyotdan birini belgilash mumkin. Gemini hissiyotni sahnaga qarab tanlaydi. Hissiyot berilmasa, matnga asoslangan qoidalar ishlaydi. Yuzsiz obyekt va boshqa uslublar o‘z chizmasini saqlaydi. Kutubxonadagi Hissiyotlar paneli kerakli so‘zdan sal oldinga olib boradi. GitHub Actions acting-sample rejimi bitta 30 soniyalik shaxsiy sinov videosiga ajratilgan.
+
 Keyingi ishlar tartibi
 
-- 4.9.5 Personajlar va hissiyotlar
 - 4.9.6 Ovoz effektlari
 - 4.9.7 Kadrma-kadr sifat nazorati
 - 4.9.8 Alohida sahnani qayta yaratish

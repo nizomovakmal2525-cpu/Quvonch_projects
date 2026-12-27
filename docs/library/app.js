@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=19').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=20').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -218,6 +218,26 @@ function wordPanel(v){
     }else if(video.ontimeupdate===resumeWords)video.ontimeupdate=null;
   };
   $('metadata').append(panel);
+  const {acting}=v.wordSync;
+  if(acting?.some(Boolean)){
+    const emotions={curious:'Qiziqish',surprised:'Hayrat',afraid:'Qo‘rquv',sad:'G‘amginlik',determined:'Qat’iyat',happy:'Quvonch',relieved:'Yengillik',calm:'Xotirjamlik'};
+    const cast=el('details',undefined,'speechPanel lensPanel');
+    cast.append(el('summary','Hissiyotlar · '+acting.filter(Boolean).length+' sahna'),
+      el('p','Tayanch so‘z oldidan tomosha qilish uchun sahnani bosing.'));
+    acting.forEach((part,i)=>{
+      if(!part)return;
+      const row=el('button');
+      row.type='button';
+      row.append(el('time','#'+(i+1)),el('span',emotions[part.emotion]),el('b',words[frames.indexOf(part.cue)]||''));
+      row.onclick=()=>{
+        if(!video.readyState)return toast('Video yuklanmoqda. Biroz kuting.');
+        video.currentTime=Math.max(0,part.cue/fps-.65);
+        video.play().catch(()=>toast('Ijro tugmasini bosing.'));
+      };
+      cast.append(row);
+    });
+    $('metadata').append(cast);
+  }
   const {camera,cameraMode}=v.wordSync;
   if(camera?.length){
     const modes={auto:'Avtomatik',cinema:'Kinematik',gentle:'Sokin'};

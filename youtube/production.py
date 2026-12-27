@@ -93,6 +93,12 @@ Choose the actual object mentioned there as symbol. The label should be a key fa
 For a relevant close-up use cutaway from jet, phones, quiet, chip, air, burst, flat, trace, shift, zero, solar, motor, gear, brake, night, lights, energy. Otherwise set cutaway to none. Do not use irrelevant shots.
 Brief {json.dumps({k:c.get(k) for k in ('topic','category','mode','script','variation')},ensure_ascii=False)}
 Avoid these titles {json.dumps(avoid[-100:],ensure_ascii=False)}"""
+    if key in ('classic','stick','auto','op09') and s.get('acting')!='native':
+        from animation.acting import MOODS
+        scene_schema=shape['properties']['scenes']['items']
+        scene_schema['properties']['emotion']=dict(type='STRING',enum=list(MOODS))
+        scene_schema['required'].append('emotion')
+        prompt+=' Assign an emotion for the protagonist at the cue of each scene. Show how the tension builds and resolves through changes of expression. Keep the same protagonist across the story. Never add emotion labels to narration.'
     if key=='op12':
         prompt+=' Tell a location sketchbook story. Write a short observable action per sentence, connected by one recurring subject. Use specific street details and concise place labels. Preserve supplied scripts.'
     if key=='op11':
@@ -169,6 +175,7 @@ def normalized(text):
 
 
 def check_plan(p,s,titles):
+    from animation.acting import MOODS
     if (not all(isinstance(p[k],str) and p[k].strip() and len(p[k])<=3000 for k in FIELDS)
         or len(p['title'])>100 or len(p['tags'])>400 or re.search('[<>]',p['title']+p['description'])
         or not p['title'].lower().startswith(LANG[s['language']].lower())
@@ -181,6 +188,8 @@ def check_plan(p,s,titles):
     if not 1.3<=len(p['script'].split())/s['seconds']<=3.05:
         raise Hold('Ssenariy uzunligini vaqtga moslang')
     for i,scene in enumerate(p['scenes']):
+        if 'emotion' in scene and scene['emotion'] not in MOODS:
+            raise Hold('Hissiyotni qayta tanlang')
         if scene.get('motion') in ('brake','gear'):
             scene['motion']={'brake':'freeze','gear':'orbit'}[scene['motion']]
         if not 0<len(scene['label'].strip())<=70 or scene['motion'] not in film.MOTIONS:

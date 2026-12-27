@@ -36,7 +36,7 @@ Keep recurring heroes identical across shots. Direct gestures toward their compa
         if [r['index'] for r in items]!=[x['index'] for x in batch]:
             raise ValueError('indices')
         for x,r in zip(batch,items):
-            r['emotion']=acting.choose(x['narration'],r.get('emotion'))
+            r['emotion']=acting.choose(x['narration'],x.get('emotion') or r.get('emotion'))
             for k in ('emotion','hero','companion','backdrop','action','camera'):
                 if r[k] not in fields[k]['enum']:
                     raise ValueError(k)

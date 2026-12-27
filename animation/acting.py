@@ -51,3 +51,28 @@ def reaction(info,beat):
     dt=beat['hit']
     pulse=math.exp(-((dt/(.26 if dt<0 else .57))**2))
     return dict(emotion=info['emotion'],level=info['strength']*(.58+.42*pulse),pulse=pulse)
+
+
+def draw_face(art,x,y,t,act,color):
+    """Draw at the head origin, including a short eyelid closure between reactions."""
+    m=act['emotion']
+    level=act['level']
+    pulse=act['pulse']
+    tilt,height,smile={
+        'afraid':(-3,1.22,-1),'surprised':(0,1.28,0),'curious':(0,1,.35),
+        'sad':(-3,.7,-1),'determined':(3,.76,.1),'relieved':(-1,.48,.9),
+        'happy':(0,.78,1),'calm':(0,1,.4)
+    }[m]
+    blink=min(1,abs(t%3.1-1.6)*12+pulse)
+    for side in (-1,1):
+        xx=x+side*10
+        yy=y-9-level*(4 if m=='curious' and side>0 or m=='surprised' else 0)
+        art.line([(xx-5*side,yy+tilt*level),(xx,yy-1),(xx+5*side,yy-tilt*level)],2.3,color)
+        if blink<.22 or m in ('happy','relieved') and pulse>.55:
+            art.line([(xx-4,y),(xx,y-2),(xx+4,y)],2.5,color)
+        else:
+            art.oval(xx+1.6*level,y,3.5,max(1,5*height*blink),color)
+    if m in ('afraid','surprised'):
+        art.oval(x,y+12,4,2+3*level,color)
+    else:
+        art.line([(x-7,y+12),(x,y+12+4*smile*level),(x+7,y+12)],2.7,color)

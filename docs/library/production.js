@@ -3,6 +3,7 @@ import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
 import {media} from './film-media.js?v=3';
 const looks={scale:['Kosmik masshtab','Sayyoralar va orbitalar'],stick:['Qahramon','Astra bilan sayohat'],micro:['Mikroskop','Hujayralar va mikroolam'],blueprint:['Texnik chizma','Mexanizm va energiya'],wave:['To‘lqinlar','Tovush va fizika']};
+const emotions={curious:'Qiziqish',surprised:'Hayrat',afraid:'Qo‘rquv',sad:'G‘amginlik',determined:'Qat’iyat',happy:'Quvonch',relieved:'Yengillik',calm:'Xotirjamlik'};
 const arcs={
   auto:['Gemini tanlasin','Mavzuga mos hikoya tuzilmasi tanlanadi.'],
   science:['Ilmiy tajriba','Natija → tajriba → sabab → oqibat → javob'],
@@ -10,7 +11,7 @@ const arcs={
   tale:['Qahramonli hikoya','Qoida → maqsad → xavf → tanlov → kutilmagan yakun']
 };
 const defaults={story:'auto',mix:'',style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
-  review:true,music:true,effects:true,subtitles:true,captionStyle:"dynamic",cameraMode:"auto"};
+  review:true,music:true,effects:true,subtitles:true,captionStyle:"dynamic",cameraMode:"auto",acting:"auto"};
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
 const uuid=()=>crypto.randomUUID();
 const button=(text,fn,cls='')=>Object.assign(node('button',text,cls),{onclick:fn,type:'button'});
@@ -85,6 +86,15 @@ const form=`
 <option value="native">Uslubning asl kamerasi</option>
 </select></label>
 <small id="cameraGuide"></small>
+<div id="actingSettings">
+<label>Personajlar va hissiyotlar · 4.9.5<select name="acting">
+<option value="auto">Avtomatik</option>
+<option value="soft">Mayin</option>
+<option value="expressive">Ifodali</option>
+<option value="native">Asl mimika</option>
+</select></label>
+<small>Rasmli kitob (09), Astra va klassik uslubdagi yuzli qahramonlar uchun. Ssenariyni tasdiqlashda har bir sahna hissiyotini tanlashingiz mumkin.</small>
+</div>
 <div class="filmChecks"><label><input type="checkbox" name="subtitles">Subtitr</label><label><input type="checkbox" name="music">Musiqa</label><label><input type="checkbox" name="effects">Effektlar</label></div>
 <div id="captionSettings">
 <label>Subtitr uslubi<select name="captionStyle">
@@ -155,6 +165,7 @@ export async function setup(vault,catalog,refresh){
     $('#filmShort').classList.toggle('current',input('ratio').value==='9:16');
     $('#filmLong').classList.toggle('current',wide);
     const key=input('style').value;
+    $('#actingSettings').hidden=!['auto','classic','stick','op09','opAuto','opMix'].includes(key);
     const mix=input('mix').value.split(',');
     $('#directorInfo').hidden=!(studioStyles.has(key)||key==='opMix'&&mix.every(id=>studioStyles.has(id)));
     const demo=$('#lookDemo');
@@ -347,6 +358,18 @@ export async function setup(vault,catalog,refresh){
         box.append(cueLabel);
         field(box,'Kadrda',scene.visual,2,v=>scene.visual=v).maxLength=160;
         form.append(box);
+      }
+      if(['classic','stick','op09','opMix'].includes(j.selectedStyle||j.settings.style)&&j.settings.acting!=='native'){
+        const label=node('label','Qahramon hissiyoti'),choice=node('select');
+        choice.add(new Option('Avtomatik',''));
+        for(const [key,name] of Object.entries(emotions))choice.add(new Option(name,key));
+        choice.value=scene.emotion||'';
+        choice.onchange=()=>{
+          if(choice.value)scene.emotion=choice.value;
+          else delete scene.emotion;
+          update();
+        };
+        label.append(choice);box.append(label);
       }
       field(box,structured?'Sahna nomi':(i+1)+' · '+scene.symbol+' '+scene.motion,scene.label,0,v=>scene.label=v).maxLength=70;
     }

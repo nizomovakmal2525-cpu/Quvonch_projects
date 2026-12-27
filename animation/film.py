@@ -376,7 +376,7 @@ def action(scene,p,t,accent):
     else:
         draw(x,y,73+185*p,.16*math.sin(q))
     a.actor(108+65*p if mode!='race' else 115+325*p,875,.78,t,
-            'run' if mode=='race' else 'walk' if p<.32 else 'shock' if p<.74 else 'wave')
+            'run' if mode=='race' else 'walk' if p<.32 else 'shock' if p<.74 else 'wave',scene.get('_acting'))
     a.pen.restore()
 
 def render(folder,source,s,plan,progress=lambda n:None):
@@ -396,6 +396,11 @@ def render(folder,source,s,plan,progress=lambda n:None):
     plan['wordSync']=clock.report
     style=s.get('style','classic')
     camera=Camera(clock,s,scenes,[style]*n)
+    from animation import acting
+    rows=[dict(scene,narration=' '.join(words[a:b])) for scene,a,b in zip(scenes,clock.edges,clock.edges[1:])]
+    roles=[None if any(row.get(k) for k in ('revisit','ocean','subject')) or
+           style=='stick' and row.get('cutaway') not in (None,'none') else style for row in rows]
+    cast=acting.direct(clock,s,rows,roles)
     w,h=dimensions(s)
     fps=s['fps']
     frames=round(s['seconds']*fps)
@@ -421,6 +426,8 @@ def render(folder,source,s,plan,progress=lambda n:None):
             j,p,beat=clock.at(k)
             t=(k-clock.boundaries[j])/fps
             scene=scenes[j]
+            if cast and cast[j]:
+                scene=dict(scene,_acting=acting.reaction(cast[j],beat))
             if j!=last:
                 progress(j)
                 if style=='classic':

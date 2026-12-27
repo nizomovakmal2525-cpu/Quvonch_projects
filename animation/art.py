@@ -144,7 +144,7 @@ def street(scroll):
         line([(x,900),(x+(x-360)*1.4,1279)],1,'715071',.17)
 
 
-def actor(x,y,scale,t,pose):
+def actor(x,y,scale,t,pose,act=None):
     pen.save()
     pen.translate(x,y)
     pen.scale(scale,scale)
@@ -153,6 +153,10 @@ def actor(x,y,scale,t,pose):
     wave=sin(stride) if moving else 0
     bob=(abs(wave)*13 if moving else 2*sin(4*t))
     lean={'run':31,'brake':-32,'walk':6,'tired':25}.get(pose,0)
+    if act:
+        level=act['level']
+        lean+=level*{'afraid':-16,'curious':12,'sad':8,'determined':10}.get(act['emotion'],0)
+        bob+=act['pulse']*{'happy':8,'surprised':10,'sad':-6}.get(act['emotion'],0)
     hip=(0,-113-bob)
     shoulder=(lean,-187-bob+(20 if pose=='tired' else 0))
     line([(-61,0),(62,0)],12,INK,.65)
@@ -183,12 +187,23 @@ def actor(x,y,scale,t,pose):
         if pose=='wave' and side==1:
             ey-=49
             hand=(ex+22*sin(t*8)+19,ey-39)
+        if act and not moving and pose!='brake':
+            lift={'afraid':1,'surprised':1,'happy':.88,'determined':.57,'curious':.52 if side==1 else .08}.get(act['emotion'],0)
+            angle=lift*level*2.25
+            ex,ey=shoulder[0]+side*39*sin(.4+.62*angle),shoulder[1]+39*cos(.4+.62*angle)
+            hand=ex+side*39*sin(angle*1.4),ey+39*cos(angle*1.4)
         line([shoulder,(ex,ey),hand],15,INK)
         line([shoulder,(ex,ey)],20,RED if side==1 else 'bb412d')
         circle(*hand,9,INK)
     hx,hy=shoulder[0]+lean*.37,shoulder[1]-47
     circle(hx,hy,43,'ffcd93')
     circle(hx+1,hy+1,41,INK)
+    if act:
+        from animation.acting import draw_face
+        import sys
+        draw_face(sys.modules[__name__],hx+13,hy,t,act,WHITE)
+        pen.restore()
+        return hx*scale,hy*scale
     for ex in (hx+3,hx+26):
         if (t+.8)%3.1<.12:
             box(ex-4,hy,8,2,WHITE)

@@ -75,7 +75,7 @@ def orbit(j,t,p):
     c.restore()
 
 
-def jumper(j,t,p):
+def jumper(j,t,p,act=None):
     c=a.pen
     u=smooth(p)
     a.planet(-184,-136,44,t)
@@ -113,18 +113,25 @@ def jumper(j,t,p):
     c.save()
     c.translate(x,166-height)
     c.rotate(.18*sin(t))
-    astra(0,0,1,t,'wave' if j%2 else 'shock')
+    astra(0,0,1,t,'wave' if j%2 else 'shock',act)
     c.restore()
 
 
-def astra(x,y,size,t,pose):
+def astra(x,y,size,t,pose,act=None):
     c=a.pen
     c.save()
     c.translate(x,y)
     c.scale(size,size)
-    a.actor(0,0,.54,t,pose)
+    head=a.actor(0,0,.54,t,pose,act)
+    if head:
+        c.translate(head[0],head[1]+134)
     circle(0,-134,38,WHITE)
     oval(4,-134,31,24,'192447')
+    if act:
+        from animation.acting import draw_face
+        draw_face(a,4,-135,t,act,MINT)
+        c.restore()
+        return
     oval(-9,-146,12,4,BLUE)
     for xx in (-7,13):
         oval(xx,-132,3,6,MINT)
@@ -329,6 +336,8 @@ def draw(style,scene,j,t,p,w,h,custom):
             gravity(shot,'',t,p)
         else:
             acoustic(shot,'',t,p)
+    elif custom and style=='stick':
+        jumper(j,t,p,scene.get('_acting'))
     elif custom:
         {'scale':orbit,'stick':jumper,'micro':specimen,'blueprint':hoist,'wave':sound}[style](j,t,p)
     else:
@@ -338,7 +347,7 @@ def draw(style,scene,j,t,p,w,h,custom):
         elif style=='micro':
             specimen(j,t,p)
         elif style=='stick':
-            astra(-137,212,1.35,t,'run' if scene['motion']=='race' else 'wave')
+            astra(-137,212,1.35,t,'run' if scene['motion']=='race' else 'wave',scene.get('_acting'))
         elif style=='blueprint':
             gear(-120,55,100,t*.7,BLUE)
             gear(60,160,96,-t*.7,WHITE)
