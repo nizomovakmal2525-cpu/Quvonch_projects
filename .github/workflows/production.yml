@@ -23,7 +23,7 @@ on:
       mode:
         description: Check connections or process owner orders
         type: choice
-        options: [check, queue, sample-audio, samples, news-samples, book-samples, watercolor-samples, impasto-samples, urban-samples, style-check, redraw]
+        options: [check, queue, sample-audio, samples, news-samples, book-samples, watercolor-samples, impasto-samples, urban-samples, story-check, style-check, redraw]
         default: check
 permissions:
   contents: write
@@ -75,8 +75,15 @@ jobs:
           name: style-check
           path: style-check/*.jpg
           retention-days: 3
+      - name: Check story generation without voice or publishing
+        if: inputs.mode == 'story-check'
+        env:
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 || secrets.GEMENI_API_KEY_2 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          PYTHONPATH: animation:youtube:.
+        run: python youtube/story_check.py
       - name: Process encrypted Studio queue
-        if: inputs.mode != 'style-check'
+        if: inputs.mode != 'style-check' && inputs.mode != 'story-check'
         env:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
