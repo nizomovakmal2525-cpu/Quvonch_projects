@@ -94,9 +94,12 @@ def main(make=order,count=len(EDITIONS),marker='newsDemo'):
             row=next(r for r in state['rows'] if r['id']==uid)
             if not j.get(marker) or row['style']!=c['settings']['style']:
                 raise ValueError('Wrong edition')
-            if marker=='newsDemo' and not j.get('newsRail'):
+            if ((marker=='newsDemo' and not j.get('newsRail'))
+                    or (marker=='syncDemo' and j.get('syncRevision',0)<2)):
                 prod.redraw(store,state,uid)
                 state=store.load()
+                j=state["jobs"][uid]
+                row=next(r for r in state["rows"] if r["id"]==uid)
             print(f"::notice::QV {i+1} ready {j['director']['score']}/100 {row['seconds']:.2f}s {j['director']['scores']}")
             continue
         if j['plan']!=plan or j['settings']!=c['settings'] or not j.get(marker):

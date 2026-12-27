@@ -241,7 +241,7 @@ function plate(index){
 const ids=Object.keys(design.rows).map(Number).sort((a,b)=>a-b);
 function display(c,i,p,beat){
  const r=design.rows[i],obj=plate(i),q=ss(p),dir=i%2?-1:1;
- const travel=(q-.5)*(r.camera==='pan'?244:74);
+ const travel=((beat?.index>=0 ? .55*p+.45*q : q)-.5)*(r.camera==='pan'?244:74);
  c.drawImage(sheet.canvas,0,0,W,H);
  c.globalCompositeOperation='multiply';
  c.drawImage(obj.back,-200-travel*.26,0,obj.back.width/S,H);
@@ -254,6 +254,34 @@ function display(c,i,p,beat){
  if(['spruce','alder','forest','mangrove','milkweed','meadow'].includes(r.subject))c.transform(1,0,.01*Math.sin(7*p)*ss((p-.66)/.2),1,0,0);
  if(progress===1)c.drawImage(obj.full,-320,-320);
  else paint(c,obj.foreground,progress);
+ // Water follows the subject rather than a fixed reveal. The ocean beat lifts vapor.
+ if(beat?.index>=0&&/cloud|freezes|^ice$|river|ocean|^rain$/i.test(r.note)&&['cloud','rain','river','wave','ice','glacier'].includes(r.subject)){
+  const k=r.subject;
+  c.save();
+  if(k==='wave'){
+   for(let j=0;j<4;j++){
+    const f=(p*1.8+j*.23)%1;
+    c.globalAlpha=.72*Math.sin(pi*f);
+    c.beginPath();c.strokeStyle=C.slate;c.lineWidth=5;
+    const x=-164+101*j;
+    c.moveTo(x,-17-181*f);c.bezierCurveTo(x-39,-39-181*f,x+36,-64-181*f,x,-90-181*f);c.stroke()
+   }
+  }
+  let dx=-187+374*p,dy=-142+42*Math.sin(TAU*p);
+  if(k==='river'){dx=-70+202*p-116*Math.sin(pi*p);dy=-170+351*p}
+  if(k==='rain'){dx=80-130*p;dy=-152+334*p}
+  if(k==='wave'){dx=-169+338*p;dy=42-153*Math.sin(pi*p)-149*ss((p-.6)/.4)}
+  if(k==='ice'){dx=177*(p-.5);dy=273*(p-.5)}
+  if(k==='glacier'){dx=33*Math.sin(pi*p);dy=-112+274*p}
+  c.translate(dx,dy);
+  const radius=1+.18*Math.exp(-beat.phase*6);
+  c.scale(radius,radius);
+  c.beginPath();c.moveTo(0,-29);c.bezierCurveTo(-6,-12,-31,7,-12,19);
+  c.bezierCurveTo(12,34,30,9,0,-29);c.fillStyle='#247e9e';c.fill();
+  c.strokeStyle=C.paper;c.lineWidth=3;c.stroke();
+  c.beginPath();c.arc(-6,7,4,0,TAU);c.fillStyle=C.paper;c.fill();
+  c.restore()
+ }
  c.restore();
  const tx=wide?x+dir*410:W*.56,ty=wide?H*.32:H*.219;
  const lx=wide?x+dir*172:x+40,ly=wide?y-65:y-163*z;
@@ -276,14 +304,15 @@ function display(c,i,p,beat){
    for(let j=1;j<words.length;j++)if(Math.abs(words.slice(0,j).join(' ').length-r.caption.length/2)<Math.abs(words.slice(0,mid).join(' ').length-r.caption.length/2))mid=j;
    rows.push(words.slice(0,mid).join(' '),words.slice(mid).join(' '))
   }
-  if(beat)c.markSpeech?.(rows,W*.5,H*.886,62,W*.86,C.rust,13);
+
   rows.forEach((row,j)=>{const cy=H*.886+((1-rows.length)*.5+j)*62;
    c.lineWidth=9;c.strokeStyle=C.paper;c.strokeText(row,W*.5,cy,W*.86);c.fillText(row,W*.5,cy,W*.86)})
+  if(beat)c.markSpeech?.(rows,W*.5,H*.886,62,W*.86,C.rust,16);
  }
 }
 return (c,i,p,t,shot,beat)=>{
  c.scale(S,S);const prev=ids[ids.indexOf(i)-1];
- if(prev!==undefined&&t<.63){
+ if(!beat&&prev!==undefined&&t<.63){
   display(c,prev,1);const x=(W+116)*ss(t/.63)-58;
   c.beginPath();c.moveTo(-80,-50);
   for(let y=-50;y<=H+54;y+=6)c.lineTo(x+19*Math.sin(y*.02)+11*Math.sin(y*.1)+5*Math.cos(y*3),y);

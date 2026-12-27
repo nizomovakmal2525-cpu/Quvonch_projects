@@ -241,7 +241,7 @@ function subject(r){
  case 'market':case 'bakery':case 'cafe':storefront(k);break;
  case 'clock':oval(0,-182,163,163,'cream',.39);
   for(let j=0;j<12;j++)local(0,-182,1,j*pi/6,()=>stroke([0,-146,0,-125],4));
-  local(0,-182,1,r.title==='One warning'?Math.min(0,p-.5):p*.74-.56,()=>stroke([0,17,0,-118],6));stroke([0,-182,-70,-142],8);break;
+  local(0,-182,1,Math.min(0,p-.5),()=>stroke([0,17,0,-118],6));stroke([0,-182,-70,-142],8);break;
  case 'tree':tree(0,0,1.1);break;
  case 'bench':
   for(const x of [-165,165]){stroke([x,0,x,-200],9);stroke([x,-84,x+29,0],6)}
@@ -334,7 +334,9 @@ function handwriting(text,x,y,size,max,amount,center=false){
 function frame(i,t,beat){
  const r=design.rows[i],k=r.subject,q=ease(p),moving=['tram','boat','car','bus','courier','walker','cyclist','bird','crossing'].includes(k);
  const [lines,paint]=page(i,r);
- const z=1+(r.camera==='push'?.17*q:r.camera==='pull'?.18*(1-q):.075);
+ // Keep the framing moving through each spoken beat, including the end of a pan.
+ const dolly=beat?.index>=0?(r.camera==='pull'?-1:1)*(.012+.093*p):0;
+ const z=1+dolly+(r.camera==='push'?.17*q:r.camera==='pull'?.18*(1-q)+.105:.075);
  c.save();c.translate(W/2,H*.48);c.scale(z,z);
  c.translate(-W*.5+(r.camera==='pan'?W*.086*(.5-q):r.camera==='follow'?W*.086*(.5-ease(p-.06)):0),-H*.48+(r.camera==='crane'?(.5-q)*H*.085:0));
  const edge=new Path2D();seed=377+i;

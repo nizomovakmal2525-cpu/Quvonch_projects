@@ -392,6 +392,7 @@ def process(store,state,j,c,v,old):
             j['wordSync']=p.pop('wordSync')
             if j.get('syncDemo'):
                 film.word_sync.verify_sample(out,j['wordSync'])
+                j['syncRevision']=2
         video=out.read_bytes()
         preview=previews.render(out)
         step('Kutubxonaga saqlash',93)
@@ -421,17 +422,24 @@ def redraw(store,state,uid):
     plan=dict(j['plan'])
     ids=methods.keys(s)
     bulletin=ids==['op08'] and j.get('newsDemo') and plan.get('cards')
+    timed=ids in (['op10'],['op12']) and j.get('syncDemo') and plan.get('cards') and s['seconds']==30
     if (not j.get('cached') or j['status']!='ready' or row.get('eligible')
             or row.get('publishMode')!='library' or s['publish']!='library'
             or len(ids)!=1 or row['style']!=ids[0] or plan['script']!=row['script']
-            or not (bulletin or methods.authored(ids[0],methods.storyboard(plan),s))):
+            or not (timed or bulletin or methods.authored(ids[0],methods.storyboard(plan),s))):
         raise Hold('Mos chizma yoki saqlangan ovoz topilmadi')
     programs=methods.prepare(plan,s,store,uid)
     with tempfile.TemporaryDirectory() as tmp:
         folder=Path(tmp)
         src=folder/'bella.mp3'
         src.write_bytes(store.read('audio/'+uid+'.bin'))
+        if timed:
+            s['sampleShort']=True
         out=methods.render(folder,src,s,plan,programs,lambda i:None)
+        if timed:
+            film.word_sync.verify_sample(out,plan['wordSync'])
+            if plan['wordSync']['matched']<row['wordSync']['matched']:
+                raise Hold('Ovoz aniqligi pasaydi')
         at=methods.news.cover_time(plan['director']) if bulletin else 1
         if bulletin and plan['director']['score']<95:
             raise Hold('Yangilangan lavha sifati yetarli emas')
@@ -443,6 +451,10 @@ def redraw(store,state,uid):
     for prefix,data in [('',video),('view/',preview)]:
         store.write(prefix+uid+'.mp4',data)
         store.write(prefix+uid+'.jpg',poster)
+    if timed:
+        row['wordSync']=j['wordSync']=plan['wordSync']
+        row['director']=j['director']=plan['director']
+        j['syncRevision']=2
     if bulletin:
         row['director']=j['director']=plan['director']
         j['newsRail']=True
