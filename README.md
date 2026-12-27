@@ -41,3 +41,9 @@ Kirish uchun har qurilmada bir xil login va paroldan foydalaning. Eski belgilar 
 Belgilar avval brauzerga yoziladi. Tizimga kirganda Nostr serverlariga (relay.damus.io, nos.lol, relay.primal.net) shifrlangan nusxalar yuboriladi. Serverlar ulanish manzili, vaqt, xabar hajmi va tasodifiy identifikatorlarni ko‘radi. Saqlash muddati kafolatlanmaydi. Yashil rang kamida bitta server qabul qilganini bildiradi. Sariq bo‘lsa, ulanishni tekshiring. Tarmoqqa qaytganda kutubxonani qayta ochish ham mumkin.
 
 `docs/library/schnorr.js` is a locally bundled ESM export of `schnorr` from `@noble/curves/secp256k1` 1.9.7 using esbuild 0.25.12 (--bundle --format=esm --minify). See noble-LICENSE.txt.
+
+### Studio uslublarini sinash
+
+4.8.5 Urban Sketch · Pen & Wash va undan keyingi yangi uslublar uchun har safar ikkita 30 soniyalik Shorts (9:16) tayyorlanadi. Inglizcha Bella ovozi bilan tayyorlangan namunalar faqat kutubxonaga saqlanadi. Uzun sinov videosi faqat alohida so‘rov bilan yaratiladi. Oddiy buyurtmalarda davomiylikni foydalanuvchi tanlaydi.
+
+Urban Sketch namunalarini yaratish uchun GitHub Actions ichida `Studio video production` jarayonining `urban-samples` rejimi ishlatiladi. Tayyor namunalar qayta yaratilmaydi.

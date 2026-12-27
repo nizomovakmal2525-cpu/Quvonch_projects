@@ -1,6 +1,6 @@
 const source='https://github.com/lemomo-ai/lemo-opuscar';
 const ref='439b98af08b04400f8fd8a8dd19cd773c0c96532';
-export const studioStyles=new Set(['op08','op09','op10','op11','op40','op41','op44','op76','op93']);
+export const studioStyles=new Set(['op08','op09','op10','op11','op12','op40','op41','op44','op76','op93']);
 export const methods=fetch(new URL('methods.json?v=46',import.meta.url)).then(r=>r.json()).then(rows=>{
   if(rows.length!==77||new Set(rows.map(m=>m.id)).size!==77)throw Error('catalog');
   return rows;
@@ -12,7 +12,7 @@ const fmt=n=>n.toLocaleString('uz-UZ',{maximumFractionDigits:1});
 export function gallery(rows,guest,load,choose,watch){
   const dialog=node('dialog','','filmDialog methodGallery');
   dialog.setAttribute('aria-label','Usullar');
-  dialog.innerHTML=`<div class="filmTop"><div><small>QUVONCH STUDIO / 4.8.4</small><h2>Usullar · 77</h2></div>
+  dialog.innerHTML=`<div class="filmTop"><div><small>QUVONCH STUDIO / 4.8.5</small><h2>Usullar · 77</h2></div>
   <button aria-label="Yopish">×</button></div>
   <div class="methodTools"><input type="search" aria-label="Usul qidirish" placeholder="Nom yoki asl raqam…">
   <select aria-label="Usullar toifasi"><option value="">Barcha toifalar</option></select>
@@ -85,12 +85,14 @@ export function gallery(rows,guest,load,choose,watch){
     }else if(m.id==='op10'){
       body.append(node('b','✓ 4.8.3 · Ma’qullangan','studioBadge'),node('p','Tabiat kundaligi · Shaffof bo‘yoq qatlamlari, qo‘lyozma izohlar va sokin musiqa','methodStatsIntro'));
     }else if(m.id==='op11'){
-      body.append(node('b','● 4.8.4 · Sinovda','studioBadge'),node('p','Impasto · Qalin moybo‘yoq, yon yorug‘lik va suvdagi akslar','methodStatsIntro'));
+      body.append(node('b','✓ 4.8.4 · Ma’qullangan','studioBadge'),node('p','Impasto · Qalin moybo‘yoq, yon yorug‘lik va suvdagi akslar','methodStatsIntro'));
+    }else if(m.id==='op12'){
+      body.append(node('b','● 4.8.5 · Sinovda','studioBadge'),node('p','Shahar eskizi · Siyoh, akvarel va qo‘lyozma qaydlar','methodStatsIntro'));
     }else if(studioStyles.has(m.id))body.append(node('b','✦ Studio · Kodli animatsiya','studioBadge'));
     body.append(node('small',String(i+1).padStart(2,'0')+' / 77   ·   '+m.category),
       node('h3',m.uz),link('#'+m.num+' '+m.name+' ↗',source+'/blob/'+ref+'/styles/'+m.slug+'/STYLE.md'),
       link('“'+m.film+'” · '+m.author,'https://lemomo-ai.github.io/lemo-opuscar/styles/'+m.slug+'/'));
-    if(['op08','op09','op10','op11'].includes(m.id)){
+    if(['op08','op09','op10','op11','op12'].includes(m.id)){
       const editions=node('div','','newsEditions');
       editions.dataset.style=m.id;
       body.append(editions);

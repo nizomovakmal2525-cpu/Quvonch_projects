@@ -15,8 +15,8 @@ def check(browser):
     p.click('.tools .methodsOpen')
     assert p.locator('.methodGrid article').count()==77
     p.select_option('.methodTools select','studio')
-    assert p.locator('.methodGrid article:visible').count()==9
-    assert p.locator('.newsEditions').count()==4
+    assert p.locator('.methodGrid article:visible').count()==10
+    assert p.locator('.newsEditions').count()==5
     p.fill('.methodTools input','Bauhaus')
     assert p.locator('.methodGrid article:visible').count()==1
     p.click('.methodGrid article:visible .methodMedia button')
@@ -33,6 +33,8 @@ def check(browser):
     p.click('#lookCards [data-key=scale]')
     p.wait_for_function("document.getElementById('lookDemo').currentTime>0")
     p.click('#filmShort')
+    p.select_option('#production [name=style]','op12')
+    assert 'Shahar eskizi' in p.inner_text('#lookCaption') and p.is_visible('#directorInfo')
     p.select_option('#production [name=style]','op11')
     assert 'Impasto' in p.inner_text('#lookCaption') and p.is_visible('#directorInfo')
     p.select_option('#production [name=style]','op10')

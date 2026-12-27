@@ -7,6 +7,11 @@ from pathlib import Path
 from animation import methods, film
 
 TOPICS={
+ 'op12':['A cyclist crosses the old town at sunrise.',
+         'The market awnings open in the square.',
+         'A flower stall fills with fresh blooms.',
+         'A bird flies across the canal.',
+         'A boat drifts home at sunset.'],
  'op11':['A crescent moon hangs over the mountain pass.',
          'The stars emerge in the dark sky.',
          'A blanket of snow falls on the mountains.',
@@ -46,13 +51,13 @@ TOPICS={
 
 
 def check(key,lines,folder):
-    s=dict(style=key,ratio='9:16',quality=720,seconds=25 if key in ("op08","op09","op10","op11") else 15,language='en',fps=24,
+    s=dict(style=key,ratio='9:16',quality=720,seconds=25 if key in ("op08","op09","op10","op11","op12") else 15,language='en',fps=24,
            subtitles=True,music=True,effects=True)
     plan=dict(script='\n'.join(lines),scenes=[dict(label=x.split()[0]) for x in lines])
     programs=methods.prepare(plan,s)
     assert programs[0]['design']['style']==key
     src=folder/'test.wav'
-    subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i',f'sine=frequency=440:duration={22 if key in ("op08","op09","op10","op11") else 7}',str(src)],check=True)
+    subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i',f'sine=frequency=440:duration={22 if key in ("op08","op09","op10","op11","op12") else 7}',str(src)],check=True)
     out=methods.render(folder,src,s,plan,programs,lambda i:None)
     film.verify(out,s)
     report=plan['director']
@@ -61,7 +66,7 @@ def check(key,lines,folder):
     print(f"::notice::{key} Director {report['score']}/100 · repairs {report['repairs']}",flush=True)
     if key=='op08':
         assert report['srt'].startswith('1\n00:00:')
-    rate='1/3' if key in ('op08','op09','op10','op11') else '1'
+    rate='1/3' if key in ('op08','op09','op10','op11','op12') else '1'
     subprocess.run(['ffmpeg','-loglevel','error','-i',str(out),'-vf',f'fps={rate},scale=270:-2,tile=4x2',
                     '-frames:v','1','style-check/'+key+'.jpg'],check=True)
 
