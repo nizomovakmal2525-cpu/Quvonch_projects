@@ -11,7 +11,7 @@ const arcs={
   tale:['Qahramonli hikoya','Qoida → maqsad → xavf → tanlov → kutilmagan yakun']
 };
 const defaults={story:'auto',mix:'',style:'auto',seconds:55,language:'en',ratio:'9:16',quality:1080,fps:30,category:'',publish:'library',
-  review:true,music:true,effects:true,subtitles:true,captionStyle:"dynamic",cameraMode:"auto",acting:"auto"};
+  review:true,music:true,effects:true,subtitles:true,captionStyle:"dynamic",cameraMode:"auto",acting:"auto",soundProfile:"balanced"};
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
 const uuid=()=>crypto.randomUUID();
 const button=(text,fn,cls='')=>Object.assign(node('button',text,cls),{onclick:fn,type:'button'});
@@ -19,9 +19,9 @@ const fmt=n=>Number(n).toLocaleString('uz-UZ',{maximumFractionDigits:1});
 const states={queued:'Navbatda',working:'Jarayonda',review:'Tasdiqlash',paused:'Pauzada',ready:'Tayyor',error:'Xato',cancelled:'Bekor qilingan'};
 const labels={title:'Sarlavha',script:'Ssenariy',uz:'O‘zbekcha nomi',description:'Tavsif',tags:'Teglar'};
 const cameraNames={pull:'Uzoqlashish',tilt:'Vertikal siljish',follow:'Kuzatish',crane:'Ko‘tarilish',drift:'Siljish',push:'Yaqinlashish',track:'Kuzatish',steady:'Barqaror',pan:'Panorama',grid:'Kataklar',zoom:'Masshtab'};
-const cueNames={rise:'Ko‘tarilish',impact:'Zarba',tick:'Chertish',pulse:'Puls',air:'Shamol',quiet:'Sukunat'};
+const cueNames={wind:'Shamol',leaf:'Barglar shitiri',rain:'Yomg‘ir',thunder:'Momaqaldiroq',river:'Daryo',wave:'Dengiz to‘lqini',drop:'Tomchi',bird:'Qush sayrashi',foot:'Qadamlar',paper:'Qog‘oz',tick:'Soat',pulse:'Yurak urishi',impact:'Zarba',air:'Havo oqimi',rise:'Ko‘tarilish',quiet:'Sukunat'};
 const moods={bulletin:"QV News · 120 BPM",wonder:'Kashfiyot',tension:'Taranglik',playful:'Quvnoq',calm:'Sokin'};
-export function directorPanel(d,camera){
+export function directorPanel(d,camera,sound){
   const box=node('details','','director47');
   const summary=node('summary','AI Director · '+d.timeline.length+' sahna');
   summary.append(node('b',d.score+' / 100'));
@@ -41,7 +41,7 @@ export function directorPanel(d,camera){
     const time=Math.floor(shot.at);
     const clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
     item.append(node('time',clock),node('b',shot.label),node('span',shot.seconds+' s'));
-    item.append(node('span',(cameraNames[camera?.[i]?.move||shot.camera]||'Kamera')+' · '+(cueNames[shot.cue]||'Effekt o‘chiq')));
+    item.append(node('span',(cameraNames[camera?.[i]?.move||shot.camera]||'Kamera')+' · '+(cueNames[sound?.events?.[i]?.kind||shot.cue]||'Effekt o‘chiq')));
     if(d.risks.includes(i))item.className='directorRisk';
     list.append(item);
   });
@@ -96,6 +96,15 @@ const form=`
 <small>Rasmli kitob (09), Astra va klassik uslubdagi yuzli qahramonlar uchun. Ssenariyni tasdiqlashda har bir sahna hissiyotini tanlashingiz mumkin.</small>
 </div>
 <div class="filmChecks"><label><input type="checkbox" name="subtitles">Subtitr</label><label><input type="checkbox" name="music">Musiqa</label><label><input type="checkbox" name="effects">Effektlar</label></div>
+<div id="soundSettings">
+<label>Ovoz effektlari · 4.9.6<select name="soundProfile">
+<option value="gentle">Mayin</option>
+<option value="balanced">Muvozanatli</option>
+<option value="cinema">Kinematik</option>
+<option value="native">Uslubning asl effektlari</option>
+</select></label>
+<small id="soundGuide"></small>
+</div>
 <div id="captionSettings">
 <label>Subtitr uslubi<select name="captionStyle">
 <option value="dynamic">Oltin · katta harflar</option>
@@ -156,6 +165,10 @@ export async function setup(vault,catalog,refresh){
       cinema:'Yorqinroq yaqinlashish, panorama va obyektni kuzatish. Harakat tayanch so‘zga moslanadi.',
       native:'Tanlangan uslubning dastlabki kamera harakati saqlanadi.'
     }[input('cameraMode').value];
+    $('#soundSettings').hidden=!input('effects').checked;
+    $('#soundGuide').textContent=input('soundProfile').value==='native'?
+      'Uslubning avvalgi ovoz effektlari saqlanadi.':
+      'Bella gapirganda fon pasayadi. Ssenariyni tasdiqlashda har bir sahnaga alohida effekt tanlang.';
     $('#captionSettings').hidden=!input('subtitles').checked;
     const caption=input('captionStyle').value;
     $('#captionPreview').hidden=caption==='native';
@@ -371,6 +384,18 @@ export async function setup(vault,catalog,refresh){
         };
         label.append(choice);box.append(label);
       }
+      if(j.settings.effects&&j.settings.soundProfile!=='native'){
+        const label=node('label','Ovoz effekti'),choice=node('select');
+        choice.add(new Option('Avtomatik',''));
+        for(const [key,name] of Object.entries(cueNames))choice.add(new Option(name,key));
+        choice.value=scene.sound||'';
+        choice.onchange=()=>{
+          if(choice.value)scene.sound=choice.value;
+          else delete scene.sound;
+          update();
+        };
+        label.append(choice);box.append(label);
+      }
       field(box,structured?'Sahna nomi':(i+1)+' · '+scene.symbol+' '+scene.motion,scene.label,0,v=>scene.label=v).maxLength=70;
     }
     const footer=node('div','','storyFooter');
@@ -414,7 +439,7 @@ export async function setup(vault,catalog,refresh){
       if(looks[style])card.append(node('small',looks[style][0]+' · '+(row?.ratio||j.settings?.ratio||'')));
       if(j.plan?.arc)card.append(node('small',arcs[j.plan.arc][0]+' · '+j.plan.scenes.length+' sahna'));
       const report=row?.director||j.director;
-      if(report?.timeline?.length&&report.scores)card.append(directorPanel(report,(row?.wordSync||j.wordSync)?.camera));
+      if(report?.timeline?.length&&report.scores)card.append(directorPanel(report,(row?.wordSync||j.wordSync)?.camera,(row?.wordSync||j.wordSync)?.sound));
       if(row&&!guest&&report?.srt)controls.append(button('↓ Subtitr · SRT',()=>{
         const a=node('a'),url=URL.createObjectURL(new Blob([report.srt],{type:'application/x-subrip;charset=utf-8'}));
         a.href=url;a.download='QV-'+j.id+'.srt';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);

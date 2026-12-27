@@ -60,9 +60,10 @@ Yangi AI buyurtmalarida ssenariy hajmi va takrorlar tekshiriladi. Gemini kirish,
 
 4.9.5 — Video yaratish → Personajlar va hissiyotlar. Rasmli kitob (op09), Astra va klassik uslubdagi yuzli qahramonlarda Avtomatik, Mayin, Ifodali yoki Asl mimika rejimini tanlang. Tasdiqlash yoqilsa, har bir sahna uchun sakkiz hissiyotdan birini belgilash mumkin. Gemini hissiyotni sahnaga qarab tanlaydi. Hissiyot berilmasa, matnga asoslangan qoidalar ishlaydi. Yuzsiz obyekt va boshqa uslublar o‘z chizmasini saqlaydi. Kutubxonadagi Hissiyotlar paneli kerakli so‘zdan sal oldinga olib boradi. GitHub Actions acting-sample rejimi bitta 30 soniyalik shaxsiy sinov videosiga ajratilgan.
 
+4.9.6 — Video yaratish → Effektlar → Ovoz effektlari. Mayin, Muvozanatli va Kinematik rejimlarda 15 turdagi sintezlangan tovushdan mosini tanlaydi. Tasdiqlash oynasida sahna uchun effekt yoki sukunat belgilang. Bitta sahna bir necha kadrga bo‘linsa, tanlov har biriga qo‘llanadi. Sukunat faqat effektni o‘chiradi. Asl rejim avvalgi uslub ovozini saqlaydi. Stereo rejimlarda Bella gapirganda effektlar va musiqa pasayadi. Ovoz balandligi −16 LUFS ga mo‘ljallanadi, cho‘qqilar uchun zaxira qoldiriladi. Kutubxona → Ovoz effektlari panelida tayanch so‘zga o‘ting va AAC o‘lchovlarini ko‘ring. GitHub Actions sound-sample rejimi bir dona 30 soniyali kutubxona namunasi yaratadi.
+
 Keyingi ishlar tartibi
 
-- 4.9.6 Ovoz effektlari
 - 4.9.7 Kadrma-kadr sifat nazorati
 - 4.9.8 Alohida sahnani qayta yaratish
 - 4.9.9 2D qo‘g‘irchoq animatsiyasi

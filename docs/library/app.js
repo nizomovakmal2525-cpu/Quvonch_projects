@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=20').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=21').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -218,6 +218,30 @@ function wordPanel(v){
     }else if(video.ontimeupdate===resumeWords)video.ontimeupdate=null;
   };
   $('metadata').append(panel);
+  const {sound}=v.wordSync;
+  if(sound?.events?.length){
+    const names={wind:'Shamol',leaf:'Barglar shitiri',rain:'Yomg‘ir',thunder:'Momaqaldiroq',river:'Daryo',wave:'Dengiz to‘lqini',drop:'Tomchi',bird:'Qush sayrashi',foot:'Qadamlar',paper:'Qog‘oz',tick:'Soat',pulse:'Yurak urishi',impact:'Zarba',air:'Havo oqimi',rise:'Ko‘tarilish',quiet:'Sukunat'};
+    const track=el('details',undefined,'speechPanel lensPanel');
+    const count=sound.events.filter(x=>x.kind!=='quiet').length;
+    track.append(el('summary','Ovoz effektlari · '+count+' ta'),
+      el('p','Effektni eshitish uchun vaqtni bosing. Ijro yarim soniya oldin boshlanadi.'));
+    for(const event of sound.events){
+      const row=el('button'),at=event.frame/fps;
+      row.type='button';
+      row.append(el('time',Math.floor(at/60)+':'+String(Math.floor(at%60)).padStart(2,'0')),
+        el('span',names[event.kind]),el('b',words[event.word]||''));
+      row.title=at.toFixed(2)+' s';
+      row.onclick=()=>{
+        if(!video.readyState)return toast('Video yuklanmoqda. Biroz kuting.');
+        video.currentTime=Math.max(0,at-.5);
+        video.play().catch(()=>toast('Ijro tugmasini bosing.'));
+      };
+      track.append(row);
+    }
+    if(Number.isFinite(sound.lufs)&&Number.isFinite(sound.truePeak))
+      track.append(el('output','Stereo · '+sound.lufs+' LUFS · '+sound.truePeak+' dBTP'));
+    $('metadata').append(track);
+  }
   const {acting}=v.wordSync;
   if(acting?.some(Boolean)){
     const emotions={curious:'Qiziqish',surprised:'Hayrat',afraid:'Qo‘rquv',sad:'G‘amginlik',determined:'Qat’iyat',happy:'Quvonch',relieved:'Yengillik',calm:'Xotirjamlik'};
