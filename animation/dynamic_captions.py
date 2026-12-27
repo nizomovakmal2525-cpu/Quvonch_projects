@@ -9,7 +9,9 @@ def enabled(s):
 
 
 def stamp(frame,fps):
-    cs=frame*100//fps
+    # libass truncates floating-point PTS to milliseconds. Put each switch
+    # strictly between the preceding and target frames, including exact 10ms ticks.
+    cs=max(0,(frame*100-1)//fps)
     return f'{cs//360000}:{cs//6000%60:02}:{cs//100%60:02}.{cs%100:02}'
 
 

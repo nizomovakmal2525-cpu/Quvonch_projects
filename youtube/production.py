@@ -471,7 +471,8 @@ def redraw(store,state,uid):
     ids=methods.keys(s)
     bulletin=ids==['op08'] and j.get('newsDemo') and plan.get('cards')
     camera_demo=ids==['op11'] and j.get('cameraDemo')
-    timed=(camera_demo or ids in (['op10'],['op12']) and j.get('syncDemo')) and plan.get('cards') and s['seconds']==30
+    quality_demo=ids==['op12'] and j.get('qualityDemo')
+    timed=(camera_demo or quality_demo or ids in (['op10'],['op12']) and j.get('syncDemo')) and plan.get('cards') and s['seconds']==30
     if (not j.get('cached') or j['status']!='ready' or row.get('eligible')
             or row.get('publishMode')!='library' or s['publish']!='library'
             or len(ids)!=1 or row['style']!=ids[0] or plan['script']!=row['script']
@@ -487,7 +488,7 @@ def redraw(store,state,uid):
         out=methods.render(folder,src,s,plan,programs,lambda i:None)
         if timed:
             film.word_sync.verify_sample(out,plan['wordSync'])
-            if camera_demo:
+            if camera_demo or quality_demo:
                 from animation import dynamic_captions
                 dynamic_captions.verify(out,plan['wordSync'])
             if plan['wordSync']['matched']<row['wordSync']['matched']:
@@ -498,6 +499,12 @@ def redraw(store,state,uid):
         poster=film.verify(out,s,poster_at=at).read_bytes()
         from animation import frame_quality
         qc=frame_quality.scan(out,s,plan['wordSync'])
+        if quality_demo and (qc['held'] or qc['total']>=row['quality']['total']):
+            raise Hold('Kadr tekshiruvi yaxshilanmadi')
+        if 'sound' in plan['wordSync']:
+            from animation import sound_design
+            sound=plan['wordSync']['sound']
+            sound['lufs'],sound['truePeak']=sound_design.measure(out)
         video=out.read_bytes()
         preview=previews.render(out)
     if store.load()!=state:

@@ -25,6 +25,14 @@ class TestCaptions(unittest.TestCase):
                 self.assertIn('Dialogue: 0,'+captions.stamp(f,fps)+',',text)
             self.assertLess(groups[2][2],clock.frames[5])
 
+    def test_no_switch_on_frame_boundary(self):
+        for fps in (24,30,60):
+            for frame in range(1,180*fps+1):
+                h,m,s=captions.stamp(frame,fps).split(':')
+                cs=int(h)*360000+int(m)*6000+round(float(s)*100)
+                self.assertLess((frame-1)*100,cs*fps)
+                self.assertLess(cs*fps,frame*100)
+
     def test_original_and_disabled(self):
         for s in [dict(subtitles=False),dict(subtitles=True,captionStyle='native')]:
             cmd=['ffmpeg','out.mp4']
