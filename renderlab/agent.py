@@ -191,7 +191,15 @@ if __name__=='__main__':
             if job['status'] not in ('sent','stopped','queued'):
                 (ROOT/job['id']/'pause').unlink(missing_ok=True)
                 job['status']='error'
-    with ThreadingHTTPServer(('127.0.0.1',4899),Handler) as server:
+    try:
+        server=ThreadingHTTPServer(('127.0.0.1',4899),Handler)
+    except OSError as exc:
+        raise SystemExit("4899 porti ochilmadi. Eski agent oynasini yoping va qayta urining. "+str(exc))
+    with server:
         print('Quvonch Studio / Render Studio\nUlanish kodi:',CODE,'\nKodni faqat Studio oynasida kiriting.',flush=True)
+        if os.name=='nt' and not os.getenv('CI'):
+            import webbrowser
+            print('3D - Render Studio tugmasini bosing. Sayt manzili:',ORIGIN+'/Quvonch_projects/library/')
+            threading.Thread(target=webbrowser.open,args=(ORIGIN+'/Quvonch_projects/library/',),daemon=True).start()
         threading.Thread(target=work,daemon=True).start()
         server.serve_forever()

@@ -1,8 +1,8 @@
 # Quvonch Render Studio 4.9.9
 
-Windows 10/11 da ZIP faylni to‘liq chiqaring. Python 3.11+, GitHub CLI, FFmpeg, NVIDIA drayveri va Blender 4.3+ kerak. GitHub CLI orqali Quvonch_projects repozitoriysiga yozish va Actions ishga tushirish huquqi bilan kiring.
+Windows 10/11 da ZIP faylni to‘liq chiqaring. Python 3.11+, GitHub CLI, NVIDIA drayveri va Blender 4.3+ kerak. GitHub CLI orqali Quvonch_projects repozitoriysiga yozish va Actions ishga tushirish huquqi bilan kiring.
 
-1. Start.cmd ni oching. Birinchi safar Python virtual muhiti va cryptography kutubxonasi o‘rnatiladi.
+1. Start.cmd ni oching. Birinchi safar Python virtual muhiti va cryptography kutubxonasi va kerak bo‘lsa FFmpeg o‘rnatiladi.
 2. Shu kompyuterda Chrome yoki Edge orqali Studio kutubxonasiga egasi sifatida kiring. Render Studio bo‘limiga terminaldagi vaqtinchalik kodni kiriting. Brauzer so‘rasa mahalliy tarmoqqa ulanishga ruxsat bering.
 3. RTX sinovi uchun Local GPU ni tanlang. Rang tanlab navbatga qo‘shing. Kompyuter va terminalni ochiq qoldiring. Yakuniy video kutubxonaga avtomatik qo‘shiladi. YouTube navbatiga tushmaydi.
 4. Ish fayllari %USERPROFILE%\\QuvonchRender ichida saqlanadi. Joy bo‘shatish uchun faqat tayyor topshiriqning UUID papkasini olib tashlang. Navbat queue.json faylida. Uzilgan ish uchun agentni qayta ochib davom ettiring.

@@ -1,0 +1,46 @@
+name: Windows Render launcher
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['renderlab/**', '.github/workflows/render-launcher.yml']
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: renderlab
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Launch extracted archive and check loopback authentication
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Expand-Archive renderlab/Quvonch-Render.zip 'Render Test'
+          Set-Location 'Render Test'
+          $proc = Start-Process cmd.exe -ArgumentList '/d /c Start.cmd' -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          try {
+            for ($i=0; $i -lt 120; $i++) {
+              Start-Sleep -Seconds 1
+              $log = Get-Content out.txt -Raw
+              if ($log -match 'Ulanish kodi: (\S+)') {
+                $headers = @{Origin='https://nizomovakmal2525-cpu.github.io'; 'X-Studio-Code'=$Matches[1]}
+                $data = Invoke-RestMethod http://127.0.0.1:4899/queue -Method Post -Headers $headers -Body '{"action":"status"}' -ContentType application/json
+                if ($null -eq $data.items) { throw 'Queue response missing' }
+                Write-Output 'Windows startup and pairing OK'
+                return
+              }
+              if ($proc.HasExited) { break }
+            }
+            Get-Content out.txt | Select-String 'XATO|\[\d/5\]'
+            throw 'Agent did not start'
+          } finally {
+            if (!$proc.HasExited) { taskkill /PID $proc.Id /T /F }
+          }

@@ -45,7 +45,11 @@ def encode(folder):
     if len(list(folder.glob('????.jpg')))!=720:
         raise ValueError('Incomplete sequence')
     out=folder/'orbit.mp4'
-    subprocess.run(['ffmpeg','-v','error','-nostdin','-y','-framerate','24','-i',str(folder/'%04d.jpg'),
+    encoder=shutil.which('ffmpeg')
+    if not encoder:
+        from imageio_ffmpeg import get_ffmpeg_exe
+        encoder=get_ffmpeg_exe()
+    subprocess.run([encoder,'-v','error','-nostdin','-y','-framerate','24','-i',str(folder/'%04d.jpg'),
         '-frames:v','720','-an','-c:v','libx264','-crf','16','-maxrate','7000k','-bufsize','8000k',
         '-pix_fmt','yuv420p','-movflags','+faststart',str(out)],check=True)
     return out
