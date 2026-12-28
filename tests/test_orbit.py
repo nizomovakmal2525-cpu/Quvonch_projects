@@ -34,7 +34,7 @@ class Orbit(unittest.TestCase):
         worker=dict(pk=base64.b64encode(key.private_bytes(ser.Encoding.DER,ser.PrivateFormat.PKCS8,ser.NoEncryption())))
         store=MagicMock()
         with patch.object(agent.serialization,'load_pem_public_key',return_value=key.public_key()):
-            store.request.return_value=base64.b64encode(agent.seal('uid',b'video'))
+            store.request.return_value=agent.seal('uid',b'video')
         self.assertEqual(orbit.read_upload(store,worker,'uid'),b'video')
         with self.assertRaises(InvalidTag):orbit.read_upload(store,worker,'other')
 

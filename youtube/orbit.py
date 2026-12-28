@@ -75,7 +75,7 @@ def read_upload(store,worker,uid):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     from animation.vault import oaep
     path='inbox/'+uid+'.bin'
-    data=base64.b64decode(store.request(path,raw=True),validate=True)
+    data=store.request(path,raw=True)
     private=serialization.load_der_private_key(base64.b64decode(worker['pk']),None)
     n=private.key_size//8
     key=private.decrypt(data[:n],oaep)
