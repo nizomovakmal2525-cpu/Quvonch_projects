@@ -9,9 +9,12 @@ root=Path(sys.argv[sys.argv.index('--')+1])
 cfg=json.loads((root/'plan.json').read_text())
 b.ops.wm.read_factory_settings(use_empty=True)
 s=b.context.scene
-s.render.engine='CYCLES'
+mode=cfg.get('engine','legacy')
+eevee=mode=='eevee'
+try:s.render.engine='BLENDER_EEVEE_NEXT' if eevee else 'CYCLES'
+except TypeError:s.render.engine='BLENDER_EEVEE'
 gpu=cfg.get('gpu',False)
-if gpu:
+if gpu and not eevee:
     prefs=b.context.preferences.addons['cycles'].preferences
     for backend in ['OPTIX','CUDA']:
         try:
@@ -22,7 +25,7 @@ if gpu:
         for device in prefs.devices:
             device.use=device.type==backend
         if any(d.use for d in prefs.devices):
-            print('Studio GPU',backend,flush=True)
+            print('Studio GPU',backend,[d.name for d in prefs.devices if d.use],flush=True)
             s.cycles.device='GPU'
             break
     else:
@@ -30,7 +33,12 @@ if gpu:
 s.cycles.samples=cfg.get('samples',2)
 s.cycles.use_denoising=False
 s.cycles.max_bounces=0
-s.cycles.use_adaptive_sampling=False
+s.cycles.use_adaptive_sampling=mode=='adaptive'
+if mode=='adaptive':
+    s.cycles.adaptive_min_samples=4
+    s.cycles.adaptive_threshold=.005
+if eevee and hasattr(s,'eevee') and hasattr(s.eevee,'taa_render_samples'):
+    s.eevee.taa_render_samples=8
 s.render.use_persistent_data=True
 s.render.resolution_x=cfg['width']
 s.render.resolution_y=cfg['width']*16//9
@@ -41,6 +49,9 @@ s.render.fps=cfg['fps']
 s.view_settings.view_transform='Standard'
 s.world=b.data.worlds.new('Deep space')
 s.world.color=(.004,.009,.035)
+if mode!='legacy' and not eevee:
+    s.cycles.use_light_tree=False
+    if hasattr(getattr(s.world,'cycles',None),'sampling_method'):s.world.cycles.sampling_method='NONE'
 b.ops.object.camera_add()
 cam=s.camera=b.context.object
 cam.data.lens=54
@@ -51,6 +62,7 @@ def material(hexcode):
     m=b.data.materials.new(hexcode)
     mats[hexcode]=m
     m.use_nodes=True
+    if mode!='legacy' and not eevee and hasattr(getattr(m,'cycles',None),'emission_sampling'):m.cycles.emission_sampling='NONE'
     nodes=m.node_tree.nodes
     link=m.node_tree.links.new
     def op(kind,a,c):
@@ -93,7 +105,7 @@ def empty(parent=None,pos=(0,0,0)):
 
 cache={}
 def obj(parent,pos,scale,color,kind='sphere',rot=(0,0,0)):
-    key=(kind,color)
+    key=(kind,color) if mode in ('legacy','cached') else kind
     if key not in cache:
         if kind=='sphere':b.ops.mesh.primitive_uv_sphere_add(segments=40,ring_count=20)
         elif kind=='rock':b.ops.mesh.primitive_ico_sphere_add(subdivisions=1)
@@ -108,6 +120,9 @@ def obj(parent,pos,scale,color,kind='sphere',rot=(0,0,0)):
     else:
         o=b.data.objects.new(str(kind),cache[key])
         s.collection.objects.link(o)
+        if mode not in ('legacy','cached'):
+            o.material_slots[0].link='OBJECT'
+            o.material_slots[0].material=material(color)
     o.parent=parent
     o.location=pos
     o.scale=scale if isinstance(scale,tuple) else (scale,)*3
@@ -182,51 +197,112 @@ bands=empty(planet)
 for j,z in enumerate([-2.2,-1.55,-.7,.06,.49,1.48,2.14]):
     r=math.sqrt(16-z*z)
     obj(bands,(0,0,z),(r,r,r*1.55),['965544','FFEAC6','B46A48','FFE1AE'][j%4],.044)
-for i,shot in enumerate(cfg['shots']):
+from bisect import bisect_right
+cuts=[shot['end'] for shot in cfg['shots']]
+previous=None
+
+def pose(k):
+    global previous
+    i=bisect_right(cuts,k)
+    shot=cfg['shots'][i]
     a,bound=shot['start'],shot['end']
-    colors=palettes[shot['body']]
-    paint(orb,colors[0])
-    for o in spots:paint(o,colors[1])
-    bands.scale=(1,)*3 if i==3 else (.001,)*3
-    for o in spots:o.hide_render=i in (3,4)
-    rings.rotation_euler=(.28,.35*(-1)**i,.03)
-    rings.scale=(1,)*3 if shot['body']==4 else (.001,)*3
-    for k in range(a,bound):
-        path=root/f'{k:04}.jpg'
-        if path.exists() and path.stat().st_size>1000:continue
-        while (root/'pause').exists():time.sleep(.3)
-        if (root/'stop').exists():sys.exit(0)
-        u=(k-a)/(bound-a)
-        t=(k-a)/fps
-        g=shot['g']
-        launch=shot['launch']
-        dt=t-launch
-        flight=6/g
-        height=max(0,3*dt-.5*g*dt*dt) if dt>0 else 0
-        jump=sin(pi*dt/flight) if 0<dt<flight else 0
-        bend=max(0,1-abs(dt+.13)/.17)+max(0,1-abs(dt-flight-.12)/.15)
-        hero.location.z=height+.024
-        hero.scale.z=1-.2*bend
-        hero.rotation_euler=(.08*bend,.08*sin(4*t),.34*sin(3*u+i))
-        head.rotation_euler=(.08*sin(t*3)+.14*jump,.09*sin(t*2),.21*sin(4*u))
-        for j,sign in enumerate((-1,1)):
-            arms[j].rotation_euler=(.25*sin(t*4),-sign*(.27+1.87*jump+.13*sin(5*t)+.48*bend),0)
-            legs[j].rotation_euler=(sign*.5*jump,-sign*(.05+.36*jump),0)
-            eyes[j].scale.z=.01 if .73<t%2.4<.81 else .083+.032*jump
-        shadow.scale=(.76/(1+height*.48),.48/(1+height*.48),.008)
-        angle=(u-.5)*shot['orbit']+.12*sin(i*3)
-        distance=(7.3+min(5,9/g))*(1-.13*u)
-        if i==0:distance-=3.5*max(0,1-u*3)**2
-        if i==5:
-            distance+=u*3
-            hero.rotation_euler.y+=max(0,dt)*.75
-        target=Vector((0,0,1.05+height*(.95 if i==5 else .78)))
-        cam.location=(distance*sin(angle),-distance*cos(angle),target.z+shot['lift']+.58*cos(pi*u))
-        cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
-        planet.location=cam.location+cam.rotation_euler.to_matrix()@Vector(((-1)**i*(4.2-2.6*u),6.95-.9*u,-24))
-        planet.scale=(1.42,)*3
-        planet.rotation_euler=(.06,.22*i,.47*u+i)
-        s.render.filepath=str(path)
+    if i!=previous:
+        previous=i
+        colors=palettes[shot['body']]
+        paint(orb,colors[0])
+        for o in spots:paint(o,colors[1])
+        bands.scale=(1,)*3 if i==3 else (.001,)*3
+        for o in spots:o.hide_render=i in (3,4)
+        rings.rotation_euler=(.28,.35*(-1)**i,.03)
+        rings.scale=(1,)*3 if shot['body']==4 else (.001,)*3
+    u=(k-a)/(bound-a)
+    t=(k-a)/fps
+    g=shot['g']
+    launch=shot['launch']
+    dt=t-launch
+    flight=6/g
+    height=max(0,3*dt-.5*g*dt*dt) if dt>0 else 0
+    jump=sin(pi*dt/flight) if 0<dt<flight else 0
+    bend=max(0,1-abs(dt+.13)/.17)+max(0,1-abs(dt-flight-.12)/.15)
+    hero.location.z=height+.024
+    hero.scale.z=1-.2*bend
+    hero.rotation_euler=(.08*bend,.08*sin(4*t),.34*sin(3*u+i))
+    head.rotation_euler=(.08*sin(t*3)+.14*jump,.09*sin(t*2),.21*sin(4*u))
+    for j,sign in enumerate((-1,1)):
+        arms[j].rotation_euler=(.25*sin(t*4),-sign*(.27+1.87*jump+.13*sin(5*t)+.48*bend),0)
+        legs[j].rotation_euler=(sign*.5*jump,-sign*(.05+.36*jump),0)
+        eyes[j].scale.z=.01 if .73<t%2.4<.81 else .083+.032*jump
+    shadow.scale=(.76/(1+height*.48),.48/(1+height*.48),.008)
+    angle=(u-.5)*shot['orbit']+.12*sin(i*3)
+    distance=(7.3+min(5,9/g))*(1-.13*u)
+    if i==0:distance-=3.5*max(0,1-u*3)**2
+    if i==5:
+        distance+=u*3
+        hero.rotation_euler.y+=max(0,dt)*.75
+    target=Vector((0,0,1.05+height*(.95 if i==5 else .78)))
+    cam.location=(distance*sin(angle),-distance*cos(angle),target.z+shot['lift']+.58*cos(pi*u))
+    cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
+    planet.location=cam.location+cam.rotation_euler.to_matrix()@Vector(((-1)**i*(4.2-2.6*u),6.95-.9*u,-24))
+    planet.scale=(1.42,)*3
+    planet.rotation_euler=(.06,.22*i,.47*u+i)
+
+
+control=Path(cfg.get('control',root))
+def checkpoint():
+    while (control/'pause').exists() and not (control/'stop').exists():
+        time.sleep(.25)
+    if (control/'stop').exists():
+        os._exit(0)
+
+def target_path(k):
+    return root/f'{k:04}.jpg'
+
+def complete(k):
+    path=target_path(k)
+    if not path.exists() or path.stat().st_size<1000:
+        return False
+    with path.open('rb') as f:
+        f.seek(-2,2)
+        return f.read()==bytes.fromhex('ffd9')
+
+import os
+todo=[k for k in cfg.get('frames',range(cuts[-1])) if not complete(k)]
+if mode in ('legacy','cached'):
+    for k in todo:
+        checkpoint()
+        pose(k)
+        s.render.filepath=str(target_path(k))
         b.ops.render.render(write_still=True)
         print('FRAME',k,flush=True)
-        if cfg.get('preview'):break
+elif todo:
+    # Render one continuous sequence. Map dense Blender time back to the
+    # original speech clock, including skipped benchmark and resumed frames.
+    s.frame_start=1
+    s.frame_end=len(todo)
+    s.render.filepath=str(root/'batch_####')
+    s.render.use_overwrite=True
+    prepared=None
+    def before(scene,*args):
+        global prepared
+        checkpoint()
+        prepared=None
+        pose(todo[scene.frame_current-1])
+        prepared=scene.frame_current
+
+    def saved(scene,*args):
+        n=scene.frame_current
+        if prepared!=n:
+            raise RuntimeError('Missing pose')
+        k=todo[n-1]
+        Path(scene.render.frame_path(frame=n)).replace(target_path(k))
+        print('FRAME',k,flush=True)
+
+    b.app.handlers.frame_change_pre.append(before)
+    b.app.handlers.render_write.append(saved)
+    try:
+        b.ops.render.render(animation=True)
+    finally:
+        b.app.handlers.frame_change_pre.remove(before)
+        b.app.handlers.render_write.remove(saved)
+    if not all(complete(k) for k in todo):
+        raise RuntimeError('Missing frames')

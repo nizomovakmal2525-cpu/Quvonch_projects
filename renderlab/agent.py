@@ -13,7 +13,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives import hashes,serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from render import BASE,PALETTES,blender,render,stats
+from render import BASE,PALETTES,blender,render,stats,MODES,benchmark,settings,identity
 
 REPO='nizomovakmal2525-cpu/Quvonch_projects'
 ORIGIN='https://nizomovakmal2525-cpu.github.io'
@@ -92,12 +92,35 @@ def work():
             if local:
                 if not blender():raise FileNotFoundError('Blender')
                 if not job.get('uploaded'):
-                    if (stats() or {}).get('free',0)<1400:
+                    if (stats() or {}).get('free',0)<3500:
                         update(job,'vram')
                         continue
                     job['started']=time.time()
                     update(job,'rendering')
-                    video=render(folder,True,job['color'])
+                    cfg=settings(True,job['color'])
+                    if cfg['width']!=1080:
+                        update(job,'vram')
+                        continue
+                    if job.get('test'):
+                        def progress(stage,sub):
+                            with LOCK:
+                                job.update(stage=stage,sub=str(sub.relative_to(folder)))
+                        report=benchmark(folder,cfg,progress)
+                        with LOCK:
+                            if (folder/'stop').exists():raise InterruptedError()
+                            job['report']=report
+                            update(job,'tested')
+                        continue
+                    profile=job.get('profile','ultra')
+                    report=None
+                    if profile!='ultra':
+                        sig=identity(cfg)
+                        with LOCK:
+                            report=next((j['report'] for j in reversed(jobs) if j['status']=='tested'
+                                         and j['report']['signature']==sig),None)
+                    video=render(folder,True,job['color'],profile,report)
+                    plan=json.loads((folder/'plan.json').read_text())
+                    job.update(stage=plan.get('engine','legacy'),codec=plan.get('codec','x264'))
                     if (folder/'stop').exists():raise InterruptedError()
                     update(job,'uploading')
                     upload(uid,video)
@@ -119,12 +142,16 @@ def work():
 def command(body):
     with LOCK:
         action=body.get('action')
-        if action=='add':
+        if action in ('add','benchmark'):
+            test=action=='benchmark'
+            profile=body.get('profile','ultra')
+            if profile not in MODES or ((test or profile!='ultra') and body.get('mode')!='gpu'):
+                raise ValueError()
             if body.get('mode') not in ('auto','gpu','cloud') or body.get('color') not in PALETTES:
                 raise ValueError()
-            if sum(j['status'] not in ('sent','stopped') for j in jobs)>=10:
+            if sum(j['status'] not in ('sent','stopped','tested') for j in jobs)>=10:
                 raise ValueError()
-            jobs.append(dict(id=str(uuid.uuid4()),mode=body['mode'],color=body['color'],status='queued'))
+            jobs.append(dict(id=str(uuid.uuid4()),test=test,profile=profile,mode=body['mode'],color=body['color'],status='queued'))
             save()
         elif action!='status':
             job=next(j for j in jobs if j['id']==body['id'])
@@ -144,10 +171,13 @@ def command(body):
             else:raise ValueError()
         items=[]
         for j in jobs[-30:]:
-            count=len(list((ROOT/j['id']).glob('????.jpg')))
-            eta=round((720-count)*(time.time()-j['started'])/count) if count and j['status']=='rendering' else None
-            items.append(dict(j,frames=count,eta=eta))
-    return dict(gpu=stats(),blender=bool(blender()),items=items)
+            directory=ROOT/j['id']/j.get('sub','')
+            count=30 if j['status']=='tested' else len(list(directory.glob('????.jpg')))
+            eta=round((720-count)*(time.time()-j['started'])/count) if count and not j.get('test') and j['status']=='rendering' else None
+            item=dict(j,frames=count,eta=eta)
+            item.pop('sub',None)
+            items.append(item)
+    return dict(turbo=True,gpu=stats(),blender=bool(blender()),items=items)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -197,7 +227,7 @@ if __name__=='__main__':
         jobs=json.loads((ROOT/'queue.json').read_text())
         for job in jobs:
             if str(uuid.UUID(job['id']))!=job['id']:raise ValueError()
-            if job['status'] not in ('sent','stopped','queued'):
+            if job['status'] not in ('sent','stopped','queued','tested'):
                 (ROOT/job['id']/'pause').unlink(missing_ok=True)
                 job['status']='error'
     try:

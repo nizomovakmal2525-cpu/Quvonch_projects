@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 title Quvonch Render Studio
-echo Quvonch Render Studio - 4.9.9.2
+echo Quvonch Render Studio - 4.9.9.1 GPU Turbo
 echo [1/5] ZIP fayllari tekshirilmoqda...
 pushd "%~dp0" || goto incomplete
 for %%F in (agent.py gravity.py render.py shots.json media.pem) do if not exist "%%F" goto incomplete

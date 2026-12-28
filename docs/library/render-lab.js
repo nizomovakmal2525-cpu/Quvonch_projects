@@ -1,7 +1,8 @@
 const repo='nizomovakmal2525-cpu/Quvonch_projects';
 const workflow='https://github.com/'+repo+'/actions/workflows/production.yml';
-const download='https://raw.githubusercontent.com/'+repo+'/main/renderlab/Quvonch-Render.zip';
-const labels={queued:'Navbatda',starting:'Tayyorlanmoqda',vram:'VRAM yetarli emas',rendering:'Render',paused:'Pauza',
+const download='https://raw.githubusercontent.com/'+repo+'/main/renderlab/Quvonch-Render-D.zip';
+const stages={cached:'Cycles · optimallashgan',legacy:'Cycles · asl',batch:'Cycles · animatsiya',adaptive:'Adaptiv',eevee:'EEVEE',nvenc:'NVENC',x264:'x264'};
+const labels={tested:'Sinov yakunlandi',queued:'Navbatda',starting:'Tayyorlanmoqda',vram:'3500 MiB bo‘sh VRAM kerak',rendering:'Render',paused:'Pauza',
   uploading:'Shifrlanmoqda va yuklanmoqda',uploaded:'Saqlanmoqda',processing:'GitHub Actions tekshirmoqda',sent:'Tayyor · Kutubxonani yangilang',stopped:'To‘xtatildi',error:'Xato · terminal va render.log ni tekshiring'};
 const text=(tag,value)=>Object.assign(document.createElement(tag),{textContent:value});
 const colors={amber:'Qahrabo',rose:'Anor',mint:'Yalpiz'};
@@ -36,18 +37,35 @@ export function openLab(guest,catalog,refresh){
   }
   const form=document.createElement('div');
   form.innerHTML=`<details><summary>Windows agentini ulash</summary>
-    <p><a href="${download}">Quvonch Render ZIP ↓</a> faylini to‘liq chiqaring. Python, Blender, FFmpeg va GitHub CLI kerak.</p>
+    <p><a href="${download}">GPU Turbo · D disk ZIP ↓</a> faylini to‘liq chiqaring. Python, Blender, FFmpeg va GitHub CLI kerak.</p>
     <p>Start.cmd ni oching. Terminaldagi kodni shu kompyuterda kiriting. Roblox Studio plagini va yo‘riqnoma ZIP ichida.</p></details>
     <div class="labRow"><input type="password" autocomplete="off" aria-label="Ulanish kodi" placeholder="Agent kodi"><button data-connect>Ulash</button></div>
     <output role="status">Agent ulanmagan</output><div data-stats></div>
     <fieldset disabled><div class="labRow">
     <select aria-label="Render qurilmasi"><option value="gpu">Local GPU</option><option value="auto">Avtomatik</option><option value="cloud">GitHub CPU</option></select>
     <select aria-label="Robot rangi" data-color><option value="amber">Qahrabo</option><option value="mint">Yalpiz</option><option value="rose">Anor</option></select></div>
+    <div data-panel hidden>
+      <strong>GPU Turbo · 1080 × 1920</strong>
+      <div class="labRow"><select data-profile aria-label="GPU rejimi"><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="turbo">Turbo</option></select>
+      <button data-test>30 kadrni sinash</button></div>
+      <small>6 sahna · bir xil 30 kadr har bir usulda tekshiriladi. Sinov hech qayerga yuklanmaydi.</small>
+      <small data-hint></small>
+    </div>
     <button data-add>+ Render navbatiga qo‘shish</button></fieldset>
     <small>Shu ssenariyning rangli varianti · 0 Vibi krediti. Faqat kutubxonaga saqlanadi.</small>
     <div data-jobs></div><a href="${workflow}" target="_blank" rel="noopener">GitHub Actions holati ↗</a>`;
   box.append(form);
   const info=find('output'),connect=find('[data-connect]'),input=find('input'),controls=find('fieldset');
+  const device=find('select'),profile=find('[data-profile]'),color=find('[data-color]');
+  let current;
+  function options(){
+    const local=device.value==='gpu'&&current?.turbo;
+    find('[data-panel]').hidden=!local;
+    const tested=current?.items.some(j=>j.color===color.value&&j.status==='tested');
+    find('[data-test]').disabled=!current?.gpu||!current?.blender;
+    find('[data-hint]').textContent=profile.value==='ultra'?'Ultra · asl Cycles va x264':!tested?'Avval shu rangni sinang. Natijasiz asl sozlamalar ishlaydi.':profile.value==='balanced'?'Balanced · faqat aynan mos kadrlar va x264':'Turbo · sifat tekshiruvidan o‘tgan eng tez usul';
+  }
+  device.onchange=profile.onchange=color.onchange=options;
   let sending=false,loaded=false;
   async function call(action='status',args={}){
     if(sending||!code)return;
@@ -58,9 +76,10 @@ export function openLab(guest,catalog,refresh){
         body:JSON.stringify({action,...args}),signal:AbortSignal.timeout(6000),redirect:'error',credentials:'omit'});
       if(!response.ok)throw Error(String(response.status));
       const state=await response.json();
-      loaded=true;
+      current=state;options();loaded=true;
       controls.disabled=false;
       info.textContent='● Ulangan · '+(state.blender?'Blender tayyor':'Blender topilmadi');
+      if(!state.turbo) info.textContent+=' · GPU Turbo uchun agent ZIP faylini yangilang';
       const gpu=state.gpu;
       find('[data-stats]').textContent=gpu?gpu.name+' · '+gpu.usage+'% · '+gpu.temp+' °C · '+gpu.free+' / '+gpu.total+' MiB bo‘sh':'NVIDIA topilmadi · Cloud rejimi mavjud';
       const list=find('[data-jobs]');
@@ -69,9 +88,21 @@ export function openLab(guest,catalog,refresh){
         const card=document.createElement('article');
         const done=catalog().some(r=>r.id===j.id);
         card.append(text('strong',colors[j.color]+' · '+(done?'Tayyor':labels[j.status])));
+        const total=j.test?30:720;
+        if(j.stage)card.append(text('small',(j.test?'Sinov · ':'')+stages[j.stage]+(j.codec?' · '+stages[j.codec]:'')));
+        if(j.report){
+          const r=j.report;
+          if(r.device)card.append(text('small','Cycles · '+r.device));
+          const gain=100*(1-r.rows[r.engine].seconds/r.rows.legacy.seconds);
+          card.append(text('strong','Turbo · '+stages[r.engine]+' + '+stages[r.codec]));
+          card.append(text('small',gain>0?'Render vaqti '+gain.toFixed(1)+'% qisqardi':'Asl render saqlandi'));
+          for(const [k,v] of Object.entries({...r.rows,...r.codecs})){
+            card.append(text('small',stages[k]+' · '+(v.error?'Ishlamadi':v.seconds+' s · '+(v.exact?'Bir xil':'min SSIM '+v.minimum.toFixed(6)))));
+          }
+        }
         if(['rendering','paused','uploading'].includes(j.status)){
-          card.append(Object.assign(document.createElement('progress'),{max:720,value:j.frames}));
-          card.append(text('small',j.frames+' / 720'+(j.eta?' · ≈ '+Math.ceil(j.eta/60)+' daqiqa':'')));
+          card.append(Object.assign(document.createElement('progress'),{max:total,value:j.frames}));
+          card.append(text('small',j.frames+' / '+total+(j.eta?' · ≈ '+Math.ceil(j.eta/60)+' daqiqa':'')));
         }
         for(const [command,label,allowed] of [['pause','Pauza',['rendering']],['resume','Davom etish',['paused','vram','error']],['stop','To‘xtatish',['rendering','paused','queued','vram','error']]]){
           if(allowed.includes(j.status)&&!done){
@@ -88,7 +119,8 @@ export function openLab(guest,catalog,refresh){
     }finally{sending=false;connect.disabled=false;}
   }
   connect.onclick=()=>{code=input.value.trim();input.value='';call();};
-  find('[data-add]').onclick=()=>call('add',{mode:find('select').value,color:find('[data-color]').value});
+  find('[data-test]').onclick=()=>call('benchmark',{mode:'gpu',color:color.value});
+  find('[data-add]').onclick=()=>call('add',{mode:device.value,color:color.value,profile:device.value==='gpu'&&current?.turbo?profile.value:'ultra'});
   const timer=setInterval(()=>{if(loaded&&!document.hidden)call();},3500);
   const poll=setInterval(async()=>{if(loaded&&!document.hidden){await refresh();films();}},60000);
   box.onclose=()=>{clearInterval(timer);clearInterval(poll);box.remove();};

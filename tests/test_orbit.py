@@ -55,3 +55,32 @@ class Orbit(unittest.TestCase):
 
     def test_local_public_key_matches(self):
         self.assertEqual(Path('renderlab/media.pem').read_bytes(),Path('youtube/media.pem').read_bytes())
+
+    def test_turbo_selection(self):
+        self.assertEqual(len(set(render.FRAMES)),30)
+        for shot in json.loads(Path('renderlab/shots.json').read_text()):
+            self.assertEqual(sum(shot['start']<=k<shot['end'] for k in render.FRAMES),5)
+        rows=dict(legacy=dict(seconds=80,exact=True),cached=dict(seconds=69,exact=True),
+                  batch=dict(seconds=58,minimum=.999055,mean=.99977),
+                  adaptive=dict(error=True),eevee=dict(seconds=10,minimum=.998,mean=.9999))
+        self.assertEqual(render.choose(rows,'turbo'),'batch')
+        self.assertEqual(render.choose(rows,'balanced'),'cached')
+        self.assertEqual(render.choose(rows,'ultra'),'legacy')
+        rows['batch']['mean']=.9994
+        rows['cached']['seconds']=79
+        self.assertEqual(render.choose(rows,'turbo'),'legacy')
+
+    def test_benchmark_never_publishes(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(agent,'ROOT',Path(tmp)),patch.object(agent,'jobs',[]),\
+             patch.object(agent,'stats',return_value=dict(free=5000)),patch.object(agent,'blender',return_value='b'),\
+             patch.object(agent,'settings',return_value=dict(width=1080)),patch.object(agent,'benchmark',return_value={'ok':True}),\
+             patch.object(agent,'upload') as upload,patch.object(agent,'dispatch') as dispatch,\
+             patch.object(agent.time,'sleep',side_effect=[None,StopIteration]):
+            for args in [dict(action='benchmark',mode='cloud'),dict(action='add',profile='other',mode='gpu')]:
+                with self.assertRaises(ValueError):agent.command(dict(args,color='mint'))
+            agent.command(dict(action='benchmark',mode='gpu',color='mint'))
+            with self.assertRaises(StopIteration):agent.work()
+            row=agent.command(dict(action='status'))['items'][0]
+            self.assertEqual((row['status'],row['frames']),('tested',30))
+            upload.assert_not_called()
+            dispatch.assert_not_called()
