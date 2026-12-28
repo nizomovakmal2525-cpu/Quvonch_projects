@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=22').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=23').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -380,7 +380,21 @@ function showDetails(v){
     }
     field.append(header,value);
     $('metadata').append(field);
-    if(label==='Video nomi')qualityPanel(v);
+    if(label==='Video nomi'){
+      if(v.src.startsWith('films/')&&v.quality?.shots?.length&&v.wordSync?.boundaries){
+        const open=el('button',v.editor?.candidate?'Sahnalarni taqqoslash · Yangi variant':'Sahna muharriri · '+v.quality.shots.length,'batchJump');
+        open.onclick=async()=>{
+          if(!video.readyState)return toast('Video ochilishini kuting.');
+          video.pause();
+          try{
+            const module=await import('./scenes.js?v=1');
+            module.show(v,video.src,vault,await filmPanel,viewer,refresh);
+          }catch{toast('Muharrir ochilmadi. Sahifani yangilang.');}
+        };
+        $('metadata').append(open);
+      }
+      qualityPanel(v);
+    }
     if(label==='Video nomi'&&v.wordSync&&v.script)wordPanel(v);
   }
   if(!v.description || !v.tags) $('metadata').append(el('p','YouTube matnlari hali to‘liq emas.'));
@@ -425,7 +439,7 @@ function select(v,scroll=true){
     return;
   }
   if(active!==v){
-    if(active?.src!==v.src || active?.bytes!==v.bytes){
+    if(active?.src!==v.src || active?.bytes!==v.bytes || active?.media!==v.media){
       video.pause();
       preview(v);
       $('start').hidden=false;
@@ -640,6 +654,7 @@ async function refresh(manual=false){
     const records=JSON.parse(text);
     const first=!previous;
     const added=records.filter(v=>!catalog.some(item=>item.src===v.src)).length;
+    for(const v of records)if(v.media!==catalog.find(old=>old.src===v.src)?.media)thumbs.delete(v.poster);
     catalog=records.map(v=>{
       const category=v.category||otherTopic;
       const search=norm([v.title,v.uz,v.description,v.tags,v.src,category.name,packName(v)].join(' '));

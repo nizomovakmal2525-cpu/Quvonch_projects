@@ -48,6 +48,8 @@ def render(store, job, row, index, prompt, folder, feedback):
     if plan['script']!=row['script'] or job.get('selectedStyle',s['style'])!=s['style']:
         raise ValueError('Changed source')
     shot = row['quality']['shots'][index]
+    if [shot['start'],shot['end']] != sync['boundaries'][index:index+2]:
+        raise ValueError('Shot boundaries differ')
     options = dict(move=MOVES,intensity=['gentle','strong'])
     programs = None
     design = None
@@ -97,7 +99,6 @@ def render(store, job, row, index, prompt, folder, feedback):
 
 
 def draft(store,job,row,index,prompt):
-    shot = row['quality']['shots'][index]
     with tempfile.TemporaryDirectory() as tmp:
         folder=Path(tmp)
         source=store.read(row.get('media',job['id'])+'.mp4')

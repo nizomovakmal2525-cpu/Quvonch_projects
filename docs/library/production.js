@@ -1,7 +1,7 @@
 import {ideaStore} from './idea-sync.js?v=3';
 import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
-import {media} from './film-media.js?v=3';
+import {media} from './film-media.js?v=4';
 const looks={scale:['Kosmik masshtab','Sayyoralar va orbitalar'],stick:['Qahramon','Astra bilan sayohat'],micro:['Mikroskop','Hujayralar va mikroolam'],blueprint:['Texnik chizma','Mexanizm va energiya'],wave:['To‘lqinlar','Tovush va fizika']};
 const emotions={curious:'Qiziqish',surprised:'Hayrat',afraid:'Qo‘rquv',sad:'G‘amginlik',determined:'Qat’iyat',happy:'Quvonch',relieved:'Yengillik',calm:'Xotirjamlik'};
 const arcs={
@@ -601,5 +601,22 @@ export async function setup(vault,catalog,refresh){
       showIdeas();
     });
   }
-  return {load,videos:async()=>(await load()).rows,fromRivals};
+  async function scene(v,action,params){
+    if(guest||locked)throw Error('locked');
+    locked=true;
+    try{
+      await connect();
+      await store.refresh();
+      const previous=store.rows.get(v.id);
+      if(previous&&previous.version!==v.orderVersion)throw Error('pending');
+      return await store.save([{id:v.id,version:previous?.version,priority:previous?.priority??v.created,
+        group:v.group,action,base:v.digest,...params}]);
+    }finally{locked=false;}
+  }
+  async function videos(){
+    const data=await load();
+    return guest?data.rows:data.rows.map(v=>({...v,editor:data.jobs[v.id]?.editor,
+        orderVersion:data.jobs[v.id]?.version}));
+  }
+  return {load,videos,fromRivals,scene};
 }
