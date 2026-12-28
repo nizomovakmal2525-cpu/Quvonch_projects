@@ -534,6 +534,9 @@ def main():
         Path('youtube/worker.sealed').read_bytes()))
     store=Films(worker['sync'])
     state=store.load()
+    if os.getenv('MODE') in ('orbit-import','orbit-cloud'):
+        import orbit
+        return orbit.finish(store,state,worker,os.environ['REDRAW_ID'],os.getenv('MODE')=='orbit-cloud')
     if os.getenv('MODE')=='orbit-plan':
         import orbit
         return orbit.prepare(store,state)

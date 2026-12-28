@@ -1,0 +1,56 @@
+[
+  {
+    "start": 0,
+    "end": 149,
+    "g": 9.81,
+    "body": 0,
+    "launch": 2.84,
+    "orbit": 0.48,
+    "lift": -0.6
+  },
+  {
+    "start": 149,
+    "end": 228,
+    "g": 3.71,
+    "body": 1,
+    "launch": 0.36,
+    "orbit": -0.5,
+    "lift": 2.7
+  },
+  {
+    "start": 228,
+    "end": 344,
+    "g": 1.62,
+    "body": 2,
+    "launch": 0.923,
+    "orbit": 0.69,
+    "lift": 0.8
+  },
+  {
+    "start": 344,
+    "end": 468,
+    "g": 24.79,
+    "body": 3,
+    "launch": 3.507,
+    "orbit": -0.72,
+    "lift": 1.6
+  },
+  {
+    "start": 468,
+    "end": 573,
+    "g": 1.35,
+    "body": 4,
+    "launch": 1.031,
+    "orbit": -0.5,
+    "lift": 2.7
+  },
+  {
+    "start": 573,
+    "end": 720,
+    "g": 0.001,
+    "body": 5,
+    "launch": 1.504,
+    "orbit": 0.48,
+    "lift": -0.6
+  }
+]

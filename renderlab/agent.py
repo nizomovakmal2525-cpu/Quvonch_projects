@@ -1,0 +1,197 @@
+"""Loopback-only Blender queue, paired with a one-session code. Run as a normal user."""
+import base64
+import json
+import os
+import secrets
+import subprocess
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from cryptography.hazmat.primitives import hashes,serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from render import BASE,PALETTES,blender,render,stats
+
+REPO='nizomovakmal2525-cpu/Quvonch_projects'
+ORIGIN='https://nizomovakmal2525-cpu.github.io'
+HOST='127.0.0.1:4899'
+ROOT=Path.home()/'QuvonchRender'
+CODE=secrets.token_urlsafe(20)
+LOCK=threading.RLock()
+jobs=[]
+
+
+def gh(*args,data=None):
+    return subprocess.check_output(['gh',*args],input=data,timeout=180)
+
+
+def seal(uid,raw):
+    pub=serialization.load_pem_public_key((BASE/'media.pem').read_bytes())
+    oaep=padding.OAEP(padding.MGF1(hashes.SHA256()),hashes.SHA256(),None)
+    key=os.urandom(32)
+    iv=os.urandom(12)
+    path='inbox/'+uid+'.bin'
+    return pub.encrypt(key,oaep)+iv+AESGCM(key).encrypt(iv,raw,path.encode())
+
+
+def dispatch(uid,mode,color):
+    gh('workflow','run','production.yml','--repo',REPO,'--ref','main','-f','mode='+mode,
+       '-f','redraw_id='+uid,'-f','orbit_color='+color)
+
+
+def wait_for_import(uid):
+    # Actions keeps only one pending production run. Do not dispatch the
+    # next queued film until this exact UUID has finished on the runner.
+    until=time.monotonic()+4500
+    while time.monotonic()<until:
+        time.sleep(20)
+        result=gh('run','list','--repo',REPO,'--workflow','production.yml','--limit','50',
+                  '--json','displayTitle,status,conclusion')
+        row=next((r for r in json.loads(result) if r['displayTitle']=='Gravity Lab '+uid),None)
+        if row and row['status']=='completed':
+            if row['conclusion']!='success':
+                raise RuntimeError('Actions failed')
+            return
+    raise TimeoutError('Actions')
+
+
+def upload(uid,video):
+    path='repos/'+REPO+'/contents/films-v2/inbox/'+uid+'.bin'
+    payload=dict(branch='youtube-state',message='Stage encrypted Blender render',
+                 content=base64.b64encode(seal(uid,video.read_bytes())).decode())
+    gh('api','-X','PUT',path,'--input','-',data=json.dumps(payload).encode())
+
+
+def save():
+    tmp=ROOT/'queue.tmp'
+    tmp.write_text(json.dumps(jobs))
+    tmp.replace(ROOT/'queue.json')
+
+
+def update(job,status):
+    with LOCK:
+        job.update(status=status)
+        save()
+
+
+def work():
+    while True:
+        time.sleep(1)
+        with LOCK:
+            job=next((j for j in jobs if j['status']=='queued'),None)
+            if not job:continue
+            uid=job['id']
+            folder=ROOT/uid
+            folder.mkdir(exist_ok=True)
+            update(job,'starting')
+        try:
+            local=job.setdefault('local',job['mode']=='gpu' or bool(job['mode']=='auto' and blender() and (stats() or {}).get('free',0)>=1400))
+            if local:
+                if not blender():raise FileNotFoundError('Blender')
+                if not job.get('uploaded'):
+                    if (stats() or {}).get('free',0)<1400:
+                        update(job,'vram')
+                        continue
+                    job['started']=time.time()
+                    update(job,'rendering')
+                    video=render(folder,True,job['color'])
+                    if (folder/'stop').exists():raise InterruptedError()
+                    update(job,'uploading')
+                    upload(uid,video)
+                    job['uploaded']=True
+                    update(job,'uploaded')
+                dispatch(uid,'orbit-import',job['color'])
+            else:
+                dispatch(uid,'orbit-cloud',job['color'])
+            update(job,'processing')
+            wait_for_import(uid)
+            update(job,'sent')
+        except InterruptedError:
+            update(job,'stopped')
+        except Exception as exc:
+            print('Render:',uid,type(exc).__name__,flush=True)
+            update(job,'error')
+
+
+def command(body):
+    with LOCK:
+        action=body.get('action')
+        if action=='add':
+            if body.get('mode') not in ('auto','gpu','cloud') or body.get('color') not in PALETTES:
+                raise ValueError()
+            if sum(j['status'] not in ('sent','stopped') for j in jobs)>=10:
+                raise ValueError()
+            jobs.append(dict(id=str(uuid.uuid4()),mode=body['mode'],color=body['color'],status='queued'))
+            save()
+        elif action!='status':
+            job=next(j for j in jobs if j['id']==body['id'])
+            folder=ROOT/job['id']
+            current=job['status']
+            if action=='pause' and current=='rendering':
+                (folder/'pause').touch()
+                update(job,'paused')
+            elif action=='resume' and current in ('paused','vram','error'):
+                (folder/'pause').unlink(missing_ok=True)
+                update(job,'rendering' if current=='paused' else 'queued')
+            elif action=='stop' and current in ('queued','rendering','paused','vram','error'):
+                folder.mkdir(exist_ok=True)
+                (folder/'stop').touch()
+                (folder/'pause').unlink(missing_ok=True)
+                update(job,'stopped')
+            else:raise ValueError()
+        items=[]
+        for j in jobs[-30:]:
+            count=len(list((ROOT/j['id']).glob('????.jpg')))
+            eta=round((720-count)*(time.time()-j['started'])/count) if count and j['status']=='rendering' else None
+            items.append(dict(j,frames=count,eta=eta))
+    return dict(gpu=stats(),blender=bool(blender()),items=items)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args):pass
+
+    def allowed(self):
+        return self.headers.get('Origin')==ORIGIN and self.headers.get('Host')==HOST and self.path=='/queue'
+
+    def respond(self,status,data):
+        self.send_response(status)
+        self.send_header('Access-Control-Allow-Origin',ORIGIN)
+        self.send_header('Access-Control-Allow-Headers','Content-Type, X-Studio-Code')
+        self.send_header('Access-Control-Allow-Methods','POST')
+        self.send_header('Access-Control-Allow-Private-Network','true')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Content-Type','application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode())
+
+    def do_OPTIONS(self):
+        self.respond(200 if self.allowed() else 403,{})
+
+    def do_POST(self):
+        if not self.allowed() or not secrets.compare_digest(self.headers.get('X-Studio-Code',''),CODE):
+            return self.respond(403,{})
+        try:
+            length=int(self.headers.get('Content-Length','0'))
+            if not 0<length<=1024:raise ValueError()
+            value=command(json.loads(self.rfile.read(length)))
+        except (StopIteration,KeyError,ValueError,AttributeError,TypeError):
+            return self.respond(400,{})
+        self.respond(200,value)
+
+
+if __name__=='__main__':
+    ROOT.mkdir(exist_ok=True)
+    if (ROOT/'queue.json').exists():
+        jobs=json.loads((ROOT/'queue.json').read_text())
+        for job in jobs:
+            if str(uuid.UUID(job['id']))!=job['id']:raise ValueError()
+            if job['status'] not in ('sent','stopped','queued'):
+                (ROOT/job['id']/'pause').unlink(missing_ok=True)
+                job['status']='error'
+    with ThreadingHTTPServer(('127.0.0.1',4899),Handler) as server:
+        print('Quvonch Studio / Render Studio\nUlanish kodi:',CODE,'\nKodni faqat Studio oynasida kiriting.',flush=True)
+        threading.Thread(target=work,daemon=True).start()
+        server.serve_forever()

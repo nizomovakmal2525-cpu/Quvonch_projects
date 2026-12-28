@@ -1,4 +1,5 @@
 name: Studio video production
+run-name: ${{ (inputs.mode == 'orbit-import' || inputs.mode == 'orbit-cloud') && format('Gravity Lab {0}', inputs.redraw_id) || 'Studio video production' }}
 on:
   schedule:
     - cron: '7,17,27,37,47,57 * * * *'
@@ -16,6 +17,10 @@ on:
         type: boolean
         default: false
         description: Limit style-check to Bauhaus and Scale Zoom
+      orbit_color:
+        type: choice
+        options: [amber, mint, rose]
+        default: amber
       redraw_id:
         description: Existing library-only video ID for authored redraw with saved audio
         type: string
@@ -23,7 +28,7 @@ on:
       mode:
         description: Check connections or process owner orders
         type: choice
-        options: [check, queue, sample-audio, samples, news-samples, book-samples, watercolor-samples, impasto-samples, urban-samples, sync-samples, caption-samples, camera-sample, acting-sample, sound-sample, quality-sample, story-check, style-check, scene-check, orbit-plan, redraw]
+        options: [check, queue, sample-audio, samples, news-samples, book-samples, watercolor-samples, impasto-samples, urban-samples, sync-samples, caption-samples, camera-sample, acting-sample, sound-sample, quality-sample, story-check, style-check, scene-check, orbit-plan, orbit-import, orbit-cloud, redraw]
         default: check
 permissions:
   contents: write
@@ -43,6 +48,7 @@ jobs:
           sparse-checkout: |
             /youtube/
             /animation/
+            /renderlab/
             /docs/library/methods.json
             /docs/library/idea-sync.js
             /docs/library/automation.js
@@ -60,6 +66,9 @@ jobs:
           python -m pip install -r animation/requirements.txt pynacl==1.6.2
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg libcairo2 fonts-noto-color-emoji fonts-dejavu-core
+      - name: Install Blender for CPU export
+        if: inputs.mode == 'orbit-cloud'
+        run: sudo apt-get install -y blender
       - name: Check drawing engine without Bella
         if: inputs.mode == 'style-check'
         env:
@@ -95,6 +104,7 @@ jobs:
           GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
           PARTIAL_MEDIA: '1'
           PYTHONPATH: animation:youtube:.
+          ORBIT_COLOR: ${{ inputs.orbit_color }}
           REDRAW_ID: ${{ inputs.redraw_id }}
           STUDIO_EVENT: ${{ inputs.envelope }}
           MODE: ${{ inputs.mode || 'queue' }}

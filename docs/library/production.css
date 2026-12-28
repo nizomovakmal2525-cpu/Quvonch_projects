@@ -162,3 +162,25 @@
 .sceneStudio button:disabled{opacity:.55;cursor:default}
 
 .sceneStudio [hidden]{display:none}
+
+.filmBar .renderOpen{background:#e1f8fa;color:#125059;flex-basis:46%}
+.filmBar .methodsOpen:has(+.renderOpen){flex-basis:46%}
+.renderLab{width:min(480px,96vw);max-height:91dvh;border-radius:20px;color:#171938;overflow:auto}
+.renderLab::backdrop{background:#0f0a2ca6}
+.renderLab :is(h2,h3,p){margin:6px 0}
+.renderLab .labRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.renderLab section{background:radial-gradient(circle at 86% 40%,#338ba4 0,#124666 19%,transparent 19.5%),linear-gradient(115deg,#171632,#223b60);padding:19px 15px;color:white;border-radius:14px;margin:12px 0}
+.renderLab section small{letter-spacing:2px;color:#99f8f3}
+.renderLab h3{max-width:68%;font-size:21px;line-height:1.15}
+.renderLab :is(button,select,input){font:inherit;font-size:14px;border-radius:10px;padding:10px;background:#f0eefc;border:0;color:#40328d}
+.renderLab button:hover{background:#dfdcff}
+.renderLab :is(select,input){min-width:0;flex:1}
+.renderLab :is(details,fieldset,article,[data-stats]){padding:12px;margin:10px 0;border:1px solid #e1dff2;border-radius:13px;font-size:14px;min-width:0}
+.renderLab [data-stats]:empty{display:none}
+.renderLab :is(small,output,strong,progress){display:block;margin:8px 0}
+.renderLab progress{width:100%;accent-color:#5c41ef}
+.renderLab output{color:#096065}
+.renderLab [data-add]{margin-top:10px;width:100%;background:#583ee2;color:white;font-weight:bold}
+.renderLab :disabled button{opacity:.5}
+.renderLab a,.renderLab summary{color:#513bc0;cursor:pointer}
+.renderLab a{display:inline-block;margin-top:10px}

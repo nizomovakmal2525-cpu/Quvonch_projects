@@ -21,7 +21,7 @@ for (const i of document.querySelectorAll('[data-icon]')) i.replaceWith(icon(i.d
 const video = $('player');
 const vault=window.studio;
 const viewer=!!vault.reader;
-const styleNames={scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',blueprint:'Texnik chizma',wave:'To‘lqinlar',classic:'Quvonch Classic'};
+const styleNames={orbit:'Blender · Gravity Lab',scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',blueprint:'Texnik chizma',wave:'To‘lqinlar',classic:'Quvonch Classic'};
 for(const [key,title] of Object.entries(styleNames))document.getElementById('styleKind').add(new Option(title,key));
 import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
   for(const {id,uz,num} of [...rows,{id:'opMix',uz:'Aralash usullar'}]){
@@ -381,7 +381,7 @@ function showDetails(v){
     field.append(header,value);
     $('metadata').append(field);
     if(label==='Video nomi'){
-      if(v.src.startsWith('films/')&&v.quality?.shots?.length&&v.wordSync?.boundaries){
+      if(v.style!=='orbit'&&v.src.startsWith('films/')&&v.quality?.shots?.length&&v.wordSync?.boundaries){
         const open=el('button',v.editor?.candidate?'Sahnalarni taqqoslash · Yangi variant':'Sahna muharriri · '+v.quality.shots.length,'batchJump');
         open.onclick=async()=>{
           if(!video.readyState)return toast('Video ochilishini kuting.');
@@ -1051,3 +1051,14 @@ for(const button of document.querySelectorAll('.pilotOpen'))button.onclick=async
     autopilot=null;toast('Autopilot ochilmadi. Sahifani yangilang.');
   }
 };
+
+for(const bar of document.querySelectorAll('.filmBar')){
+  const render=el('button','3D · Render Studio','renderOpen');
+  render.setAttribute('aria-haspopup','dialog');
+  render.onclick=async()=>{
+    video.pause();
+    try{(await import('./render-lab.js?v=1')).openLab(viewer,()=>catalog,refresh);}
+    catch{toast('Render Studio ochilmadi');}
+  };
+  bar.append(render);
+}

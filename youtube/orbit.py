@@ -67,3 +67,96 @@ def prepare(store,state):
     store.save(state)
     print('::notice::RenderPlan '+json.dumps(shots,separators=(',',':')))
     print('::notice::Bella credits',j.get('cost'),'matched',s['_alignment'].get('matched'))
+
+
+def read_upload(store,worker,uid):
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from animation.vault import oaep
+    path='inbox/'+uid+'.bin'
+    data=base64.b64decode(store.request(path,raw=True),validate=True)
+    private=serialization.load_der_private_key(base64.b64decode(worker['pk']),None)
+    n=private.key_size//8
+    key=private.decrypt(data[:n],oaep)
+    return AESGCM(key).decrypt(data[n:n+12],data[n+12:],path.encode())
+
+
+def meters(folder,shots,w,h):
+    from animation.dynamic_captions import stamp
+    with (folder/'words.ass').open('a',encoding='utf8') as out:
+        for i,shot in enumerate(shots):
+            a,end=shot['start'],shot['end']
+            def draw(start,stop,y,size,color,text):
+                tags=(rf'{{\pos({int(w*.47)},{int(h*y)})\fs{int(w*size)}\bord{w*.004:.1f}'
+                      rf'\1c&H{color}&\fad(70,60)}}')
+                out.write(f'Dialogue: 1,{stamp(start,24)},{stamp(stop,24)},Words,,0,0,0,,{tags}{text}\n')
+            draw(a,end,.104,.038,'FFFA68',f'G R A V I T Y    /    0{i+1}')
+            draw(a,end,.148,.078,'FFFFFF',NAMES[i].upper())
+            jump=a+round(24*shot['launch'])
+            draw(a,jump,.204,.045,'FFFFFF','3 m/s  ↑')
+            draw(jump,end,.204,.052,'45DFFF',f'{4.5/G[i]:.2f} m' if i!=5 else 'ESCAPE!')
+
+
+def finish(store,state,worker,uid,cloud=False):
+    import hashlib, subprocess
+    from animation import dynamic_captions, frame_quality, previews
+    from animation.library import category
+    if str(uuid.UUID(uid))!=uid or uid==KEY:
+        raise ValueError('Invalid import ID')
+    if uid in state['jobs'] or any(r['id']==uid for r in state['rows']):
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        folder=Path(tmp)
+        if cloud:
+            from renderlab.render import render
+            src=render(folder,False,os.environ.get('ORBIT_COLOR','amber'))
+        else:
+            src=folder/'input.mp4'
+            src.write_bytes(read_upload(store,worker,uid))
+        info=film.probe(src)
+        video=info['streams'][0]
+        if (len(info['streams'])!=1 or video['codec_name']!='h264' or
+            (video['width'],video['height']) not in [(720,1280),(1080,1920)] or
+            video['avg_frame_rate']!='24/1' or int(video['nb_frames'])!=720):
+            raise ValueError('Expected 30s Blender footage')
+        w,h=video['width'],video['height']
+        s,clock=track(folder,store.read('audio/'+KEY+'.bin'))
+        s['quality']=w
+        shots=json.loads(Path('renderlab/shots.json').read_text())
+        if clock.boundaries!=[0]+[r['end'] for r in shots]:
+            raise ValueError('Timing changed')
+        out=folder/'final.mp4'
+        cmd=['ffmpeg','-nostdin','-v','error','-i',str(src),'-i',str(folder/'mix.wav'),
+            '-map','0:v','-map','1:a','-map_metadata','-1','-c:v','libx264','-crf','17',
+            '-maxrate','4800k','-bufsize','6400k','-pix_fmt','yuv420p','-c:a','aac',
+            '-b:a','160k','-movflags','+faststart',str(out)]
+        dynamic_captions.attach(cmd,folder,s,SCRIPT.split(),clock,w,h)
+        meters(folder,shots,w,h)
+        subprocess.run(cmd,check=True)
+        poster=film.verify(out,s,poster_at=.5).read_bytes()
+        report=clock.report
+        qc=frame_quality.scan(out,s,report)
+        if qc['held']:
+            raise ValueError('Frame QC')
+        data=out.read_bytes()
+        for prefix,content in [('',data),('view/',previews.render(out))]:
+            store.write(prefix+uid+'.mp4',content)
+            store.write(prefix+uid+'.jpg',poster)
+    src='films/'+uid+'.mp4'
+    created=int(time.time()*1000)
+    tags='gravity, space, science, jumping, Moon, Jupiter, Titan, Mars, physics, 3D animation, What If'
+    row=dict(id=uid,src=src,poster='films/'+uid+'.jpg',title=TITLE,
+        uz='Oltita osmon jismida bir xil tezlikda sakrasangiz nima bo‘ladi?',
+        description='The same robot takes off at 3 m/s on six worlds. How high can it go? '
+        'This model ignores drag and assumes a floating platform at Jupiter’s cloud tops. '
+        'On a small enough asteroid, 3 m/s can exceed escape velocity.\n#Shorts #Gravity #Space',
+        script=SCRIPT,tags=tags,category=category(src,dict(Title=TITLE,Tags=tags)),pack=0,
+        group=KEY,style='orbit',ratio='9:16',language='en',seconds=30,bytes=len(data),
+        digest=hashlib.sha256(data).hexdigest(),created=created,quality=qc,wordSync=report,
+        eligible=False,publishMode='library')
+    state['rows'].insert(0,row)
+    state['jobs'][uid]=dict(id=uid,group=KEY,title=TITLE,created=created,changed=created,
+        version='orbit:'+uid,settings=SETTINGS,status='ready',stage='Blender · Tayyor',progress=100)
+    store.save(state)
+    print('::notice::Private Studio render ready',uid)
