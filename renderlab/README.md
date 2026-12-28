@@ -1,4 +1,4 @@
-# Quvonch Render Studio 4.9.9.1 GPU Turbo
+# Quvonch Render Studio 4.9.9.2 GPU Turbo Pro
 
 Windows 10/11 da ZIP faylni to‘liq chiqaring. Python 3.11+, GitHub CLI, NVIDIA drayveri va Blender 4.3+ kerak. GitHub CLI orqali Quvonch_projects repozitoriysiga yozish va Actions ishga tushirish huquqi bilan kiring.
 
@@ -23,3 +23,12 @@ Eski agentdagi ishlar tugagach Ctrl+C bilan yoping. D paketini alohida D:\Quvonc
 - Turbo usullarga adaptiv Cycles va EEVEE ham kiradi. Har bir kadr uchun SSIM kamida 0.999 va o‘rtacha kamida 0.9995 bo‘lishi, vaqt esa kamida 3% qisqarishi kerak. NVENC faqat x264 dan tezroq va har bir sinov kadrida SSIM kam bo‘lmasa tanlanadi. NVENC ishlamasa x264 qayta ishlatiladi.
 
 Yangi rang, Blender, agent yoki qurilma uchun qayta sinov o‘tkazing. Mos natija bo‘lmasa standart usul ishlaydi. 30 kadr sinovi to‘liq videoning vaqtini va qolgan kadrlar sifatini kafolatlamaydi. To‘liq video uchun rejimni tanlab alohida «Render navbatiga qo‘shish»ni bosing.
+
+## Turbo Pro
+
+1. Avvalgi agentni ish tugagach Ctrl+C bilan yoping. D arxivini D:\QuvonchRender\TurboPro papkasiga to‘liq chiqaring. Start.cmd ni oching. Renders papkasi saqlanadi.
+2. Render Studio’da Local GPU, rang va Turbo Pro ni tanlang. «30 kadrni sinash»ni yangi versiyada bir marta bajaring. Sinov tugagach «Render navbatiga qo‘shish»ni bosing. Qayta sinov yangi rang yoki o‘zgargan dastur uchun kerak bo‘ladi.
+3. Pro faqat sinovda asl RGB bilan aynan mos, kamida 3% tezroq Cycles usulini tanlaydi. Mos usul bo‘lmasa asl Cycles ishlaydi. Pro x264 sozlamalarini saqlaydi. 30 ta asl kadr mos sinovdan olinganda ularning nazorat yig‘indisi tekshiriladi. Shunda 690 kadr qayta chiziladi. Sinovning o‘ziga sarflangan vaqt alohida.
+4. Sahnalar uchun oldingi mos Ultra renderi yoki sinovdagi asl kadrlarning median vaqti mezon bo‘ladi. Ketma-ket ikkita 15 kadrli guruhda median nisbiy vaqt 15% dan ko‘proq oshsa, agent tayyor kadrlarni saqlab Ultra’ga o‘tadi. Oxirgi 31 kadrda va Ultra rejimida faqat ogohlantirish yoziladi.
+5. Har ish papkasida frames.csv (0 dan boshlangan indeks, soniya, usul). reuse qatorlarida sinovdagi vaqt qayd etiladi. Qolgan fayllar orasida gpu.jsonl (3 soniyalik o‘lchovlar), report.json va render.log mavjud. Drayver ko‘rsatmagan sensorlar bo‘sh qoladi. Render vaqti Blender ishga tushishi va pauzani ham qamraydi. Qayta boshlangan ishning oxirgi urinishi alohida ko‘rsatiladi.
+6. Telegram bildirishnomasi Studio’da yoqilgan bo‘lsa, import va sifat nazoratidan keyin xulosa keladi. Xom jurnallar kompyuterda qoladi.

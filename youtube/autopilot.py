@@ -267,8 +267,14 @@ def views_message(p):
     return '\n'.join(lines), counts
 
 
+def send_render(state,uid):
+    sent=state.setdefault('pilot',{}).setdefault('sent',[])
+    key=uid+'ready'
+    if key not in sent:
+        deliver_events(sent,{key:state['jobs'][uid]['renderMessage']})
+
+
 def notify(state,ledger):
-    import requests
     p=state['pilot']
     if not p['config']['telegram'] or not p['connected']:
         return
@@ -279,19 +285,23 @@ def notify(state,ledger):
             events[src]='YouTube · '+r['status']+' · '+str(r.get('id',''))
     for j in state['jobs'].values():
         if j['created']>=since and j['status'] in ('ready','error'):
-            events[j['id']+j['status']]=j['stage']+' · '+j['title']
+            events[j['id']+j['status']]=j.get('renderMessage') or j['stage']+' · '+j['title']
     if state['balance']<p['config']['reserve']+680*state.get('rate',1):
         events['low'+p['day']]='Vibi krediti kam'
     for day,h in p['history'].items():
         if date(since)<=day<p['day']:
             events[day]=f"{day} · Tayyor {h['created']} · YouTube {h['uploaded']} · Zaxira {h['stock']} · Kredit {h['spent']}"
-    sent=p.setdefault('sent',[])
+    deliver_events(p.setdefault('sent',[]),events)
+
+
+def deliver_events(sent,events):
+    import requests
     keys=[]
     lines=['Quvonch Studio']
     for key,value in events.items():
         if key in sent:
             continue
-        line=value[:230]
+        line=value[:350]
         if len(keys)==12 or len(('\n'.join(lines+[line])).encode('utf-16-le'))>8000:
             break
         keys.append(key)

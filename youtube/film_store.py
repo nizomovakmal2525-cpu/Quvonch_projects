@@ -91,7 +91,7 @@ class Films:
         self.write('index.bin',encode(state))
         guest=dict(jobs={k:{f:v[f] for f in ('title','status','progress','created','stage','id') if f in v}
                          for k,v in state['jobs'].items()},
-                   rows=[{k:v for k,v in row.items() if k not in ('cost','digest','publishMode','eligible','archive')}
+                   rows=[{k:v for k,v in row.items() if k not in ('cost','digest','publishMode','eligible','archive','renderStats')}
                          for row in state['rows']])
         if 'pilot' in state and 'history' in state['pilot']:
             from autopilot import public

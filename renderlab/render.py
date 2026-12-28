@@ -2,6 +2,11 @@
 import json, os, shutil, subprocess, time, tempfile, re, hashlib
 from pathlib import Path
 
+if __package__:
+    from . import pro
+else:
+    import pro
+
 BASE=Path(__file__).resolve().parent
 PALETTES={'amber':'FF803B','mint':'29DBB0','rose':'FF507A'}
 
@@ -53,7 +58,7 @@ def ffmpeg():
     return encoder
 
 
-MODES=('ultra','balanced','turbo')
+MODES=('ultra','balanced','turbo','pro')
 FRAMES=[k for start in (68,165,267,428,522,675) for k in range(start,start+5)]
 ENGINES=('legacy','cached','batch','adaptive','eevee')
 
@@ -82,7 +87,7 @@ def encode(folder,n,codec):
 
 def identity(cfg):
     # Invalidate cached measurements after hardware, renderer or scene changes.
-    files=[BASE/'gravity.py',BASE/'render.py',Path(blender()),Path(ffmpeg())]
+    files=[BASE/'gravity.py',BASE/'render.py',BASE/'pro.py',Path(blender()),Path(ffmpeg())]
     signature=[(str(p),p.stat().st_size,p.stat().st_mtime_ns) for p in files]
     return hashlib.sha256(json.dumps([signature,cfg,(stats() or {}).get('name')],sort_keys=True).encode()).hexdigest()
 
@@ -121,6 +126,7 @@ def choose(rows,profile):
 
 def benchmark(folder,cfg,progress):
     rows={}
+    refs=[]
     signature=identity(cfg)
     device=''
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
@@ -147,6 +153,7 @@ def benchmark(folder,cfg,progress):
                 if engine=='legacy':
                     reference=sub
                     baseline=pixels(reference)
+                    refs=pro.reference(pro.timings(sub),cfg['shots'])
                 identical=engine=='legacy' or pixels(sub)==baseline
                 scores=[1]*len(FRAMES) if identical else metric(reference,sub)
                 rows[engine]=dict(seconds=round(seconds,3),exact=identical,
@@ -174,27 +181,80 @@ def benchmark(folder,cfg,progress):
                 codecs[name]=dict(error=True)
         x,n=codecs.values()
         use_nvenc=not (n.get('error') or x.get('error')) and n['seconds']<x['seconds'] and all(a>=b for a,b in zip(measures['nvenc'],measures['x264']))
-    result=dict(device=device,signature=signature,frames=len(FRAMES),rows=rows,codecs=codecs,
+        # Keep exact, full-resolution benchmark stills for the matching job only.
+        bank=folder/'reuse'
+        bank.mkdir(exist_ok=True)
+        hashes={}
+        for i,k in enumerate(FRAMES):
+            raw=(reference/f'{i:04}.jpg').read_bytes()
+            (bank/f'{k:04}.jpg').write_bytes(raw)
+            hashes[str(k)]=hashlib.sha256(raw).hexdigest()
+        (folder/'reuse.json').write_text(json.dumps(dict(signature=signature,hashes=hashes,times=pro.timings(reference))))
+    result=dict(reference=refs,device=device,signature=signature,frames=len(FRAMES),rows=rows,codecs=codecs,
                 engine=choose(rows,'turbo'),codec='nvenc' if use_nvenc else 'x264')
     (folder/'benchmark.json').write_text(json.dumps(result,indent=2))
     return result
 
 
-def render(folder,gpu,accent,profile='ultra',report=None):
+def reuse_frames(folder,bank,sig):
+    if not bank:return 0
+    count=0
+    try:
+        info=json.loads((bank/'reuse.json').read_text())
+        if info['signature']!=sig:return 0
+        for k in FRAMES:
+            name=f'{k:04}.jpg'
+            raw=(bank/'reuse'/name).read_bytes()
+            if hashlib.sha256(raw).hexdigest()==info['hashes'][str(k)]:
+                seconds=info.get('times',{}).get(str(k),0)
+                (folder/name).write_bytes(raw)
+                with (folder/'frames.csv').open('a') as f:
+                    f.write(f'{k},{seconds:.6f},reuse\n')
+                count+=1
+    except (OSError,KeyError,ValueError):pass
+    return count
+
+
+def guarded_render(folder,plan,live):
+    marker=folder/'switch'
+    if not marker.exists():
+        run_blender(folder,plan,folder)
+    if marker.exists():
+        plan.update(engine='legacy',codec='x264',switch=int(marker.read_text()),slow=True)
+        (folder/'plan.json').write_text(json.dumps(plan))
+        marker.unlink()
+        live(dict(switch=plan['switch']))
+        # Blender skips all complete JPEGs, including frames before the switch.
+        run_blender(folder,plan,folder)
+
+
+def render(folder,gpu,accent,profile='ultra',report=None,bank=None,history=None,live=lambda row:None):
     path=folder/'plan.json'
     if path.exists():
         plan=json.loads(path.read_text())
+        plan.update(resumed=True)
+        plan.setdefault('engine','legacy')
+        plan.setdefault('codec','x264')
     else:
         plan=settings(gpu,accent)
         if gpu and plan['width']!=1080:raise ValueError('VRAM')
         engine,codec='legacy','x264'
+        refs=history or []
+        reused=0
         if gpu and profile!='ultra' and report and report['signature']==identity(plan):
-            engine=choose(report['rows'],profile)
-            if profile=='turbo':codec=report['codec']
-        plan.update(engine=engine,codec=codec)
-    run_blender(folder,plan,folder)
+            refs=history or report.get('reference',[])
+            if len(refs)==len(plan['shots']):
+                engine=choose(report['rows'],profile)
+                if profile=='turbo':codec=report['codec']
+                if profile=='pro':
+                    reused=reuse_frames(folder,bank,report['signature'])
+        plan.update(engine=engine,codec=codec,profile=profile,reference=refs,reused=reused)
+    start=time.perf_counter()
+    guarded_render(folder,plan,live)
+    elapsed=time.perf_counter()-start
     if len(list(folder.glob('????.jpg')))!=720:
         raise ValueError('Incomplete sequence')
+    start=time.perf_counter()
     try:
         video=encode(folder,720,plan.get('codec','x264'))
     except subprocess.CalledProcessError:
@@ -202,4 +262,5 @@ def render(folder,gpu,accent,profile='ultra',report=None):
         video=encode(folder,720,'x264')
         plan['codec']='x264'
         path.write_text(json.dumps(plan))
+    if gpu:pro.summary(folder,plan,elapsed,time.perf_counter()-start)
     return video.replace(folder/'orbit.mp4')

@@ -5,6 +5,8 @@ from math import sin,cos,pi
 from pathlib import Path
 from mathutils import Vector
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from pro import Recorder
 root=Path(sys.argv[sys.argv.index('--')+1])
 cfg=json.loads((root/'plan.json').read_text())
 b.ops.wm.read_factory_settings(use_empty=True)
@@ -40,6 +42,11 @@ if mode=='adaptive':
 if eevee and hasattr(s,'eevee') and hasattr(s.eevee,'taa_render_samples'):
     s.eevee.taa_render_samples=8
 s.render.use_persistent_data=True
+if mode!='legacy':
+    # This scene has neither compositor nodes nor video strips.
+    s.render.use_compositing=False
+    s.render.use_sequencer=False
+    if hasattr(s.cycles,'use_auto_tile'):s.cycles.use_auto_tile=False
 s.render.resolution_x=cfg['width']
 s.render.resolution_y=cfg['width']*16//9
 s.render.resolution_percentage=100
@@ -267,13 +274,16 @@ def complete(k):
 
 import os
 todo=[k for k in cfg.get('frames',range(cuts[-1])) if not complete(k)]
+clock=Recorder(root,cfg)
 if mode in ('legacy','cached'):
     for k in todo:
         checkpoint()
+        clock.begin()
         pose(k)
         s.render.filepath=str(target_path(k))
         b.ops.render.render(write_still=True)
         print('FRAME',k,flush=True)
+        if clock.finish(k):break
 elif todo:
     # Render one continuous sequence. Map dense Blender time back to the
     # original speech clock, including skipped benchmark and resumed frames.
@@ -285,6 +295,8 @@ elif todo:
     def before(scene,*args):
         global prepared
         checkpoint()
+        if (root/'switch').exists():os._exit(0)
+        clock.begin()
         prepared=None
         pose(todo[scene.frame_current-1])
         prepared=scene.frame_current
@@ -297,6 +309,7 @@ elif todo:
         Path(scene.render.frame_path(frame=n)).replace(target_path(k))
         print('FRAME',k,flush=True)
 
+        clock.finish(k)
     b.app.handlers.frame_change_pre.append(before)
     b.app.handlers.render_write.append(saved)
     try:
@@ -304,5 +317,5 @@ elif todo:
     finally:
         b.app.handlers.frame_change_pre.remove(before)
         b.app.handlers.render_write.remove(saved)
-    if not all(complete(k) for k in todo):
+    if not (root/'switch').exists() and not all(complete(k) for k in todo):
         raise RuntimeError('Missing frames')

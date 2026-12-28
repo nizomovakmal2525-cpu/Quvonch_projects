@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 title Quvonch Render Studio
-echo Quvonch Render Studio - 4.9.9.1 GPU Turbo
+echo Quvonch Render Studio - 4.9.9.2 GPU Turbo Pro
 echo [1/5] ZIP fayllari tekshirilmoqda...
 pushd "%~dp0" || goto incomplete
-for %%F in (agent.py gravity.py render.py shots.json media.pem) do if not exist "%%F" goto incomplete
+for %%F in (agent.py pro.py gravity.py render.py shots.json media.pem) do if not exist "%%F" goto incomplete
 set "QV_ROOT="
 if exist D-drive.txt if /i not "%~d0"=="D:" goto wrong_drive
 if /i not "%~d0"=="D:" goto standard

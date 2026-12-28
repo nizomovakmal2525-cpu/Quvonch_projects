@@ -84,3 +84,65 @@ class Orbit(unittest.TestCase):
             self.assertEqual((row['status'],row['frames']),('tested',30))
             upload.assert_not_called()
             dispatch.assert_not_called()
+
+    def test_pro_timing_and_switch(self):
+        import pro
+        guard=pro.Guard()
+        for n in range(30):
+            self.assertEqual(guard.slow(1.2,1),n==29)
+        guard=pro.Guard()
+        self.assertFalse(any(guard.slow(t,1) for t in [4]+[1]*50))
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d)
+            plan=dict(engine='cached',codec='nvenc')
+            def draw(root,cfg,control):
+                if cfg['engine']=='cached':
+                    (root/'switch').write_text('104')
+                    (root/'0000.jpg').write_bytes(b'original')
+                else:self.assertEqual((root/'0000.jpg').read_bytes(),b'original')
+            with patch.object(render,'run_blender',side_effect=draw) as run:
+                render.guarded_render(folder,plan,lambda row:None)
+                self.assertEqual(run.call_count,2)
+                self.assertEqual((plan['engine'],plan['codec'],plan['switch']),('legacy','x264',104))
+
+    def test_pro_quality_and_cache(self):
+        import hashlib
+        rows=dict(legacy=dict(exact=True,seconds=12),batch=dict(exact=False,minimum=1,mean=1,seconds=4))
+        self.assertEqual(render.choose(rows,'pro'),'legacy')
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/'reuse').mkdir()
+            (root/'reuse/0068.jpg').write_bytes(b'original')
+            (root/'reuse/0069.jpg').write_bytes(b'changed')
+            digest=hashlib.sha256(b'original').hexdigest()
+            (root/'reuse.json').write_text(json.dumps(dict(signature='ok',hashes={'68':digest,'69':digest})))
+            self.assertEqual(render.reuse_frames(root,root,'wrong'),0)
+            self.assertEqual(render.reuse_frames(root,root,'ok'),1)
+            self.assertFalse((root/'0069.jpg').exists())
+
+    def test_pro_report_and_telegram(self):
+        import autopilot,pro,os
+        with patch.object(pro.subprocess,'check_output',return_value='66, 1820, N/A, 78, 910'):
+            self.assertEqual(pro.sample(),dict(temp=66,mhz=1820,load=78,memory=910))
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d)
+            plan=dict(engine='legacy',codec='x264',profile='pro',switch=104,shots=render.settings(False,'mint')['shots'])
+            (folder/'frames.csv').write_text('0,1.50,cached\n')
+            (folder/'gpu.jsonl').write_text('{"temp":66}\n{"temp":72}\n')
+            data=pro.summary(folder,plan,426.75,4)
+            self.assertEqual(data['peaks']['temp'],72)
+            self.assertEqual(data['shots'][0],1.5)
+            video=folder/'orbit.mp4'
+            video.write_bytes(b'video')
+            with patch.object(agent,'seal',return_value=b'abc') as seal,patch.object(agent,'gh'):
+                agent.upload('uid',video,data)
+                self.assertEqual(orbit.unpack(seal.call_args.args[1]),(data,b'video'))
+            self.assertEqual(orbit.unpack(b'old'),(None,b'old'))
+            with self.assertRaises(ValueError):orbit.unpack(b'QVP2')
+            state=dict(jobs={'id':dict(renderMessage=orbit.render_message(data))})
+            with patch.dict(os.environ,TELEGRAM_CHAT_ID='1',TELEGRAM_BOT_TOKEN='test'),patch('requests.post') as post:
+                post.return_value.json.return_value={'ok':True}
+                autopilot.send_render(state,'id')
+                autopilot.send_render(state,'id')
+                post.assert_called_once()
+                self.assertIn('104',post.call_args.kwargs['json']['text'])

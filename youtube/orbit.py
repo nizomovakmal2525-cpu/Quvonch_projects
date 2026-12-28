@@ -98,6 +98,35 @@ def meters(folder,shots,w,h):
             draw(jump,end,.204,.052,'45DFFF',f'{4.5/G[i]:.2f} m' if i!=5 else 'ESCAPE!')
 
 
+def unpack(raw):
+    if not raw.startswith(b'QVP2'):return None,raw
+    size=int.from_bytes(raw[4:8],'big')
+    if not 0<size<=4096:raise ValueError('Report size')
+    data=json.loads(raw[8:8+size])
+    if data['engine'] not in ('legacy','cached','batch','adaptive','eevee') or data['codec'] not in ('x264','nvenc'):
+        raise ValueError('Invalid render mode')
+    if data['profile'] not in ('pro','ultra','turbo','balanced'):raise ValueError('Invalid profile')
+    if not isinstance(data['peaks'],dict) or not isinstance(data['shots'],list) or len(data['shots'])!=6:
+        raise ValueError('Invalid report')
+    for n in [data['seconds'],data['encode'],data['measured'],data['reused'],data.get('switch') or 0,
+              data.get('median') or 0,*data['peaks'].values(),*data['shots']]:
+        if type(n) not in (int,float) or not 0<=n<1e7:raise ValueError('Invalid measurement')
+    return data,raw[8+size:]
+
+
+def render_message(data):
+    seconds=round(data['seconds'])
+    label='Oxirgi urinish' if data.get('resumed') else 'Render'
+    peak=data['peaks']
+    lines=['🎬 Gravity Lab · 720/720 · 30 s',f"{label} · {seconds//60} min {seconds%60} s · {data['profile']}",
+           f"{data['engine']} / {data['codec']} · Kodlash {data['encode']} s",
+           f"GPU maksimum · {peak.get('temp','—')} °C · {peak.get('mhz','—')} MHz · {peak.get('watts','—')} W"]
+    if data.get('switch'):lines.append(f"Ultra rejimiga qaytdi · {data['switch']} kadrdan so‘ng")
+    if data.get('slow') and not data.get('switch'):lines.append('Tezlik pasayishi aniqlandi')
+    if data.get('reused'):lines.append(f"Sinovdan olindi · {data['reused']} kadr")
+    return '\n'.join(lines)
+
+
 def finish(store,state,worker,uid,cloud=False):
     import hashlib, subprocess
     from animation import dynamic_captions, frame_quality, previews
@@ -106,6 +135,7 @@ def finish(store,state,worker,uid,cloud=False):
         raise ValueError('Invalid import ID')
     if uid in state['jobs'] or any(r['id']==uid for r in state['rows']):
         return
+    telemetry=None
     with tempfile.TemporaryDirectory() as tmp:
         folder=Path(tmp)
         if cloud:
@@ -113,7 +143,8 @@ def finish(store,state,worker,uid,cloud=False):
             src=render(folder,False,os.environ.get('ORBIT_COLOR','amber'))
         else:
             src=folder/'input.mp4'
-            src.write_bytes(read_upload(store,worker,uid))
+            telemetry,raw=unpack(read_upload(store,worker,uid))
+            src.write_bytes(raw)
         info=film.probe(src)
         video=info['streams'][0]
         if (len(info['streams'])!=1 or video['codec_name']!='h264' or
@@ -155,8 +186,19 @@ def finish(store,state,worker,uid,cloud=False):
         group=KEY,style='orbit',ratio='9:16',language='en',seconds=30,bytes=len(data),
         digest=hashlib.sha256(data).hexdigest(),created=created,quality=qc,wordSync=report,
         eligible=False,publishMode='library')
+    if telemetry:row['renderStats']=telemetry
     state['rows'].insert(0,row)
     state['jobs'][uid]=dict(id=uid,group=KEY,title=TITLE,created=created,changed=created,
         version='orbit:'+uid,settings=SETTINGS,status='ready',stage='Blender · Tayyor',progress=100)
+    if telemetry:
+        state['jobs'][uid]['renderMessage']=render_message(telemetry)
     store.save(state)
+    if telemetry:
+        import autopilot
+        try:
+            if autopilot.settings(store.sync)['telegram']:
+                autopilot.send_render(state,uid)
+                store.save(state)
+        except Exception:
+            print('::warning::Render report pending')
     print('::notice::Private Studio render ready',uid)

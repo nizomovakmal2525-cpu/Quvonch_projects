@@ -1,5 +1,6 @@
 """Loopback-only Blender queue, paired with a one-session code. Run as a normal user."""
 import base64
+import pro
 import json
 import os
 import secrets
@@ -58,10 +59,14 @@ def wait_for_import(uid):
     raise TimeoutError('Actions')
 
 
-def upload(uid,video):
+def upload(uid,video,summary=None):
+    raw=video.read_bytes()
+    if summary:
+        payload=json.dumps(summary,separators=(',',':')).encode()
+        raw=b'QVP2'+len(payload).to_bytes(4,'big')+payload+raw
     path='repos/'+REPO+'/contents/films-v2/inbox/'+uid+'.bin'
     payload=dict(branch='youtube-state',message='Stage encrypted Blender render',
-                 content=base64.b64encode(seal(uid,video.read_bytes())).decode())
+                 content=base64.b64encode(seal(uid,raw)).decode())
     gh('api','-X','PUT',path,'--input','-',data=json.dumps(payload).encode())
 
 
@@ -75,6 +80,19 @@ def update(job,status):
     with LOCK:
         job.update(status=status)
         save()
+
+
+def baseline(cfg,items):
+    for item in reversed(items):
+        if item['status']!='sent' or not item.get('local') or item.get('profile','ultra')!='ultra':continue
+        folder=ROOT/item['id']
+        try:
+            plan=json.loads((folder/'plan.json').read_text())
+            if plan.get('resumed') or any(plan.get(k)!=v for k,v in cfg.items()):continue
+            times=pro.timings(folder) or pro.legacy_times(folder/'render.log')
+            if len(times)==720:return pro.reference(times,cfg['shots'])
+        except (OSError,ValueError):continue
+    return []
 
 
 def work():
@@ -112,18 +130,27 @@ def work():
                             update(job,'tested')
                         continue
                     profile=job.get('profile','ultra')
-                    report=None
+                    test=None
+                    with LOCK:
+                        items=list(jobs)
+                    history=baseline(cfg,items)
                     if profile!='ultra':
                         sig=identity(cfg)
+                        test=next((j for j in reversed(items) if j['status']=='tested'
+                                   and j['report']['signature']==sig),None)
+                    def live(row):
                         with LOCK:
-                            report=next((j['report'] for j in reversed(jobs) if j['status']=='tested'
-                                         and j['report']['signature']==sig),None)
-                    video=render(folder,True,job['color'],profile,report)
+                            if 'switch' in row:job.update(stage='legacy',switch=row['switch'])
+                            else:job['sensors']=row
+                    with pro.Monitor(folder,live):
+                        video=render(folder,True,job['color'],profile,test and test['report'],
+                                     test and ROOT/test['id'],history,live)
+                    job['summary']=json.loads((folder/'report.json').read_text())
                     plan=json.loads((folder/'plan.json').read_text())
                     job.update(stage=plan.get('engine','legacy'),codec=plan.get('codec','x264'))
                     if (folder/'stop').exists():raise InterruptedError()
                     update(job,'uploading')
-                    upload(uid,video)
+                    upload(uid,video,job.get("summary"))
                     job['uploaded']=True
                     update(job,'uploaded')
                 dispatch(uid,'orbit-import',job['color'])
@@ -176,8 +203,13 @@ def command(body):
             eta=round((720-count)*(time.time()-j['started'])/count) if count and not j.get('test') and j['status']=='rendering' else None
             item=dict(j,frames=count,eta=eta)
             item.pop('sub',None)
+            if j['status']=='rendering' and not j.get('test'):
+                item['slow']=(directory/'slow').exists()
+                durations=pro.timings(directory)
+                if durations:
+                    item['last']=durations[max(durations)]
             items.append(item)
-    return dict(turbo=True,gpu=stats(),blender=bool(blender()),items=items)
+    return dict(pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
 
 
 class Handler(BaseHTTPRequestHandler):

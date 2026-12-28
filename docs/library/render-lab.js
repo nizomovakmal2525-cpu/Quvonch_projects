@@ -7,6 +7,31 @@ const labels={tested:'Sinov yakunlandi',queued:'Navbatda',starting:'Tayyorlanmoq
 const text=(tag,value)=>Object.assign(document.createElement(tag),{textContent:value});
 const colors={amber:'Qahrabo',rose:'Anor',mint:'Yalpiz'};
 const statusUrl='http://127.0.0.1:4899/queue';
+const elapsed=s=>Math.floor(s/60)+' min '+(s%60).toFixed(1)+' s';
+const sensors=p=>[p.temp!=null&&p.temp+' °C',p.mhz!=null&&p.mhz+' MHz',p.watts!=null&&p.watts+' W',
+  p.load!=null&&p.load+'%',p.memory!=null&&p.memory+' MiB'].filter(Boolean).join(' · ');
+function report(r){
+  const panel=document.createElement('details');
+  panel.append(text('summary','720 kadr · '+elapsed(r.seconds)+' · '+r.profile.toUpperCase()));
+  if(r.resumed)panel.append(text('strong','Vaqt faqat oxirgi urinish uchun'));
+  panel.append(text('small',stages[r.engine]+' · '+stages[r.codec]+' · Kodlash '+r.encode+' s'));
+  if(r.switch)panel.append(text('strong',r.switch+' ta kadr tayyor bo‘lgach, tezlik pasaygani uchun Ultra tanlandi'));
+  if(r.slow&&!r.switch)panel.append(text('strong','Tezlik pasayishi qayd etildi'));
+  if(r.reused)panel.append(text('small','Sinovdan qayta ishlatildi · '+r.reused+' kadr'));
+  panel.append(text('small',r.measured+' kadr o‘lchandi · median '+(r.median??'—')+' s'));
+  panel.append(text('small','GPU maksimum · '+(sensors(r.peaks)||'Sensor ma’lumoti yo‘q')));
+  const max=Math.max(1,...r.shots);
+  r.shots.forEach((s,i)=>{
+    const row=document.createElement('div');
+    row.className='labRow';
+    const bar=Object.assign(document.createElement('meter'),{min:0,max,value:s});
+    const name=['Yer','Mars','Oy','Yupiter','Titan','Asteroid'][i];
+    bar.setAttribute('aria-label',name);
+    row.append(text('span',name),bar,text('span',s+' s'));
+    panel.append(row);
+  });
+  return panel;
+}
 let code='';
 export function openLab(guest,catalog,refresh){
   const box=document.createElement('dialog');
@@ -25,6 +50,7 @@ export function openLab(guest,catalog,refresh){
       const link=text('button','▷ '+new Date(row.created).toLocaleString('uz-UZ'));
       link.onclick=()=>{box.close();location.hash=encodeURIComponent(row.src);window.onhashchange();};
       group.append(link);
+      if(row.renderStats&&!guest)group.append(report(row.renderStats));
     }
   }
   films();
@@ -37,7 +63,7 @@ export function openLab(guest,catalog,refresh){
   }
   const form=document.createElement('div');
   form.innerHTML=`<details><summary>Windows agentini ulash</summary>
-    <p><a href="${download}">GPU Turbo · D disk ZIP ↓</a> faylini to‘liq chiqaring. Python, Blender, FFmpeg va GitHub CLI kerak.</p>
+    <p><a href="${download}">GPU Turbo Pro · D disk ZIP ↓</a> faylini to‘liq chiqaring. Python, Blender, FFmpeg va GitHub CLI kerak.</p>
     <p>Start.cmd ni oching. Terminaldagi kodni shu kompyuterda kiriting. Roblox Studio plagini va yo‘riqnoma ZIP ichida.</p></details>
     <div class="labRow"><input type="password" autocomplete="off" aria-label="Ulanish kodi" placeholder="Agent kodi"><button data-connect>Ulash</button></div>
     <output role="status">Agent ulanmagan</output><div data-stats></div>
@@ -45,8 +71,8 @@ export function openLab(guest,catalog,refresh){
     <select aria-label="Render qurilmasi"><option value="gpu">Local GPU</option><option value="auto">Avtomatik</option><option value="cloud">GitHub CPU</option></select>
     <select aria-label="Robot rangi" data-color><option value="amber">Qahrabo</option><option value="mint">Yalpiz</option><option value="rose">Anor</option></select></div>
     <div data-panel hidden>
-      <strong>GPU Turbo · 1080 × 1920</strong>
-      <div class="labRow"><select data-profile aria-label="GPU rejimi"><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="turbo">Turbo</option></select>
+      <strong>GPU Turbo Pro · 1080 × 1920</strong>
+      <div class="labRow"><select data-profile aria-label="GPU rejimi"><option value="pro">Turbo Pro</option><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="turbo">Turbo</option></select>
       <button data-test>30 kadrni sinash</button></div>
       <small>6 sahna · bir xil 30 kadr har bir usulda tekshiriladi. Sinov hech qayerga yuklanmaydi.</small>
       <small data-hint></small>
@@ -61,9 +87,12 @@ export function openLab(guest,catalog,refresh){
   function options(){
     const local=device.value==='gpu'&&current?.turbo;
     find('[data-panel]').hidden=!local;
-    const tested=current?.items.some(j=>j.color===color.value&&j.status==='tested');
+    const proOption=profile.querySelector('[value=pro]');
+    proOption.hidden=proOption.disabled=!current?.pro;
+    if(!current?.pro&&profile.value==='pro')profile.value='ultra';
+    const tested=current?.items.some(j=>j.color===color.value&&j.status==='tested'&&j.report?.reference?.length);
     find('[data-test]').disabled=!current?.gpu||!current?.blender;
-    find('[data-hint]').textContent=profile.value==='ultra'?'Ultra · asl Cycles va x264':!tested?'Avval shu rangni sinang. Natijasiz asl sozlamalar ishlaydi.':profile.value==='balanced'?'Balanced · faqat aynan mos kadrlar va x264':'Turbo · sifat tekshiruvidan o‘tgan eng tez usul';
+    find('[data-hint]').textContent=profile.value==='ultra'?'Ultra · asl Cycles va x264':!tested?'Avval shu rangni sinang. Natijasiz asl sozlamalar ishlaydi.':profile.value==='pro'?'Pro · sinov kadrlari saqlanadi. Tezlik tushsa Ultra davom ettiradi.':profile.value==='balanced'?'Balanced · faqat aynan mos kadrlar va x264':'Turbo · sifat tekshiruvidan o‘tgan eng tez usul';
   }
   device.onchange=profile.onchange=color.onchange=options;
   let sending=false,loaded=false;
@@ -79,15 +108,27 @@ export function openLab(guest,catalog,refresh){
       current=state;options();loaded=true;
       controls.disabled=false;
       info.textContent='● Ulangan · '+(state.blender?'Blender tayyor':'Blender topilmadi');
-      if(!state.turbo) info.textContent+=' · GPU Turbo uchun agent ZIP faylini yangilang';
+      if(!state.pro) info.textContent+=' · GPU Turbo Pro uchun agent ZIP faylini yangilang';
       const gpu=state.gpu;
       find('[data-stats]').textContent=gpu?gpu.name+' · '+gpu.usage+'% · '+gpu.temp+' °C · '+gpu.free+' / '+gpu.total+' MiB bo‘sh':'NVIDIA topilmadi · Cloud rejimi mavjud';
       const list=find('[data-jobs]');
+      const expanded=new Set([...list.querySelectorAll('details[open]')].map(e=>e.parentElement.dataset.id));
       list.replaceChildren();
       for(const j of [...state.items].reverse()){
         const card=document.createElement('article');
         const done=catalog().some(r=>r.id===j.id);
         card.append(text('strong',colors[j.color]+' · '+(done?'Tayyor':labels[j.status])));
+        card.dataset.id=j.id;
+        if(j.summary){
+          const panel=report(j.summary);
+          panel.open=expanded.has(j.id);
+          card.append(panel);
+        }else{
+          if(j.sensors&&j.status==='rendering')card.append(text('small',sensors(j.sensors)));
+          if(j.last!=null)card.append(text('small','Oxirgi kadr · '+j.last.toFixed(3)+' s'));
+          if(j.slow&&!j.switch)card.append(text('strong','Tezlik pasayishi aniqlandi'));
+          if(j.switch)card.append(text('strong','Tezlik pasaydi · Ultra davom etmoqda'));
+        }
         const total=j.test?30:720;
         if(j.stage)card.append(text('small',(j.test?'Sinov · ':'')+stages[j.stage]+(j.codec?' · '+stages[j.codec]:'')));
         if(j.report){
