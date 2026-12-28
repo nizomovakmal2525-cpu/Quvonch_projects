@@ -119,25 +119,36 @@ def work():
                     if cfg['width']!=1080:
                         update(job,'vram')
                         continue
-                    if job.get('test'):
-                        def progress(stage,sub):
-                            with LOCK:
-                                job.update(stage=stage,sub=str(sub.relative_to(folder)))
-                        report=benchmark(folder,cfg,progress)
-                        with LOCK:
-                            if (folder/'stop').exists():raise InterruptedError()
-                            job['report']=report
-                            update(job,'tested')
-                        continue
                     profile=job.get('profile','ultra')
                     test=None
+                    automatic=profile=='pro' and not (folder/'plan.json').exists()
+                    if job.get('test') or automatic:
+                        def progress(stage,sub):
+                            with LOCK:
+                                if (folder/'stop').exists():raise InterruptedError()
+                                job.update(stage=stage,sub=str(sub.relative_to(folder)),testing=True)
+                        if automatic:
+                            report=benchmark(folder,cfg,progress,automatic=True)
+                        else:
+                            report=benchmark(folder,cfg,progress)
+                        with LOCK:
+                            if (folder/'stop').exists():raise InterruptedError()
+                            job.pop('sub',None)
+                            job.update(report=report,testing=False)
+                            if job.get('test'):
+                                update(job,'tested')
+                                continue
+                            job.update(stage=report['engine'],codec=report['codec'],started=time.time())
+                            save()
+                        test=job
                     with LOCK:
                         items=list(jobs)
                     history=baseline(cfg,items)
-                    if profile!='ultra':
+                    if profile not in ('ultra','pro'):
                         sig=identity(cfg)
                         test=next((j for j in reversed(items) if j['status']=='tested'
                                    and j['report']['signature']==sig),None)
+                    if (folder/'stop').exists():raise InterruptedError()
                     def live(row):
                         with LOCK:
                             if 'switch' in row:job.update(stage='legacy',switch=row['switch'])
@@ -200,16 +211,16 @@ def command(body):
         for j in jobs[-30:]:
             directory=ROOT/j['id']/j.get('sub','')
             count=30 if j['status']=='tested' else len(list(directory.glob('????.jpg')))
-            eta=round((720-count)*(time.time()-j['started'])/count) if count and not j.get('test') and j['status']=='rendering' else None
+            eta=round((720-count)*(time.time()-j['started'])/count) if count and not (j.get('test') or j.get('testing')) and j['status']=='rendering' else None
             item=dict(j,frames=count,eta=eta)
             item.pop('sub',None)
-            if j['status']=='rendering' and not j.get('test'):
+            if j['status']=='rendering' and not (j.get('test') or j.get('testing')):
                 item['slow']=(directory/'slow').exists()
                 durations=pro.timings(directory)
                 if durations:
                     item['last']=durations[max(durations)]
             items.append(item)
-    return dict(pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
+    return dict(autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
 
 
 class Handler(BaseHTTPRequestHandler):

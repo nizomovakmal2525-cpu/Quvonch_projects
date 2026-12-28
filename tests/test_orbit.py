@@ -146,3 +146,41 @@ class Orbit(unittest.TestCase):
                 autopilot.send_render(state,'id')
                 post.assert_called_once()
                 self.assertIn('104',post.call_args.kwargs['json']['text'])
+
+    def test_auto_pro_pipeline(self):
+        from contextlib import nullcontext
+        for case in ('new','resume','cancel'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as tmp,patch.object(agent,'ROOT',Path(tmp)),\
+                 patch.object(agent,'jobs',[]),patch.object(agent,'stats',return_value=dict(free=5000)),\
+                 patch.object(agent,'blender',return_value='b'),patch.object(agent,'settings',return_value=dict(width=1080)),\
+                 patch.object(agent,'benchmark') as bench,patch.object(agent,'render') as draw,\
+                 patch.object(agent.pro,'Monitor',return_value=nullcontext()),patch.object(agent,'upload') as upload,\
+                 patch.object(agent,'dispatch') as dispatch,patch.object(agent,'wait_for_import'),\
+                 patch.object(agent.time,'sleep',side_effect=[None,StopIteration]):
+                state=agent.command(dict(action='add',mode='gpu',color='mint',profile='pro'))
+                self.assertTrue(state['autoTest'])
+                uid=state['items'][0]['id']
+                root=Path(tmp)/uid
+                root.mkdir()
+                if case=='resume':(root/'plan.json').write_text('{}')
+                result=dict(engine='cached',codec='x264',automatic=True)
+                def measure(folder,cfg,progress,automatic):
+                    self.assertTrue(automatic)
+                    progress('legacy',folder/'sub')
+                    item=agent.command(dict(action='status'))['items'][0]
+                    self.assertTrue(item['testing'])
+                    if case=='cancel':agent.command(dict(action='stop',id=uid))
+                    return result
+                def produce(folder,gpu,color,profile,report,bank,*args):
+                    self.assertEqual(report,result if case=='new' else None)
+                    self.assertEqual(bank,root if case=='new' else None)
+                    (folder/'report.json').write_text('{}')
+                    (folder/'plan.json').write_text('{}')
+                    return folder/'orbit.mp4'
+                bench.side_effect=measure
+                draw.side_effect=produce
+                with self.assertRaises(StopIteration):agent.work()
+                self.assertEqual(bench.call_count,int(case!='resume'))
+                self.assertEqual(agent.jobs[0]['status'],'stopped' if case=='cancel' else 'sent')
+                for call in (draw,upload,dispatch):
+                    self.assertEqual(call.call_count,int(case!='cancel'))

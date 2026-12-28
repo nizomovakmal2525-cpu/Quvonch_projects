@@ -108,7 +108,7 @@ def unpack(raw):
     if data['profile'] not in ('pro','ultra','turbo','balanced'):raise ValueError('Invalid profile')
     if not isinstance(data['peaks'],dict) or not isinstance(data['shots'],list) or len(data['shots'])!=6:
         raise ValueError('Invalid report')
-    for n in [data['seconds'],data['encode'],data['measured'],data['reused'],data.get('switch') or 0,
+    for n in [data.get('benchmarkSeconds',0),data['seconds'],data['encode'],data['measured'],data['reused'],data.get('switch') or 0,
               data.get('median') or 0,*data['peaks'].values(),*data['shots']]:
         if type(n) not in (int,float) or not 0<=n<1e7:raise ValueError('Invalid measurement')
     return data,raw[8+size:]
@@ -121,6 +121,8 @@ def render_message(data):
     lines=['🎬 Gravity Lab · 720/720 · 30 s',f"{label} · {seconds//60} min {seconds%60} s · {data['profile']}",
            f"{data['engine']} / {data['codec']} · Kodlash {data['encode']} s",
            f"GPU maksimum · {peak.get('temp','—')} °C · {peak.get('mhz','—')} MHz · {peak.get('watts','—')} W"]
+    if data.get('benchmarkSeconds'):
+        lines.append(f"Avtomatik sinov · {data['benchmarkSeconds']} s")
     if data.get('switch'):lines.append(f"Ultra rejimiga qaytdi · {data['switch']} kadrdan so‘ng")
     if data.get('slow') and not data.get('switch'):lines.append('Tezlik pasayishi aniqlandi')
     if data.get('reused'):lines.append(f"Sinovdan olindi · {data['reused']} kadr")

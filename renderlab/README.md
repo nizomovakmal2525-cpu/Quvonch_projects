@@ -1,4 +1,4 @@
-# Quvonch Render Studio 4.9.9.2 GPU Turbo Pro
+# Quvonch Render Studio 4.9.9.3 GPU Turbo Pro
 
 Windows 10/11 da ZIP faylni to‘liq chiqaring. Python 3.11+, GitHub CLI, NVIDIA drayveri va Blender 4.3+ kerak. GitHub CLI orqali Quvonch_projects repozitoriysiga yozish va Actions ishga tushirish huquqi bilan kiring.
 
@@ -14,7 +14,7 @@ Hozir bitta inglizcha Gravity Lab ssenariysi bor. Uch rang varianti Bella audio 
 
 Kod faqat shu sessiya uchun. Uni chatga yubormang. Agent faqat 127.0.0.1:4899 orqali ishlaydi. Agentni yopish uchun Ctrl+C. Mahalliy Blender fayllari, promptlar yoki tashqi skriptlar tarmoqdan qabul qilinmaydi.
 
-## GPU Turbo sinovi
+## Turbo va Balanced uchun qo‘lda sinov
 
 Eski agentdagi ishlar tugagach Ctrl+C bilan yoping. D paketini alohida D:\QuvonchRender\Turbo ichiga chiqaring va Start.cmd ni oching. Render Studio’da yangi kod bilan ulaning. Local GPU va Yalpizni tanlab «30 kadrni sinash»ni bosing. Sinov har olti sahnadan beshtadan bir xil kadrni har bir usulda chizadi. Davomiylik bir nechta sinovdan iborat. Natija benchmark.json faylida, Cycles qurilmasi benchmark.log faylida saqlanadi. Sinov videoni jo‘natmaydi. Agent ochiq tursin.
 
@@ -27,7 +27,7 @@ Yangi rang, Blender, agent yoki qurilma uchun qayta sinov o‘tkazing. Mos natij
 ## Turbo Pro
 
 1. Avvalgi agentni ish tugagach Ctrl+C bilan yoping. D arxivini D:\QuvonchRender\TurboPro papkasiga to‘liq chiqaring. Start.cmd ni oching. Renders papkasi saqlanadi.
-2. Render Studio’da Local GPU, rang va Turbo Pro ni tanlang. «30 kadrni sinash»ni yangi versiyada bir marta bajaring. Sinov tugagach «Render navbatiga qo‘shish»ni bosing. Qayta sinov yangi rang yoki o‘zgargan dastur uchun kerak bo‘ladi.
+2. Local GPU, rang va Turbo Pro ni tanlang. «Avtomatik sinov va renderga qo‘shish»ni bosing. Har yangi topshiriqda 6 sahnadan olingan 30 kadr uch xil Cycles usulida tekshiriladi. Keyin render avtomatik boshlanadi. Mavjud plan.json bilan uzilgan render davom ettirilsa, sinov takrorlanmaydi.
 3. Pro faqat sinovda asl RGB bilan aynan mos, kamida 3% tezroq Cycles usulini tanlaydi. Mos usul bo‘lmasa asl Cycles ishlaydi. Pro x264 sozlamalarini saqlaydi. 30 ta asl kadr mos sinovdan olinganda ularning nazorat yig‘indisi tekshiriladi. Shunda 690 kadr qayta chiziladi. Sinovning o‘ziga sarflangan vaqt alohida.
 4. Sahnalar uchun oldingi mos Ultra renderi yoki sinovdagi asl kadrlarning median vaqti mezon bo‘ladi. Ketma-ket ikkita 15 kadrli guruhda median nisbiy vaqt 15% dan ko‘proq oshsa, agent tayyor kadrlarni saqlab Ultra’ga o‘tadi. Oxirgi 31 kadrda va Ultra rejimida faqat ogohlantirish yoziladi.
 5. Har ish papkasida frames.csv (0 dan boshlangan indeks, soniya, usul). reuse qatorlarida sinovdagi vaqt qayd etiladi. Qolgan fayllar orasida gpu.jsonl (3 soniyalik o‘lchovlar), report.json va render.log mavjud. Drayver ko‘rsatmagan sensorlar bo‘sh qoladi. Render vaqti Blender ishga tushishi va pauzani ham qamraydi. Qayta boshlangan ishning oxirgi urinishi alohida ko‘rsatiladi.

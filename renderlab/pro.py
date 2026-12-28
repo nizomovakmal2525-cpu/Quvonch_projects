@@ -124,7 +124,7 @@ def summary(folder,plan,seconds,encoded):
     for key in ('temp','mhz','watts','load','memory'):
         values=[r[key] for r in rows if key in r]
         if values:peaks[key]=max(values)
-    result=dict(seconds=round(seconds,2),encode=round(encoded,2),profile=plan.get('profile','ultra'),
+    result=dict(benchmarkSeconds=plan.get('benchmarkSeconds',0),seconds=round(seconds,2),encode=round(encoded,2),profile=plan.get('profile','ultra'),
         engine=plan['engine'],codec=plan['codec'],switch=plan.get('switch'),peaks=peaks,
         reused=plan.get('reused',0),measured=len(times),resumed=plan.get('resumed',False),slow=(folder/'slow').exists(),
         median=round(statistics.median(times.values()),3) if times else None,

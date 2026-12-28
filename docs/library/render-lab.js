@@ -13,6 +13,7 @@ const sensors=p=>[p.temp!=null&&p.temp+' °C',p.mhz!=null&&p.mhz+' MHz',p.watts!
 function report(r){
   const panel=document.createElement('details');
   panel.append(text('summary','720 kadr · '+elapsed(r.seconds)+' · '+r.profile.toUpperCase()));
+  if(r.benchmarkSeconds)panel.append(text('small','Avtomatik sinov · '+elapsed(r.benchmarkSeconds)+(r.resumed?'':' · Sinov, render va kodlash jami '+elapsed(r.benchmarkSeconds+r.seconds+r.encode))));
   if(r.resumed)panel.append(text('strong','Vaqt faqat oxirgi urinish uchun'));
   panel.append(text('small',stages[r.engine]+' · '+stages[r.codec]+' · Kodlash '+r.encode+' s'));
   if(r.switch)panel.append(text('strong',r.switch+' ta kadr tayyor bo‘lgach, tezlik pasaygani uchun Ultra tanlandi'));
@@ -74,7 +75,7 @@ export function openLab(guest,catalog,refresh){
       <strong>GPU Turbo Pro · 1080 × 1920</strong>
       <div class="labRow"><select data-profile aria-label="GPU rejimi"><option value="pro">Turbo Pro</option><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="turbo">Turbo</option></select>
       <button data-test>30 kadrni sinash</button></div>
-      <small>6 sahna · bir xil 30 kadr har bir usulda tekshiriladi. Sinov hech qayerga yuklanmaydi.</small>
+      <small data-caption>6 sahna · bir xil 30 kadr har bir usulda tekshiriladi. Sinov hech qayerga yuklanmaydi.</small>
       <small data-hint></small>
     </div>
     <button data-add>+ Render navbatiga qo‘shish</button></fieldset>
@@ -92,7 +93,11 @@ export function openLab(guest,catalog,refresh){
     if(!current?.pro&&profile.value==='pro')profile.value='ultra';
     const tested=current?.items.some(j=>j.color===color.value&&j.status==='tested'&&j.report?.reference?.length);
     find('[data-test]').disabled=!current?.gpu||!current?.blender;
-    find('[data-hint]').textContent=profile.value==='ultra'?'Ultra · asl Cycles va x264':!tested?'Avval shu rangni sinang. Natijasiz asl sozlamalar ishlaydi.':profile.value==='pro'?'Pro · sinov kadrlari saqlanadi. Tezlik tushsa Ultra davom ettiradi.':profile.value==='balanced'?'Balanced · faqat aynan mos kadrlar va x264':'Turbo · sifat tekshiruvidan o‘tgan eng tez usul';
+    const auto=local&&current.autoTest&&profile.value==='pro';
+    find('[data-test]').hidden=!!auto;
+    find('[data-caption]').textContent=auto?'1. 30 kadrli sinov  →  2. Usul tanlash  →  3. 720 kadrli render':'6 sahna · bir xil 30 kadr har bir usulda tekshiriladi. Sinov hech qayerga yuklanmaydi.';
+    find('[data-add]').textContent=auto?'Avtomatik sinov va renderga qo‘shish':'+ Render navbatiga qo‘shish';
+    find('[data-hint]').textContent=auto?'Har yangi ishda 3 ta Cycles usuli solishtiriladi. Sifat mos kelsa va vaqt kamida 3% qisqarsa, eng tez usul tanlanadi.':profile.value==='ultra'?'Ultra · asl Cycles va x264':!tested?'Avval shu rangni sinang. Natijasiz asl sozlamalar ishlaydi.':profile.value==='pro'?'Pro · sinov kadrlari saqlanadi. Tezlik tushsa Ultra davom ettiradi.':profile.value==='balanced'?'Balanced · faqat aynan mos kadrlar va x264':'Turbo · sifat tekshiruvidan o‘tgan eng tez usul';
   }
   device.onchange=profile.onchange=color.onchange=options;
   let sending=false,loaded=false;
@@ -108,7 +113,7 @@ export function openLab(guest,catalog,refresh){
       current=state;options();loaded=true;
       controls.disabled=false;
       info.textContent='● Ulangan · '+(state.blender?'Blender tayyor':'Blender topilmadi');
-      if(!state.pro) info.textContent+=' · GPU Turbo Pro uchun agent ZIP faylini yangilang';
+      if(!state.autoTest) info.textContent+=' · Avtomatik sinov uchun Windows agentini yangilang';
       const gpu=state.gpu;
       find('[data-stats]').textContent=gpu?gpu.name+' · '+gpu.usage+'% · '+gpu.temp+' °C · '+gpu.free+' / '+gpu.total+' MiB bo‘sh':'NVIDIA topilmadi · Cloud rejimi mavjud';
       const list=find('[data-jobs]');
@@ -129,14 +134,15 @@ export function openLab(guest,catalog,refresh){
           if(j.slow&&!j.switch)card.append(text('strong','Tezlik pasayishi aniqlandi'));
           if(j.switch)card.append(text('strong','Tezlik pasaydi · Ultra davom etmoqda'));
         }
-        const total=j.test?30:720;
-        if(j.stage)card.append(text('small',(j.test?'Sinov · ':'')+stages[j.stage]+(j.codec?' · '+stages[j.codec]:'')));
+        const total=j.test||j.testing?30:720;
+        if(j.testing&&!j.test)card.append(text('strong','Avtomatik sinov · '+(['legacy','cached','batch'].indexOf(j.stage)+1)+'/3'));
+        if(j.stage)card.append(text('small',(j.test||j.testing?'Sinov · ':'')+stages[j.stage]+(j.codec?' · '+stages[j.codec]:'')));
         if(j.report){
           const r=j.report;
           if(r.device)card.append(text('small','Cycles · '+r.device));
           const gain=100*(1-r.rows[r.engine].seconds/r.rows.legacy.seconds);
-          card.append(text('strong','Turbo · '+stages[r.engine]+' + '+stages[r.codec]));
-          card.append(text('small',gain>0?'Render vaqti '+gain.toFixed(1)+'% qisqardi':'Asl render saqlandi'));
+          card.append(text('strong',(r.automatic?'Sinov tanlovi · ':'Turbo · ')+stages[r.engine]+' + '+stages[r.codec]));
+          card.append(text('small',gain>0?'30 kadr sinovida vaqt '+gain.toFixed(1)+'% qisqardi':'Asl render saqlandi'));
           for(const [k,v] of Object.entries({...r.rows,...r.codecs})){
             card.append(text('small',stages[k]+' · '+(v.error?'Ishlamadi':v.seconds+' s · '+(v.exact?'Bir xil':'min SSIM '+v.minimum.toFixed(6)))));
           }

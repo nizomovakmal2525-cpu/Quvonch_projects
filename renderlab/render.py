@@ -124,13 +124,17 @@ def choose(rows,profile):
     return min(viable,key=lambda k:rows[k]['seconds'],default='legacy')
 
 
-def benchmark(folder,cfg,progress):
+def benchmark(folder,cfg,progress,*,automatic=False):
+    began=time.perf_counter()
+    profile='pro' if automatic else 'turbo'
+    # Pro permits only exact Cycles output and the original x264 settings.
+    engines=ENGINES[:3] if automatic else ENGINES
     rows={}
     refs=[]
     signature=identity(cfg)
     device=''
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
-        for engine in ENGINES:
+        for engine in engines:
             if (folder/'stop').exists():
                 raise InterruptedError()
             sub=Path(tmp)/engine
@@ -165,22 +169,24 @@ def benchmark(folder,cfg,progress):
                 if engine=='legacy':raise
                 rows[engine]=dict(error=True)
         codecs={}
-        selected=Path(tmp)/choose(rows,'turbo')
-        measures={}
-        for name in ['x264','nvenc']:
-            if (folder/'stop').exists():raise InterruptedError()
-            progress(name,selected)
-            start=time.perf_counter()
-            try:
-                out=encode(selected,len(FRAMES),name)
-                elapsed=time.perf_counter()-start
-                scores=measures[name]=metric(reference,out)
-                codecs[name]=dict(seconds=round(elapsed,3),minimum=min(scores),
-                    mean=round(sum(scores)/len(scores),6))
-            except (ValueError,OSError,subprocess.CalledProcessError):
-                codecs[name]=dict(error=True)
-        x,n=codecs.values()
-        use_nvenc=not (n.get('error') or x.get('error')) and n['seconds']<x['seconds'] and all(a>=b for a,b in zip(measures['nvenc'],measures['x264']))
+        use_nvenc=False
+        if not automatic:
+            selected=Path(tmp)/choose(rows,'turbo')
+            measures={}
+            for name in ['x264','nvenc']:
+                if (folder/'stop').exists():raise InterruptedError()
+                progress(name,selected)
+                start=time.perf_counter()
+                try:
+                    out=encode(selected,len(FRAMES),name)
+                    elapsed=time.perf_counter()-start
+                    scores=measures[name]=metric(reference,out)
+                    codecs[name]=dict(seconds=round(elapsed,3),minimum=min(scores),
+                        mean=round(sum(scores)/len(scores),6))
+                except (ValueError,OSError,subprocess.CalledProcessError):
+                    codecs[name]=dict(error=True)
+            x,n=codecs.values()
+            use_nvenc=not (n.get('error') or x.get('error')) and n['seconds']<x['seconds'] and all(a>=b for a,b in zip(measures['nvenc'],measures['x264']))
         # Keep exact, full-resolution benchmark stills for the matching job only.
         bank=folder/'reuse'
         bank.mkdir(exist_ok=True)
@@ -191,7 +197,8 @@ def benchmark(folder,cfg,progress):
             hashes[str(k)]=hashlib.sha256(raw).hexdigest()
         (folder/'reuse.json').write_text(json.dumps(dict(signature=signature,hashes=hashes,times=pro.timings(reference))))
     result=dict(reference=refs,device=device,signature=signature,frames=len(FRAMES),rows=rows,codecs=codecs,
-                engine=choose(rows,'turbo'),codec='nvenc' if use_nvenc else 'x264')
+                automatic=automatic,elapsed=round(time.perf_counter()-began,2),
+                engine=choose(rows,profile),codec='nvenc' if use_nvenc else 'x264')
     (folder/'benchmark.json').write_text(json.dumps(result,indent=2))
     return result
 
@@ -248,6 +255,10 @@ def render(folder,gpu,accent,profile='ultra',report=None,bank=None,history=None,
                 if profile=='turbo':codec=report['codec']
                 if profile=='pro':
                     reused=reuse_frames(folder,bank,report['signature'])
+        if profile=='pro' and report and report.get('automatic'):
+            if not reused and report['signature']!=identity(plan):
+                raise ValueError('Benchmark configuration changed')
+            plan['benchmarkSeconds']=report['elapsed']
         plan.update(engine=engine,codec=codec,profile=profile,reference=refs,reused=reused)
     start=time.perf_counter()
     guarded_render(folder,plan,live)
