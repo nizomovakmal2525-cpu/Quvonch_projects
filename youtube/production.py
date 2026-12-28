@@ -534,6 +534,9 @@ def main():
         Path('youtube/worker.sealed').read_bytes()))
     store=Films(worker['sync'])
     state=store.load()
+    if os.getenv('MODE')=='orbit-plan':
+        import orbit
+        return orbit.prepare(store,state)
     if os.getenv('MODE')=='scene-check':
         return scene_editor.check(store,state)
     if os.getenv('MODE')=='redraw':
