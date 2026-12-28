@@ -403,14 +403,14 @@ def prepare(plan,s,store=None,uid=None):
     return programs
 
 
-def render(folder,src,s,plan,programs,progress):
+def render(folder,src,s,plan,programs,progress,*,patch=None):
     if not programs or [x['key'] for x in programs]!=keys(s):
         raise Rejected('Uslub almashgan')
     shots=storyboard(plan)
     words=plan['script'].split()
     text='\n'.join(shot['narration'] for shot in shots)
     direction=director.track(programs,shots)
-    starts,cuts=film.soundtrack(folder,src,s,text,[plan['scenes'][shot['scene']] for shot in shots],direction=direction)
+    starts,cuts=patch.timing(s['fps']) if patch else film.soundtrack(folder,src,s,text,[plan['scenes'][shot['scene']] for shot in shots],direction=direction)
     if direction:
         plan['director']=director.report(programs,shots,cuts,music=s["music"],effects=s["effects"])
     if s['style']=='op08' and s['subtitles']:
@@ -432,7 +432,7 @@ def render(folder,src,s,plan,programs,progress):
     actors=[cast_rows.get(i,{}) for i in range(len(shots))]
     cast=acting.direct(clock,s,actors,[row.get('hero') for row in actors])
     timeline=[]
-    for k in range(round(s['seconds']*fps)):
+    for k in (patch.frames(clock,camera) if patch else range(round(s['seconds']*fps))):
         i,p,beat=clock.at(k)
         beat["lens"]=camera.at(k)
         if cast:
@@ -452,6 +452,8 @@ def render(folder,src,s,plan,programs,progress):
          '-c:a','aac','-b:a','112k','-movflags','+faststart',str(out)]
     last=-1
     dynamic_captions.attach(cmd,folder,s,words,clock,*film.dimensions(s))
+    if patch:
+        cmd=patch.compose(cmd,folder,s,clock)
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
         for frame,data in zip(timeline,frames(programs,shots,s,timeline),strict=True):
             if shots[frame['index']]['scene']!=last:

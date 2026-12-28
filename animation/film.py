@@ -397,10 +397,10 @@ def action(scene,p,t,accent):
             'run' if mode=='race' else 'walk' if p<.32 else 'shock' if p<.74 else 'wave',scene.get('_acting'))
     a.pen.restore()
 
-def render(folder,source,s,plan,progress=lambda n:None):
+def render(folder,source,s,plan,progress=lambda n:None,*,patch=None):
     folder=Path(folder)
     words=plan['script'].split()
-    starts,cuts=soundtrack(folder,source,s,plan['script'],plan['scenes'],plan.get('custom',False))
+    starts,cuts=patch.timing(s['fps']) if patch else soundtrack(folder,source,s,plan['script'],plan['scenes'],plan.get('custom',False))
     scenes=plan['scenes']
     if not plan.get('custom'):
         from animation.visual_cues import match
@@ -439,9 +439,12 @@ def render(folder,source,s,plan,progress=lambda n:None):
         from animation.story import Director
         director=Director(style,words,starts,s['seconds'])
     last=-1
+    selected=patch.frames(clock,camera) if patch else range(frames)
     dynamic_captions.attach(cmd,folder,s,words,clock,w,h)
+    if patch:
+        cmd=patch.compose(cmd,folder,s,clock)
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
-        for k in range(frames):
+        for k in selected:
             now=k/fps
             j,p,beat=clock.at(k)
             t=(k-clock.boundaries[j])/fps

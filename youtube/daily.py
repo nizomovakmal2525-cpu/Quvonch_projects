@@ -113,7 +113,7 @@ class Library:
 
     def read(self, name):
         if name.startswith('films/'):
-            data = self.films.read(name[6:])
+            data = self.films.read(getattr(self,'film_paths',{}).get(name,name[6:]))
             if hashlib.sha256(data).hexdigest()!=self.film_hashes[name]:
                 raise ValueError('Film integrity')
             return data
@@ -324,6 +324,7 @@ def main():
     from autopilot import prioritize
     films = library.films.load()
     additions = [v for v in films['rows'] if v.get('eligible')]
+    library.film_paths = {v['src']:v['media']+'.mp4' for v in additions if v.get('media')}
     library.film_hashes = {v['src']:v['digest'] for v in additions}
     library.rows.extend(additions)
     prioritize(library.rows,films.get("pilot",{}))

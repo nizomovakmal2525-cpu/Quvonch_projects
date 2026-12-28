@@ -12,6 +12,7 @@ import time
 import requests
 import autopilot as pilot
 import story_editor
+import scene_editor
 from datetime import datetime
 from daily import Ledger, sync
 from animation import film, previews, methods
@@ -280,6 +281,8 @@ def voice(store,state,j,v):
 
 
 def reconcile(state,c):
+    if c.get('action') in scene_editor.ACTIONS:
+        return False
     jobs=state['jobs']
     uid=c['id']
     j=jobs.get(uid)
@@ -531,10 +534,14 @@ def main():
         Path('youtube/worker.sealed').read_bytes()))
     store=Films(worker['sync'])
     state=store.load()
+    if os.getenv('MODE')=='scene-check':
+        return scene_editor.check(store,state)
     if os.getenv('MODE')=='redraw':
         return redraw(store,state,os.environ['REDRAW_ID'])
     pending=commands(store.sync)
     check=os.environ.get('MODE')=='check'
+    if not check:
+        scene_editor.run(store,state,pending)
     changed=False
     for c in pending.values():
         if not check:
