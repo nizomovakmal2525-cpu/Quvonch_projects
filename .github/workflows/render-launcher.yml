@@ -9,6 +9,9 @@ permissions:
 jobs:
   launch:
     runs-on: windows-latest
+    strategy:
+      matrix:
+        variant: [standard, driveD]
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v6
@@ -23,8 +26,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Expand-Archive renderlab/Quvonch-Render.zip 'Render Test'
-          Set-Location 'Render Test'
+          if ('${{ matrix.variant }}' -eq 'driveD') {
+            if (!(Test-Path D:\)) { subst D: $env:RUNNER_TEMP }
+            Expand-Archive renderlab/Quvonch-Render-D.zip 'D:\QuvonchRender\Agent Test'
+            Set-Location 'D:\QuvonchRender\Agent Test'
+          } else {
+            Expand-Archive renderlab/Quvonch-Render.zip 'C:\Render Test'
+            Set-Location 'C:\Render Test'
+          }
           $proc = Start-Process cmd.exe -ArgumentList '/d /c Start.cmd' -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
           try {
             for ($i=0; $i -lt 120; $i++) {
@@ -34,6 +43,12 @@ jobs:
                 $headers = @{Origin='https://nizomovakmal2525-cpu.github.io'; 'X-Studio-Code'=$Matches[1]}
                 $data = Invoke-RestMethod http://127.0.0.1:4899/queue -Method Post -Headers $headers -Body '{"action":"status"}' -ContentType application/json
                 if ($null -eq $data.items) { throw 'Queue response missing' }
+                if ('${{ matrix.variant }}' -eq 'driveD') {
+                  if ($log -notmatch 'D drive OK') { throw 'Incorrect storage location' }
+                  foreach ($item in 'Cache\pip','Renders','Temp','venv\Scripts\python.exe') {
+                    if (!(Test-Path "D:\QuvonchRender\$item")) { throw "Missing $item" }
+                  }
+                }
                 Write-Output 'Windows startup and pairing OK'
                 return
               }

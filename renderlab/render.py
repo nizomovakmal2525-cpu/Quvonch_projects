@@ -29,6 +29,19 @@ def settings(gpu,accent):
     return dict(width=1080 if rich else 720,samples=6 if rich else 2,fps=24,
         gpu=gpu,accent=PALETTES[accent],shots=json.loads((BASE/'shots.json').read_text()))
 
+def blender_env():
+    env={k:v for k,v in os.environ.items() if not any(x in k.upper() for x in ('KEY','SECRET','TOKEN','AUTH','PASSWORD'))}
+    if root:=os.getenv('QV_ROOT'):
+        base=Path(root)
+        env.update(BLENDER_USER_CONFIG=str(base/'Blender/Config'),
+                   BLENDER_USER_SCRIPTS=str(base/'Blender/Scripts'),
+                   BLENDER_USER_DATAFILES=str(base/'Blender/Data'),
+                   BLENDER_USER_RESOURCES=str(base/'Blender'),
+                   BLENDER_USER_CACHE=str(base/'Cache/Blender'),
+                   LOCALAPPDATA=str(base/'Cache'),APPDATA=str(base/'Blender'))
+    return env
+
+
 def render(folder,gpu,accent):
     plan=folder/'plan.json'
     if not plan.exists():
@@ -36,7 +49,7 @@ def render(folder,gpu,accent):
     with (folder/'render.log').open('a') as log:
         subprocess.run([blender(),'-b','--factory-startup','--disable-autoexec','--python-exit-code','1',
                         '-P',str(BASE/'gravity.py'),'--',str(folder)],stdout=log,stderr=log,check=True,
-                        env={k:v for k,v in os.environ.items() if not any(x in k.upper() for x in ('KEY','SECRET','TOKEN','AUTH','PASSWORD'))})
+                        env=blender_env())
     if (folder/'stop').exists():
         raise InterruptedError()
     return encode(folder)
@@ -45,11 +58,19 @@ def encode(folder):
     if len(list(folder.glob('????.jpg')))!=720:
         raise ValueError('Incomplete sequence')
     out=folder/'orbit.mp4'
-    encoder=shutil.which('ffmpeg')
-    if not encoder:
-        from imageio_ffmpeg import get_ffmpeg_exe
-        encoder=get_ffmpeg_exe()
+    encoder=ffmpeg()
     subprocess.run([encoder,'-v','error','-nostdin','-y','-framerate','24','-i',str(folder/'%04d.jpg'),
         '-frames:v','720','-an','-c:v','libx264','-crf','16','-maxrate','7000k','-bufsize','8000k',
         '-pix_fmt','yuv420p','-movflags','+faststart',str(out)],check=True)
     return out
+
+
+def ffmpeg():
+    if os.getenv('QV_ROOT'):
+        from imageio_ffmpeg import get_ffmpeg_exe
+        return get_ffmpeg_exe()
+    encoder=shutil.which('ffmpeg')
+    if not encoder:
+        from imageio_ffmpeg import get_ffmpeg_exe
+        encoder=get_ffmpeg_exe()
+    return encoder

@@ -18,7 +18,7 @@ from render import BASE,PALETTES,blender,render,stats
 REPO='nizomovakmal2525-cpu/Quvonch_projects'
 ORIGIN='https://nizomovakmal2525-cpu.github.io'
 HOST='127.0.0.1:4899'
-ROOT=Path.home()/'QuvonchRender'
+ROOT=Path(os.environ['QV_ROOT'])/'Renders' if os.getenv('QV_ROOT') else Path.home()/'QuvonchRender'
 CODE=secrets.token_urlsafe(20)
 LOCK=threading.RLock()
 jobs=[]
@@ -183,7 +183,16 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__=='__main__':
-    ROOT.mkdir(exist_ok=True)
+    ROOT.mkdir(parents=True,exist_ok=True)
+    if os.getenv('QV_ROOT'):
+        import tempfile
+        import sys
+        from render import ffmpeg
+        base=Path(os.environ['QV_ROOT']).resolve()
+        paths=[Path(sys.prefix),Path(tempfile.gettempdir()),Path(ffmpeg()),ROOT,BASE]
+        if not all(p.resolve().drive==base.drive for p in paths):
+            raise SystemExit("D disk sozlamalarini tekshiring. Agent ishga tushmadi.")
+        print("D drive OK - Python, Temp, FFmpeg, Renders, Agent",flush=True)
     if (ROOT/'queue.json').exists():
         jobs=json.loads((ROOT/'queue.json').read_text())
         for job in jobs:
