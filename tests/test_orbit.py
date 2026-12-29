@@ -184,3 +184,35 @@ class Orbit(unittest.TestCase):
                 self.assertEqual(agent.jobs[0]['status'],'stopped' if case=='cancel' else 'sent')
                 for call in (draw,upload,dispatch):
                     self.assertEqual(call.call_count,int(case!='cancel'))
+
+    def test_resume_existing_mp4(self):
+        import subprocess
+        for exists in (False,True):
+            with self.subTest(exists=exists),tempfile.TemporaryDirectory() as tmp,patch.object(agent,'ROOT',Path(tmp)),\
+                 patch.object(agent,'jobs',[]),patch.object(agent,'stats',return_value=None),patch.object(agent,'blender',return_value=None),\
+                 patch.object(agent,'render') as draw,patch.object(agent,'benchmark') as bench,patch.object(agent,'gh') as gh,\
+                 patch.object(agent,'dispatch') as dispatch,patch.object(agent,'wait_for_import'),\
+                 patch.object(agent.time,'sleep',side_effect=[None,StopIteration]):
+                row=agent.command(dict(action='add',mode='gpu',profile='pro',color='mint'))['items'][0]
+                uid=row['id']
+                root=Path(tmp)/uid
+                root.mkdir()
+                (root/'orbit.mp4').write_bytes(b'done')
+                agent.jobs[0].update(status='error',summary=dict(seconds=667.7),local=True)
+                gh.side_effect=[b'1500'] if exists else [subprocess.CalledProcessError(1,'gh',stderr=b'HTTP 404'),b'ok']
+                agent.command(dict(action='resume',id=uid))
+                with self.assertRaises(StopIteration):agent.work()
+                self.assertEqual(agent.jobs[0]['status'],'sent')
+                self.assertEqual(gh.call_count,1 if exists else 2)
+                draw.assert_not_called()
+                bench.assert_not_called()
+                dispatch.assert_called_once_with(uid,'orbit-import','mint')
+
+    def test_timeout_after_commit(self):
+        import subprocess
+        job=dict(id='unused')
+        with patch.object(agent,'save'),patch.object(agent,'upload',side_effect=subprocess.TimeoutExpired('gh',1)) as send,\
+             patch.object(agent,'staged',return_value=True),patch.object(agent.time,'sleep'):
+            agent.transfer(job,None)
+            self.assertTrue(job['uploaded'])
+            send.assert_called_once()

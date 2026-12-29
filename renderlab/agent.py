@@ -26,7 +26,7 @@ jobs=[]
 
 
 def gh(*args,data=None):
-    return subprocess.check_output(['gh',*args],input=data,timeout=180)
+    return subprocess.check_output(['gh',*args],input=data,timeout=600 if data else 180,stderr=subprocess.PIPE)
 
 
 def seal(uid,raw):
@@ -70,6 +70,50 @@ def upload(uid,video,summary=None):
     gh('api','-X','PUT',path,'--input','-',data=json.dumps(payload).encode())
 
 
+def failure_reason(exc,phase):
+    detail=(getattr(exc,'stderr',None) or b'').decode(errors='ignore').lower()
+    if '401' in detail or 'gh auth login' in detail or 'bad credentials' in detail:
+        return 'GitHub hisobiga qayta kiring (gh auth login)'
+    if '403' in detail or 'permission denied' in detail:
+        return 'GitHub ruxsatlari yoki API limitini tekshiring (403)'
+    if isinstance(exc,subprocess.TimeoutExpired) or 'timeout' in detail:
+        return 'GitHub javobini kutish vaqti tugadi'
+    if isinstance(exc,FileNotFoundError) and phase=='uploading':
+        return 'Tayyor MP4 fayli yoki GitHub CLI topilmadi'
+    if phase=='uploading':
+        return 'Video tayyor. GitHub’ga yuklash amalga oshmadi'
+    if phase in ('uploaded','processing'):
+        return 'GitHub Actions importini tekshiring'
+    return 'Terminal va render.log faylini tekshiring'
+
+
+def staged(uid):
+    # A timed-out PUT may have committed. Never overwrite an existing UUID.
+    path='repos/'+REPO+'/contents/films-v2/inbox/'+uid+'.bin?ref=youtube-state'
+    try:
+        return int(gh('api',path,'--jq','.size').strip())>0
+    except subprocess.CalledProcessError as exc:
+        if b'HTTP 404' in (exc.stderr or b''):return False
+        raise
+
+
+def transfer(job,video,recover=False):
+    uid=job['id']
+    update(job,'uploading')
+    for attempt in range(3):
+        try:
+            if (recover or attempt) and staged(uid):break
+            upload(uid,video,job.get('summary'))
+            break
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as exc:
+            message=getattr(exc,'stderr',None) or b''
+            if attempt==2 or any(code in message for code in (b'HTTP 401',b'HTTP 403',b'HTTP 413')):
+                raise
+            time.sleep(2**(attempt+1))
+    job['uploaded']=True
+    update(job,'uploaded')
+
+
 def save():
     tmp=ROOT/'queue.tmp'
     tmp.write_text(json.dumps(jobs))
@@ -104,12 +148,15 @@ def work():
             uid=job['id']
             folder=ROOT/uid
             folder.mkdir(exist_ok=True)
+            job.pop('reason',None)
             update(job,'starting')
         try:
             local=job.setdefault('local',job['mode']=='gpu' or bool(job['mode']=='auto' and blender() and (stats() or {}).get('free',0)>=1400))
             if local:
-                if not blender():raise FileNotFoundError('Blender')
-                if not job.get('uploaded'):
+                if not job.get('uploaded') and not job.get('test') and job.get('summary'):
+                    transfer(job,folder/'orbit.mp4',recover=True)
+                elif not job.get('uploaded'):
+                    if not blender():raise FileNotFoundError('Blender')
                     if (stats() or {}).get('free',0)<3500:
                         update(job,'vram')
                         continue
@@ -160,9 +207,8 @@ def work():
                     plan=json.loads((folder/'plan.json').read_text())
                     job.update(stage=plan.get('engine','legacy'),codec=plan.get('codec','x264'))
                     if (folder/'stop').exists():raise InterruptedError()
-                    update(job,'uploading')
-                    upload(uid,video,job.get("summary"))
-                    job['uploaded']=True
+                    transfer(job,video)
+                else:
                     update(job,'uploaded')
                 dispatch(uid,'orbit-import',job['color'])
             else:
@@ -173,7 +219,8 @@ def work():
         except InterruptedError:
             update(job,'stopped')
         except Exception as exc:
-            print('Render:',uid,type(exc).__name__,flush=True)
+            job['reason']=failure_reason(exc,job['status'])
+            print('Render:',uid,type(exc).__name__,job['reason'].encode('ascii','replace').decode(),flush=True)
             update(job,'error')
 
 
@@ -220,7 +267,7 @@ def command(body):
                 if durations:
                     item['last']=durations[max(durations)]
             items.append(item)
-    return dict(autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
+    return dict(retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
 
 
 class Handler(BaseHTTPRequestHandler):

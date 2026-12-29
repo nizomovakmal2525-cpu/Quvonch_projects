@@ -1,4 +1,4 @@
-# Quvonch Render Studio 4.9.9.3 GPU Turbo Pro
+# Quvonch Render Studio 4.9.9.4 GPU Turbo Pro
 
 Windows 10/11 da ZIP faylni to‘liq chiqaring. Python 3.11+, GitHub CLI, NVIDIA drayveri va Blender 4.3+ kerak. GitHub CLI orqali Quvonch_projects repozitoriysiga yozish va Actions ishga tushirish huquqi bilan kiring.
 
@@ -32,3 +32,7 @@ Yangi rang, Blender, agent yoki qurilma uchun qayta sinov o‘tkazing. Mos natij
 4. Sahnalar uchun oldingi mos Ultra renderi yoki sinovdagi asl kadrlarning median vaqti mezon bo‘ladi. Ketma-ket ikkita 15 kadrli guruhda median nisbiy vaqt 15% dan ko‘proq oshsa, agent tayyor kadrlarni saqlab Ultra’ga o‘tadi. Oxirgi 31 kadrda va Ultra rejimida faqat ogohlantirish yoziladi.
 5. Har ish papkasida frames.csv (0 dan boshlangan indeks, soniya, usul). reuse qatorlarida sinovdagi vaqt qayd etiladi. Qolgan fayllar orasida gpu.jsonl (3 soniyalik o‘lchovlar), report.json va render.log mavjud. Drayver ko‘rsatmagan sensorlar bo‘sh qoladi. Render vaqti Blender ishga tushishi va pauzani ham qamraydi. Qayta boshlangan ishning oxirgi urinishi alohida ko‘rsatiladi.
 6. Telegram bildirishnomasi Studio’da yoqilgan bo‘lsa, import va sifat nazoratidan keyin xulosa keladi. Xom jurnallar kompyuterda qoladi.
+
+## Tayyor MP4 faylini qayta yuborish
+
+GitHub’ga yuklashda xato chiqsa, avvalgi Renders papkasini saqlang. Start.cmd orqali agentga qayta ulaning. Eski topshiriqdagi «MP4 ni qayta yuborish»ni bosing. Agent mavjud orbit.mp4 va hisobotni ishlatadi. GitHub faylni ilgari qabul qilgan bo‘lsa, importga o‘tadi.

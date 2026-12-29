@@ -1057,7 +1057,7 @@ for(const bar of document.querySelectorAll('.filmBar')){
   render.setAttribute('aria-haspopup','dialog');
   render.onclick=async()=>{
     video.pause();
-    try{(await import('./render-lab.js?v=4')).openLab(viewer,()=>catalog,refresh);}
+    try{(await import('./render-lab.js?v=5')).openLab(viewer,()=>catalog,refresh);}
     catch{toast('Render Studio ochilmadi');}
   };
   bar.append(render);

@@ -122,7 +122,10 @@ export function openLab(guest,catalog,refresh){
       for(const j of [...state.items].reverse()){
         const card=document.createElement('article');
         const done=catalog().some(r=>r.id===j.id);
-        card.append(text('strong',colors[j.color]+' · '+(done?'Tayyor':labels[j.status])));
+        const retry=j.status==='error'&&j.summary&&!j.uploaded&&!done;
+        const problem=j.reason||(retry?'Video tayyor. GitHub’ga yuklash amalga oshmadi':labels.error);
+        card.append(text('strong',colors[j.color]+' · '+(done?'Tayyor':j.status==='error'?problem:labels[j.status])));
+        if(retry&&!state.retryUpload)card.append(text('small','MP4 faylini qayta kodlamasdan yuborish uchun Windows agentini yangilang.'));
         card.dataset.id=j.id;
         if(j.summary){
           const panel=report(j.summary);
@@ -153,7 +156,7 @@ export function openLab(guest,catalog,refresh){
         }
         for(const [command,label,allowed] of [['pause','Pauza',['rendering']],['resume','Davom etish',['paused','vram','error']],['stop','To‘xtatish',['rendering','paused','queued','vram','error']]]){
           if(allowed.includes(j.status)&&!done){
-            const button=text('button',label);
+            const button=text('button',retry&&state.retryUpload&&command==='resume'?'MP4 ni qayta yuborish':label);
             button.onclick=()=>{if(command!=='stop'||confirm('Bu render to‘xtatilsinmi?'))call(command,{id:j.id});};
             card.append(button);
           }
