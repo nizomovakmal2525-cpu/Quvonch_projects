@@ -21,6 +21,8 @@ ORIGIN='https://nizomovakmal2525-cpu.github.io'
 HOST='127.0.0.1:4899'
 ROOT=Path(os.environ['QV_ROOT'])/'Renders' if os.getenv('QV_ROOT') else Path.home()/'QuvonchRender'
 CODE=secrets.token_urlsafe(20)
+WEB=(BASE/'web_worker.py').exists() and (BASE/'1-times').exists()
+if WEB:import web_queue
 LOCK=threading.RLock()
 jobs=[]
 
@@ -151,6 +153,9 @@ def work():
             job.pop('reason',None)
             update(job,'starting')
         try:
+            if job.get('web'):
+                web_queue.run(ROOT,job,update)
+                continue
             local=job.setdefault('local',job['mode']=='gpu' or bool(job['mode']=='auto' and blender() and (stats() or {}).get('free',0)>=1400))
             if local:
                 if not job.get('uploaded') and not job.get('test') and job.get('summary'):
@@ -189,7 +194,7 @@ def work():
                             save()
                         test=job
                     with LOCK:
-                        items=list(jobs)
+                        items=[j for j in jobs if not j.get("web")]
                     history=baseline(cfg,items)
                     if profile not in ('ultra','pro','rtx'):
                         sig=identity(cfg)
@@ -225,10 +230,13 @@ def work():
             update(job,'error')
 
 
-def command(body):
+def command(body,source=None):
     with LOCK:
         action=body.get('action')
-        if action in ('add','benchmark'):
+        if WEB and action in ('film','compare','stage','monitor'):
+            web_queue.enqueue(ROOT,jobs,body,source)
+            save()
+        elif action in ('add','benchmark'):
             test=action=='benchmark'
             profile=body.get('profile','ultra')
             if profile not in MODES or ((test or profile!='ultra') and body.get('mode')!='gpu'):
@@ -243,7 +251,10 @@ def command(body):
             job=next(j for j in jobs if j['id']==body['id'])
             folder=ROOT/job['id']
             current=job['status']
-            if action=='pause' and current=='rendering':
+            if job.get('web'):
+                web_queue.control(ROOT,job,action)
+                save()
+            elif action=='pause' and current=='rendering':
                 (folder/'pause').touch()
                 update(job,'paused')
             elif action=='resume' and current in ('paused','vram','error'):
@@ -257,6 +268,7 @@ def command(body):
             else:raise ValueError()
         items=[]
         for j in jobs[-30:]:
+            if j.get('web'):continue
             directory=ROOT/j['id']/j.get('sub','')
             count=30 if j['status']=='tested' else len(list(directory.glob('????.jpg')))
             eta=round((720-count)*(time.time()-j['started'])/count) if count and not (j.get('test') or j.get('testing')) and j['status']=='rendering' else None
@@ -268,7 +280,8 @@ def command(body):
                 if durations:
                     item['last']=durations[max(durations)]
             items.append(item)
-    return dict(ultraRTX=True,retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
+        web=web_queue.snapshot(ROOT,jobs) if WEB else None
+    return dict(web=web,ultraRTX=True,retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -296,8 +309,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(403,{})
         try:
             length=int(self.headers.get('Content-Length','0'))
-            if not 0<length<=1024:raise ValueError()
-            value=command(json.loads(self.rfile.read(length)))
+            if WEB and self.headers.get('Content-Type')=='application/octet-stream':
+                size=int.from_bytes(self.rfile.read(4),'big')
+                if not 0<size<=1024 or not size+12<length<=200*1024*1024:raise ValueError()
+                meta=json.loads(self.rfile.read(size))
+                if meta['action']!='stage':raise ValueError()
+                data=self.rfile.read(length-4-size)
+                if len(data)!=length-4-size:raise ValueError()
+                value=command(meta,data)
+            else:
+                if not 0<length<=1024:raise ValueError()
+                value=command(json.loads(self.rfile.read(length)))
         except (StopIteration,KeyError,ValueError,AttributeError,TypeError):
             return self.respond(400,{})
         self.respond(200,value)
@@ -331,5 +353,6 @@ if __name__=='__main__':
             import webbrowser
             print('3D - Render Studio tugmasini bosing. Sayt manzili:',ORIGIN+'/Quvonch_projects/library/')
             threading.Thread(target=webbrowser.open,args=(ORIGIN+'/Quvonch_projects/library/',),daemon=True).start()
+        if WEB:threading.Thread(target=web_queue.publish,args=(gh,REPO,ROOT,jobs,LOCK),daemon=True).start()
         threading.Thread(target=work,daemon=True).start()
         server.serve_forever()

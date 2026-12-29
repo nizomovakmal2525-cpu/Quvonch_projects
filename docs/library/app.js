@@ -21,7 +21,7 @@ for (const i of document.querySelectorAll('[data-icon]')) i.replaceWith(icon(i.d
 const video = $('player');
 const vault=window.studio;
 const viewer=!!vault.reader;
-const styleNames={saturn:'Saturn · Blender 3D',orbit:'Blender · Gravity Lab',scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',blueprint:'Texnik chizma',wave:'To‘lqinlar',classic:'Quvonch Classic'};
+const styleNames={blender:'Blender · 3D',cinema:'Blender · 3D Cinema',saturn:'Saturn · Blender 3D',orbit:'Blender · Gravity Lab',scale:'Kosmik masshtab',stick:'Qahramon',micro:'Mikroskop',blueprint:'Texnik chizma',wave:'To‘lqinlar',classic:'Quvonch Classic'};
 for(const [key,title] of Object.entries(styleNames))document.getElementById('styleKind').add(new Option(title,key));
 import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
   for(const {id,uz,num} of [...rows,{id:'opMix',uz:'Aralash usullar'}]){
@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=26').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=27').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -1094,7 +1094,7 @@ for(const bar of document.querySelectorAll('.filmBar')){
   render.setAttribute('aria-haspopup','dialog');
   render.onclick=async()=>{
     video.pause();
-    try{(await import('./render-lab.js?v=8')).openLab(viewer,()=>catalog,refresh,saturnLink);}
+    try{(await import('./render-lab.js?v=9')).openLab(viewer,()=>catalog,refresh,saturnLink,selectedFile);}
     catch{toast('Render Studio ochilmadi');}
   };
   bar.append(render);

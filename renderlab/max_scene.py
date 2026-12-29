@@ -3,7 +3,7 @@ import os, tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from max_frames import image_bytes, inventory, gaps, choose, summary, save, jpeg
 frames=base/'frames'
-limit=7200
+limit=globals().get('stage_count',7200)
 if clip:limit=36
 ready=inventory(frames,limit)
 todo=list(gaps(ready,limit))
@@ -40,10 +40,11 @@ def guarded(fn):
 @guarded
 def update(scene):
     global skipped
+    while (base/'web.pause').exists():time.sleep(.5)
     info=temperature()
     t0=time.perf_counter()
     skipped=0
-    pose(scene.frame_current)
+    pose(scene.frame_current+360 if status['mode']=='web' else scene.frame_current)
     status.update(info,frame=scene.frame_current,start=t0,poseMs=round((time.perf_counter()-t0)*1000,3),
                   cachedTransforms=skipped)
 
@@ -52,6 +53,8 @@ def written(scene):
     row=dict(status,seconds=round(time.perf_counter()-status['start'],6))
     row.pop('start')
     metrics.append(row)
+    if '--compare' in sys.argv:
+        save(base/'web-live.json',dict(total=60,frames=len(metrics)+(0 if row['mode']=='web' else 30)))
     with profile.open('a') as fp:fp.write(json.dumps(row)+'\n')
 
 b.app.handlers.frame_change_pre.append(update)
@@ -59,7 +62,7 @@ b.app.handlers.render_write.append(written)
 
 def batch(folder,first,last,mode,phase):
     global fast
-    fast=mode!='original'
+    fast=mode not in ('original','web')
     transforms.clear()
     if initial_bvh:
         s.cycles.debug_bvh_type='STATIC_BVH' if mode=='static' else initial_bvh
@@ -76,6 +79,19 @@ def batch(folder,first,last,mode,phase):
         raise RuntimeError('Incomplete frame batch')
     return list(metrics)
 
+if '--compare' in sys.argv:
+    with tempfile.TemporaryDirectory(dir=base) as tmp:
+        old=Path(tmp)/'web'
+        new=Path(tmp)/'max'
+        old.mkdir()
+        new.mkdir()
+        web=batch(old,1,30,'web','compare')
+        enhanced=batch(new,361,390,'cache','compare')
+        same=sum(image_bytes(old/f'{k:04}.jpg')==image_bytes(new/f'{k+360:04}.jpg') for k in range(1,31))
+        totals=[round(sum(r['seconds'] for r in run),3) for run in (web,enhanced)]
+        save(base/'comparison.json',dict(web=totals[0],max=totals[1],same=same,
+            normal=all(r['state']=='normal' for r in web+enhanced)))
+    todo=[]
 selected='original'
 # Generate the control as real production frames. Challengers never touch them.
 trial=next(((a,a+9) for a,z in todo if z-a>=9),None)

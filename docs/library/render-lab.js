@@ -1,3 +1,4 @@
+import {proPanel} from './web-pro.js?v=1';
 const repo='nizomovakmal2525-cpu/Quvonch_projects';
 const workflow='https://github.com/'+repo+'/actions/workflows/production.yml';
 const download='https://raw.githubusercontent.com/'+repo+'/main/renderlab/Quvonch-Render-D.zip';
@@ -38,7 +39,7 @@ function report(r){
   return panel;
 }
 let code='';
-export function openLab(guest,catalog,refresh,saturnLink){
+export function openLab(guest,catalog,refresh,saturnLink,active){
   const box=document.createElement('dialog');
   box.className='renderLab';
   box.innerHTML=`<div class="labRow"><h2>Render Studio</h2><button data-close aria-label="Yopish">×</button></div>
@@ -62,6 +63,7 @@ export function openLab(guest,catalog,refresh,saturnLink){
   document.body.append(box);
   box.showModal();
   if(guest){
+    proPanel(box,catalog,active);
     box.append(text('p','Domenus · Faqat ko‘rish'));
     box.onclose=()=>box.remove();
     return;
@@ -96,6 +98,8 @@ export function openLab(guest,catalog,refresh,saturnLink){
   box.append(form);
   const info=find('output'),connect=find('[data-connect]'),input=find('input'),controls=find('fieldset');
   const device=find('select'),profile=find('[data-profile]'),color=find('[data-color]');
+  const web=proPanel(box,catalog,active,call);
+  web.pair.append(input.parentElement,info,find('[data-stats]'));
   let current;
   function options(){
     const local=device.value==='gpu'&&current?.turbo;
@@ -123,16 +127,24 @@ export function openLab(guest,catalog,refresh,saturnLink){
   }
   device.onchange=profile.onchange=color.onchange=options;
   let sending=false,loaded=false;
-  async function call(action='status',args={}){
-    if(sending||!code)return;
+  async function call(action='status',args={},video=null){
+    if(!code)return false;
+    if(sending){
+      if(action==='status')return false;
+      while(sending&&box.open)await new Promise(resolve=>setTimeout(resolve,100));
+      if(!box.open)return false;
+    }
     sending=true;
     connect.disabled=true;
     try{
-      const response=await fetch(statusUrl,{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Code':code},
-        body:JSON.stringify({action,...args}),signal:AbortSignal.timeout(6000),redirect:'error',credentials:'omit'});
+      const meta=new TextEncoder().encode(JSON.stringify({action,...args}));
+      const size=new DataView(new ArrayBuffer(4));
+      size.setUint32(0,meta.length);
+      const response=await fetch(statusUrl,{method:'POST',headers:{'Content-Type':video?'application/octet-stream':'application/json','X-Studio-Code':code},
+        body:video?new Blob([size,meta,video]):meta,signal:AbortSignal.timeout(video?120000:10000),redirect:'error',credentials:'omit'});
       if(!response.ok)throw Error(String(response.status));
       const state=await response.json();
-      current=state;options();loaded=true;
+      web.update(state);current=state;options();loaded=true;
       controls.disabled=false;
       info.textContent='● Ulangan · '+(state.blender?'Blender tayyor':'Blender topilmadi');
       if(!state.ultraRTX) info.textContent+=' · Ultra RTX uchun Windows agentini yangilang';
@@ -186,16 +198,18 @@ export function openLab(guest,catalog,refresh,saturnLink){
         }
         list.append(card);
       }
+      return true;
     }catch(e){
+      if(e.message!=='400')web.update(null);
       controls.disabled=true;
-      info.textContent=e.message==='403'?'Kod noto‘g‘ri':e.message==='400'?'Navbat holatini tekshiring':'Agent bilan aloqa yo‘q. Start.cmd va mahalliy tarmoq ruxsatini tekshiring.';
+      info.textContent=e.message==='403'?'Kod noto‘g‘ri':e.message==='400'?'Navbat holatini tekshiring':'Agent bilan aloqa yo‘q. Agent oynasi va mahalliy tarmoq ruxsatini tekshiring.';
     }finally{sending=false;connect.disabled=false;}
   }
   connect.onclick=()=>{code=input.value.trim();input.value='';call();};
   find('[data-test]').onclick=()=>call('benchmark',{mode:'gpu',color:color.value});
   find('[data-add]').onclick=()=>call('add',{mode:device.value,color:color.value,profile:device.value==='gpu'&&current?.turbo?profile.value:'ultra'});
   const timer=setInterval(()=>{if(loaded&&!document.hidden)call();},3500);
-  const poll=setInterval(async()=>{if(loaded&&!document.hidden){await refresh();films();}},60000);
+  const poll=setInterval(async()=>{if(!document.hidden){await refresh();films();}},60000);
   box.onclose=()=>{clearInterval(timer);clearInterval(poll);box.remove();};
   if(code)call();
 }

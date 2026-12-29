@@ -41,7 +41,7 @@ def windows_launcher(package,exe):
         d=Path(tmp)
         copyfile(package,d/'saturn.zip')
         for f in Path('launcher').glob('*.go'):
-            code=f.read_text().replace('32 << 20','96 << 20').replace('Studio / Saturn','Studio / Five Expeditions Max').replace('Saturn oynasi','Render oynasi')
+            code=f.read_text().replace('32 << 20','96 << 20').replace('Studio / Saturn','Studio / Web Render Studio Pro').replace('Saturn oynasi','Render oynasi')
             if f.name=='main_test.go':
                 code=code.replace('"voice.wav"','"1-voice.wav"').replace('"times"','"5-times"').replace('"words.ass"','"4-words.ass"')
             (d/f.name).write_text(code)
