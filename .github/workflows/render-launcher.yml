@@ -59,3 +59,27 @@ jobs:
           } finally {
             if (!$proc.HasExited) { taskkill /PID $proc.Id /T /F }
           }
+  saturn:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: renderlab/launcher
+      - name: Verify single-file D drive launcher with a private-media-free fixture
+        working-directory: renderlab/launcher
+        shell: pwsh
+        run: |
+          if (!(Test-Path D:\)) { subst D: $env:RUNNER_TEMP }
+          $env:GO111MODULE='off'
+          Set-Content -Encoding ascii Start.cmd '@echo off','if not exist voice.wav exit /b 2','echo %CD%>D:\QuvonchRender\fixture.txt','exit /b 0'
+          Set-Content voice.wav 'fixture'
+          Compress-Archive -Path Start.cmd,voice.wav -DestinationPath saturn.zip
+          $sha=(Get-FileHash saturn.zip).Hash.ToLowerInvariant()
+          go build -trimpath -ldflags "-X main.digest=$sha" -o Saturn.exe .
+          if ($LASTEXITCODE) { throw 'build' }
+          .\Saturn.exe
+          if ($LASTEXITCODE) { throw 'launcher' }
+          $path=(Get-Content D:\QuvonchRender\fixture.txt).Trim()
+          if (!$path.StartsWith('D:\QuvonchRender\Temp\Saturn-') -or (Test-Path $path)) { throw 'extraction or cleanup failed' }

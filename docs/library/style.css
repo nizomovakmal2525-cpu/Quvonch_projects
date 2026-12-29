@@ -441,3 +441,7 @@ header{gap:14px}
 .tools .shelves button{flex:1;min-height:36px;justify-content:center;gap:7px;background:transparent;color:#534d71;font-weight:700;border-radius:10px}
 .tools .shelves button[aria-pressed=true]{background:#5139d7;color:white;box-shadow:0 2px 6px #27106522}
 .shelves small{background:#fff6;border-radius:12px;padding:1px 7px;font-size:12px}
+.renderLab .saturnCard{display:grid;gap:8px;padding:16px;background:#f1f0ff;border:1px solid #dedafa;border-radius:16px;margin:12px 0}
+.renderLab .saturnCard p{font-size:14px;color:#40395c;margin:0}
+.renderLab .saturnCard .saturnLauncher,#info .saturnLauncher{background:#5139d7;color:white;border-radius:10px;text-decoration:none;padding:10px 13px;white-space:normal;text-align:center;font-weight:700}
+.saturnLauncher[data-busy]{cursor:progress;opacity:.75}

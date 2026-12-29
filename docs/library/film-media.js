@@ -45,13 +45,19 @@ export async function media(vault){
     if(!guest&&archives.has(name))return zip(archives.get(name),read);
     const current=state.rows.find(r=>r.src===name||r.poster===name);
     const file=current?.media?current.media+name.slice(-4):name.slice(6);
-    if((guest||file!=='Saturn-Ultra-RTX-D.zip')&&!/^((index|rivals)\.bin|[a-f0-9-]{36}\.(mp4|jpg))$/.test(file))throw Error('path');
+    if((guest||!['Saturn-Ultra-RTX-D.zip','Saturn-RTX.exe'].includes(file))&&!/^((index|rivals)\.bin|[a-f0-9-]{36}\.(mp4|jpg))$/.test(file))throw Error('path');
     const path=(guest?'view/':'')+file;
     const r=await fetch(root+path+(file.endsWith('.bin')?'?v='+Math.floor(Date.now()/30000):'?v='+String(state.rows.find(r=>r.src===name||r.poster===name)?.bytes||0)),
       {cache:'no-store',signal:AbortSignal.timeout(file.endsWith('.bin')?7000:120000)});
     if(!r.ok)throw Error('media');
     const raw=Uint8Array.fromBase64?Uint8Array.fromBase64(await r.text()).buffer:Uint8Array.from(atob(await r.text()),c=>c.charCodeAt(0)).buffer;
-    return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:enc.encode(path)},key,raw.slice(12));
+    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:enc.encode(path)},key,raw.slice(12));
+    if(file==='Saturn-RTX.exe'){
+      const digest=await crypto.subtle.digest('SHA-256',data);
+      const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+      if(hex!=='136e46d19c53f76bd5b9956cdc21654a6bf995c180dc201591a5fe89cd83534f')throw Error('Launcher integrity');
+    }
+    return data;
   }
   vault.read=read;
   let state={rows:[],jobs:{}},loading;

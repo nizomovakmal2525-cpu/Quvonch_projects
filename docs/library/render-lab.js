@@ -38,7 +38,7 @@ function report(r){
   return panel;
 }
 let code='';
-export function openLab(guest,catalog,refresh){
+export function openLab(guest,catalog,refresh,saturnLink){
   const box=document.createElement('dialog');
   box.className='renderLab';
   box.innerHTML=`<div class="labRow"><h2>Render Studio</h2><button data-close aria-label="Yopish">×</button></div>
@@ -65,6 +65,14 @@ export function openLab(guest,catalog,refresh){
     box.append(text('p','Domenus · Faqat ko‘rish'));
     box.onclose=()=>box.remove();
     return;
+  }
+  if(saturnLink){
+    const launch=document.createElement('div');
+    launch.className='saturnCard';
+    launch.append(text('strong','Saturn · Ultra RTX · 5:00'),
+      text('p','Saturn-RTX.exe faylini oching. D diskda render boshlanadi. Tayyor video Long bo‘limiga yuboriladi.'),
+      saturnLink());
+    box.querySelector('section').before(launch);
   }
   const form=document.createElement('div');
   form.innerHTML=`<details><summary>Windows agentini ulash</summary>
