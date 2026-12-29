@@ -1,7 +1,7 @@
 const repo='nizomovakmal2525-cpu/Quvonch_projects';
 const workflow='https://github.com/'+repo+'/actions/workflows/production.yml';
 const download='https://raw.githubusercontent.com/'+repo+'/main/renderlab/Quvonch-Render-D.zip';
-const stages={cached:'Cycles · optimallashgan',legacy:'Cycles · asl',batch:'Cycles · animatsiya',adaptive:'Adaptiv',eevee:'EEVEE',nvenc:'NVENC',x264:'x264'};
+const stages={sequence:'Ultra · animatsiya',cached:'Cycles · optimallashgan',legacy:'Cycles · asl',batch:'Cycles · animatsiya',adaptive:'Adaptiv',eevee:'EEVEE',nvenc:'NVENC',x264:'x264'};
 const labels={tested:'Sinov yakunlandi',queued:'Navbatda',starting:'Tayyorlanmoqda',vram:'3500 MiB bo‘sh VRAM kerak',rendering:'Render',paused:'Pauza',
   uploading:'Shifrlanmoqda va yuklanmoqda',uploaded:'Saqlanmoqda',processing:'GitHub Actions tekshirmoqda',sent:'Tayyor · Kutubxonani yangilang',stopped:'To‘xtatildi',error:'Xato · terminal va render.log ni tekshiring'};
 const text=(tag,value)=>Object.assign(document.createElement(tag),{textContent:value});
@@ -12,10 +12,14 @@ const sensors=p=>[p.temp!=null&&p.temp+' °C',p.mhz!=null&&p.mhz+' MHz',p.watts!
   p.load!=null&&p.load+'%',p.memory!=null&&p.memory+' MiB'].filter(Boolean).join(' · ');
 function report(r){
   const panel=document.createElement('details');
-  panel.append(text('summary','720 kadr · '+elapsed(r.seconds)+' · '+r.profile.toUpperCase()));
+  panel.append(text('summary','720 kadr · '+elapsed(r.seconds+(r.profile==='rtx'?r.encode:0))+' · '+(r.profile==='rtx'?'Ultra RTX':r.profile.toUpperCase())));
   if(r.benchmarkSeconds)panel.append(text('small','Avtomatik sinov · '+elapsed(r.benchmarkSeconds)+(r.resumed?'':' · Sinov, render va kodlash jami '+elapsed(r.benchmarkSeconds+r.seconds+r.encode))));
   if(r.resumed)panel.append(text('strong','Vaqt faqat oxirgi urinish uchun'));
-  panel.append(text('small',stages[r.engine]+' · '+stages[r.codec]+' · Kodlash '+r.encode+' s'));
+  if(r.profile==='rtx'){
+    panel.append(text('strong',r.parallel?'Render va MP4 bir vaqtda':'MP4 alohida kodlandi'));
+    panel.append(text('small',stages[r.engine]+' · '+elapsed(r.seconds)+' · '+stages[r.codec]+' · Renderdan keyin '+r.encode+' s'));
+    panel.append(text('small',r.trial==='passed'?'NVENC 30 kadr sinovidan o‘tdi':r.trial==='reference'?'Tezlik yoki sifat bo‘yicha x264 tanlandi':'NVENC sinovi ishlamadi · x264'));
+  }else panel.append(text('small',stages[r.engine]+' · '+stages[r.codec]+' · Kodlash '+r.encode+' s'));
   if(r.switch)panel.append(text('strong',r.switch+' ta kadr tayyor bo‘lgach, tezlik pasaygani uchun Ultra tanlandi'));
   if(r.slow&&!r.switch)panel.append(text('strong','Tezlik pasayishi qayd etildi'));
   if(r.reused)panel.append(text('small','Sinovdan qayta ishlatildi · '+r.reused+' kadr'));
@@ -73,7 +77,7 @@ export function openLab(guest,catalog,refresh){
     <select aria-label="Robot rangi" data-color><option value="amber">Qahrabo</option><option value="mint">Yalpiz</option><option value="rose">Anor</option></select></div>
     <div data-panel hidden>
       <strong>GPU Turbo Pro · 1080 × 1920</strong>
-      <div class="labRow"><select data-profile aria-label="GPU rejimi"><option value="pro">Turbo Pro</option><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="turbo">Turbo</option></select>
+      <div class="labRow"><select data-profile aria-label="GPU rejimi"><option value="rtx">Ultra RTX</option><option value="pro">Turbo Pro</option><option value="ultra">Ultra</option><option value="balanced">Balanced</option><option value="turbo">Turbo</option></select>
       <button data-test>30 kadrni sinash</button></div>
       <small data-caption>6 sahna · bir xil 30 kadr har bir usulda tekshiriladi. Sinov hech qayerga yuklanmaydi.</small>
       <small data-hint></small>
@@ -88,11 +92,21 @@ export function openLab(guest,catalog,refresh){
   function options(){
     const local=device.value==='gpu'&&current?.turbo;
     find('[data-panel]').hidden=!local;
+    const rtxOption=profile.querySelector('[value=rtx]');
+    rtxOption.hidden=rtxOption.disabled=!current?.ultraRTX;
+    if(!current?.ultraRTX&&profile.value==='rtx')profile.value='ultra';
     const proOption=profile.querySelector('[value=pro]');
     proOption.hidden=proOption.disabled=!current?.pro;
     if(!current?.pro&&profile.value==='pro')profile.value='ultra';
     const tested=current?.items.some(j=>j.color===color.value&&j.status==='tested'&&j.report?.reference?.length);
     find('[data-test]').disabled=!current?.gpu||!current?.blender;
+    if(local&&profile.value==='rtx'){
+      find('[data-test]').hidden=true;
+      find('[data-caption]').textContent='1080 × 1920 · 24 fps · Ultra Cycles';
+      find('[data-hint]').textContent='Dastlabki 30 kadrda NVENC va x264 solishtiriladi. Render davomida MP4 ham tayyorlanadi.';
+      find('[data-add]').textContent='Ultra RTX renderini boshlash';
+      return;
+    }
     const auto=local&&current.autoTest&&profile.value==='pro';
     find('[data-test]').hidden=!!auto;
     find('[data-caption]').textContent=auto?'1. 30 kadrli sinov  →  2. Usul tanlash  →  3. 720 kadrli render':'6 sahna · bir xil 30 kadr har bir usulda tekshiriladi. Sinov hech qayerga yuklanmaydi.';
@@ -113,7 +127,7 @@ export function openLab(guest,catalog,refresh){
       current=state;options();loaded=true;
       controls.disabled=false;
       info.textContent='● Ulangan · '+(state.blender?'Blender tayyor':'Blender topilmadi');
-      if(!state.autoTest) info.textContent+=' · Avtomatik sinov uchun Windows agentini yangilang';
+      if(!state.ultraRTX) info.textContent+=' · Ultra RTX uchun Windows agentini yangilang';
       const gpu=state.gpu;
       find('[data-stats]').textContent=gpu?gpu.name+' · '+gpu.usage+'% · '+gpu.temp+' °C · '+gpu.free+' / '+gpu.total+' MiB bo‘sh':'NVIDIA topilmadi · Cloud rejimi mavjud';
       const list=find('[data-jobs]');
@@ -133,6 +147,7 @@ export function openLab(guest,catalog,refresh){
           card.append(panel);
         }else{
           if(j.sensors&&j.status==='rendering')card.append(text('small',sensors(j.sensors)));
+          if(j.piped&&j.status==='rendering')card.append(text('small','MP4 · '+stages[j.codec]+' · '+j.piped+' / 720 kadr uzatildi'));
           if(j.last!=null)card.append(text('small','Oxirgi kadr · '+j.last.toFixed(3)+' s'));
           if(j.slow&&!j.switch)card.append(text('strong','Tezlik pasayishi aniqlandi'));
           if(j.switch)card.append(text('strong','Tezlik pasaydi · Ultra davom etmoqda'));

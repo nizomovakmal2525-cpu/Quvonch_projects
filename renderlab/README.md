@@ -1,4 +1,4 @@
-# Quvonch Render Studio 4.9.9.4 GPU Turbo Pro
+# Quvonch Render Studio 4.9.9.5 Ultra RTX
 
 Windows 10/11 da ZIP faylni to‘liq chiqaring. Python 3.11+, GitHub CLI, NVIDIA drayveri va Blender 4.3+ kerak. GitHub CLI orqali Quvonch_projects repozitoriysiga yozish va Actions ishga tushirish huquqi bilan kiring.
 
@@ -36,3 +36,13 @@ Yangi rang, Blender, agent yoki qurilma uchun qayta sinov o‘tkazing. Mos natij
 ## Tayyor MP4 faylini qayta yuborish
 
 GitHub’ga yuklashda xato chiqsa, avvalgi Renders papkasini saqlang. Start.cmd orqali agentga qayta ulaning. Eski topshiriqdagi «MP4 ni qayta yuborish»ni bosing. Agent mavjud orbit.mp4 va hisobotni ishlatadi. GitHub faylni ilgari qabul qilgan bo‘lsa, importga o‘tadi.
+
+## Ultra RTX (4.9.9.5)
+
+Avvalgi topshiriq tugagach agentni Ctrl+C bilan yoping. ZIP faylini D:\QuvonchRender\UltraRTX papkasiga to‘liq chiqaring. Renders papkasini saqlang. Start.cmd ni oching va yangi kod bilan Render Studio’ga ulaning. Local GPU, rang va Ultra RTX ni tanlang. «Ultra RTX renderini boshlash» tugmasini bosing.
+
+Ultra sahnasi va 6 ta Cycles sample saqlanadi. Blender 1080 × 1920 o‘lchamdagi 720 kadrni bir animatsiyada chizadi. Mos avvalgi Ultra vaqtlari mavjud bo‘lsa, uzoq sekinlashuvda qolgan kadrlar asl usulda tugatiladi. Oddiy Ultra tanlovi ham mavjud.
+
+FFmpeg dastlabki 30 tayyor kadrda H.264 NVENC va x264 ni solishtiradi. Tezlik yuqori va har bir sinov kadrining SSIM natijasi kamida x264 darajasida bo‘lsa NVENC tanlanadi. Qolgan hollarda x264 ishlaydi. Bu qolgan 690 kadrning aynan bir xil chiqishini kafolatlamaydi. Sinovdan keyin MP4 render bilan bir vaqtda yoziladi. Oqim uzilsa yoki kadrlar soni mos kelmasa to‘liq JPEG ketma-ketligi x264 orqali qayta kodlanadi.
+
+Hisobotdagi jami vaqt Blender boshlanganidan mahalliy MP4 tugaguncha hisoblanadi. «Renderdan keyin» satri oxirgi kutish vaqtini bildiradi. GitHub’ga yuborish va kutubxona uchun ovoz hamda subtitrlarni qo‘shish alohida jarayonlar.

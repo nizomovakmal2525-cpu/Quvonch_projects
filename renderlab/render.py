@@ -1,4 +1,5 @@
 """Fixed local scenes only. No remote scripts, paths or Blender files."""
+import threading
 import json, os, shutil, subprocess, time, tempfile, re, hashlib
 from pathlib import Path
 
@@ -58,7 +59,7 @@ def ffmpeg():
     return encoder
 
 
-MODES=('ultra','balanced','turbo','pro')
+MODES=('rtx','ultra','balanced','turbo','pro')
 FRAMES=[k for start in (68,165,267,428,522,675) for k in range(start,start+5)]
 ENGINES=('legacy','cached','batch','adaptive','eevee')
 
@@ -74,15 +75,118 @@ def run_blender(folder,plan,control):
         raise InterruptedError()
 
 
+def video_args(codec,n,out):
+    opts=['-c:v','libx264','-crf','16']
+    rate,buf='7000k','8000k'
+    if codec=='stream':
+        opts=['-c:v','libx264','-crf','15']
+        rate,buf='9000k','10000k'
+    if codec in ('nvenc','hq'):
+        hq=codec=='hq'
+        opts=['-c:v','h264_nvenc','-preset','p6' if hq else 'p5','-rc','vbr',
+              '-cq','10' if hq else '14','-b:v','0']
+        if hq:
+            opts+=['-tune','hq','-multipass','fullres','-bf','3']
+            rate,buf='10000k','12000k'
+    return ['-frames:v',str(n),'-an',*opts,'-maxrate',rate,'-bufsize',buf,
+            '-pix_fmt','yuv420p','-movflags','+faststart',str(out)]
+
+
 def encode(folder,n,codec):
     out=folder/(codec+'.mp4')
-    opts=['-c:v','libx264','-crf','16']
-    if codec=='nvenc':
-        opts=['-c:v','h264_nvenc','-preset','p5','-rc','vbr','-cq','14','-b:v','0']
     subprocess.run([ffmpeg(),'-v','error','-nostdin','-y','-framerate','24','-i',str(folder/'%04d.jpg'),
-        '-frames:v',str(n),'-an',*opts,'-maxrate','7000k','-bufsize','8000k',
-        '-pix_fmt','yuv420p','-movflags','+faststart',str(out)],check=True)
+                    *video_args(codec,n,out)],check=True,timeout=600,
+                    stderr=subprocess.PIPE if codec=='hq' else None)
     return out
+
+
+def codec_trial(folder):
+    # Read only completed production frames. Never ask Blender to redraw a sample.
+    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+        source=Path(tmp)
+        for i in range(30):
+            frame=folder/f'{i:04}.jpg'
+            shutil.copyfile(frame,source/frame.name)
+        results={}
+        for name in ('hq','x264'):
+            start=time.perf_counter()
+            video=encode(source,30,name)
+            duration=time.perf_counter()-start
+            results[name]=(duration,metric(source,video))
+        nv,ref=results['hq'],results['x264']
+        return nv[0]<ref[0] and all(a>=b for a,b in zip(nv[1],ref[1]))
+
+
+class Pipeline:
+    """Feed finished Ultra JPEGs in index order while Blender is still working."""
+    def __init__(self,folder,count,live):
+        self.folder,self.count,self.live=folder,count,live
+        self.ready=threading.Event()
+        self.cancel=threading.Event()
+        self.thread=threading.Thread(target=self.run,daemon=True)
+        self.process=None
+        self.output=folder/'stream.mp4'
+        self.ok=False
+        self.codec='x264'
+        self.trial='unavailable'
+
+    def read(self,i):
+        path=self.folder/f'{i:04}.jpg'
+        while not self.cancel.is_set() and not (self.folder/'stop').exists():
+            try:
+                if path.stat().st_size>=1000:
+                    data=path.read_bytes()
+                    if data.endswith(b'\xff\xd9'):return data
+            except (FileNotFoundError,PermissionError):pass
+            if self.ready.is_set():break
+            self.cancel.wait(.1)
+        raise InterruptedError()
+
+    def run(self):
+        try:
+            self.read(29)
+            try:
+                if codec_trial(self.folder):
+                    self.codec='nvenc'
+                    self.trial='passed'
+                else:self.trial='reference'
+            except (OSError,ValueError,subprocess.SubprocessError):pass
+            if self.cancel.is_set():return
+            mode='hq' if self.codec=='nvenc' else 'stream'
+            args=[ffmpeg(),'-v','error','-nostdin','-y','-xerror','-progress','pipe:1','-f','image2pipe','-framerate','24',
+                  '-c:v','mjpeg','-i','pipe:0',*video_args(mode,self.count,self.output)]
+            progress=self.folder/'encode.progress'
+            with (self.folder/'encode.log').open('ab') as log,progress.open('wb') as status:
+                self.process=subprocess.Popen(args,stdin=subprocess.PIPE,stderr=log,stdout=status,
+                    creationflags=getattr(subprocess,'BELOW_NORMAL_PRIORITY_CLASS',0))
+                for i in range(self.count):
+                    self.process.stdin.write(self.read(i))
+                    if (i+1)%12==0:self.live(dict(piped=i+1,codec=self.codec))
+                self.process.stdin.close()
+                success=self.process.wait(timeout=90)==0
+            counts=re.findall(rb'(?m)^frame=(\d+)',progress.read_bytes())
+            self.ok=bool(success and counts and int(counts[-1])==self.count
+                         and 0<self.output.stat().st_size<50_000_000)
+        except (OSError,subprocess.SubprocessError,ValueError):
+            self.ok=False
+        finally:
+            if self.process:
+                if self.process.poll() is None:
+                    self.process.kill()
+                    self.process.wait()
+                try:self.process.stdin.close()
+                except OSError:pass
+
+    def finish(self,abort=False):
+        if abort:self.cancel.set()
+        self.ready.set()
+        self.thread.join(3 if abort else 180)
+        if self.thread.is_alive():
+            self.cancel.set()
+            if self.process and self.process.poll() is None:self.process.kill()
+            self.thread.join(3)
+            return False
+        return self.ok and not abort
 
 
 def identity(cfg):
@@ -248,7 +352,9 @@ def render(folder,gpu,accent,profile='ultra',report=None,bank=None,history=None,
         engine,codec='legacy','x264'
         refs=history or []
         reused=0
-        if gpu and profile!='ultra' and report and report['signature']==identity(plan):
+        if gpu and profile=='rtx':
+            engine='sequence'
+        elif gpu and profile!='ultra' and report and report['signature']==identity(plan):
             refs=history or report.get('reference',[])
             if len(refs)==len(plan['shots']):
                 engine=choose(report['rows'],profile)
@@ -260,14 +366,27 @@ def render(folder,gpu,accent,profile='ultra',report=None,bank=None,history=None,
                 raise ValueError('Benchmark configuration changed')
             plan['benchmarkSeconds']=report['elapsed']
         plan.update(engine=engine,codec=codec,profile=profile,reference=refs,reused=reused)
-    start=time.perf_counter()
-    guarded_render(folder,plan,live)
-    elapsed=time.perf_counter()-start
-    if len(list(folder.glob('????.jpg')))!=720:
-        raise ValueError('Incomplete sequence')
+    pipe=Pipeline(folder,720,live) if gpu and plan.get('profile')=='rtx' else None
+    if pipe:pipe.thread.start()
     start=time.perf_counter()
     try:
-        video=encode(folder,720,plan.get('codec','x264'))
+        guarded_render(folder,plan,live)
+        if len(list(folder.glob('????.jpg')))!=720:
+            raise ValueError('Incomplete sequence')
+    except BaseException:
+        if pipe:pipe.finish(abort=True)
+        raise
+    elapsed=time.perf_counter()-start
+    start=time.perf_counter()
+    try:
+        if pipe:
+            streamed=pipe.finish()
+            if (folder/'stop').exists():raise InterruptedError()
+            plan.update(codec=pipe.codec if streamed else 'x264',parallel=streamed,trial=pipe.trial)
+            path.write_text(json.dumps(plan))
+            video=pipe.output if streamed else encode(folder,720,'x264')
+        else:
+            video=encode(folder,720,plan.get('codec','x264'))
     except subprocess.CalledProcessError:
         if plan.get('codec')!='nvenc':raise
         video=encode(folder,720,'x264')

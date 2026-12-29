@@ -42,7 +42,7 @@ if mode=='adaptive':
 if eevee and hasattr(s,'eevee') and hasattr(s.eevee,'taa_render_samples'):
     s.eevee.taa_render_samples=8
 s.render.use_persistent_data=True
-if mode!='legacy':
+if mode not in ('legacy','sequence'):
     # This scene has neither compositor nodes nor video strips.
     s.render.use_compositing=False
     s.render.use_sequencer=False
@@ -56,7 +56,7 @@ s.render.fps=cfg['fps']
 s.view_settings.view_transform='Standard'
 s.world=b.data.worlds.new('Deep space')
 s.world.color=(.004,.009,.035)
-if mode!='legacy' and not eevee:
+if mode not in ('legacy','sequence') and not eevee:
     s.cycles.use_light_tree=False
     if hasattr(getattr(s.world,'cycles',None),'sampling_method'):s.world.cycles.sampling_method='NONE'
 b.ops.object.camera_add()
@@ -69,7 +69,7 @@ def material(hexcode):
     m=b.data.materials.new(hexcode)
     mats[hexcode]=m
     m.use_nodes=True
-    if mode!='legacy' and not eevee and hasattr(getattr(m,'cycles',None),'emission_sampling'):m.cycles.emission_sampling='NONE'
+    if mode not in ('legacy','sequence') and not eevee and hasattr(getattr(m,'cycles',None),'emission_sampling'):m.cycles.emission_sampling='NONE'
     nodes=m.node_tree.nodes
     link=m.node_tree.links.new
     def op(kind,a,c):
@@ -112,7 +112,7 @@ def empty(parent=None,pos=(0,0,0)):
 
 cache={}
 def obj(parent,pos,scale,color,kind='sphere',rot=(0,0,0)):
-    key=(kind,color) if mode in ('legacy','cached') else kind
+    key=(kind,color) if mode in ('legacy','cached','sequence') else kind
     if key not in cache:
         if kind=='sphere':b.ops.mesh.primitive_uv_sphere_add(segments=40,ring_count=20)
         elif kind=='rock':b.ops.mesh.primitive_ico_sphere_add(subdivisions=1)
@@ -127,7 +127,7 @@ def obj(parent,pos,scale,color,kind='sphere',rot=(0,0,0)):
     else:
         o=b.data.objects.new(str(kind),cache[key])
         s.collection.objects.link(o)
-        if mode not in ('legacy','cached'):
+        if mode not in ('legacy','cached','sequence'):
             o.material_slots[0].link='OBJECT'
             o.material_slots[0].material=material(color)
     o.parent=parent

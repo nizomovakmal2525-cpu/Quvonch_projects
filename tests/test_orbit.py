@@ -216,3 +216,42 @@ class Orbit(unittest.TestCase):
             agent.transfer(job,None)
             self.assertTrue(job['uploaded'])
             send.assert_called_once()
+
+    def test_rtx_trial_needs_speed_and_all_frames(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)
+            for i in range(30):(path/f'{i:04}.jpg').write_bytes(b'test')
+            for duration,minimum,expected in [(1,.99,True),(1,.98,False),(3,.99,False)]:
+                with patch.object(render,'encode'),patch.object(render,'metric',side_effect=[[minimum]+[1]*29,[.99]*30]),\
+                     patch.object(render.time,'perf_counter',side_effect=[0,duration,5,7]):
+                    self.assertEqual(render.codec_trial(path),expected)
+
+    def test_rtx_queue_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(agent,'ROOT',Path(tmp)),patch.object(agent,'jobs',[]),patch.object(agent,'stats',return_value=None):
+            with self.assertRaises(ValueError):agent.command(dict(action='add',mode='cloud',profile='rtx',color='mint'))
+            result=agent.command(dict(action='add',mode='gpu',profile='rtx',color='mint'))
+            self.assertTrue(result['ultraRTX'])
+            self.assertEqual(result['items'][0]['profile'],'rtx')
+            plan=dict(engine='sequence',codec='nvenc',profile='rtx',parallel=True,trial='passed',
+                      shots=render.settings(False,'mint')['shots'])
+            data=render.pro.summary(Path(tmp),plan,410,3.45)
+            payload=json.dumps(data).encode()
+            report,raw=orbit.unpack(b'QVP2'+len(payload).to_bytes(4,'big')+payload+b'mp4')
+            self.assertEqual(raw,b'mp4')
+            self.assertIn('Parallel MP4',orbit.render_message(report))
+
+    def test_rtx_incomplete_stream_falls_back(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(render,'settings',return_value=dict(width=1080,shots=[])),\
+             patch.object(render,'Pipeline') as pipeline,patch.object(render,'guarded_render') as draw,patch.object(render,'encode') as encode:
+            folder=Path(tmp)
+            for i in range(720):(folder/f'{i:04}.jpg').touch()
+            pipeline.return_value.finish.return_value=False
+            pipeline.return_value.trial='unavailable'
+            encode.return_value=folder/'x264.mp4'
+            encode.return_value.write_bytes(b'fallback')
+            video=render.render(folder,True,'mint','rtx')
+            self.assertEqual(draw.call_args.args[1]['engine'],'sequence')
+            self.assertEqual(video.read_bytes(),b'fallback')
+            encode.assert_called_once_with(folder,720,'x264')
+            self.assertFalse(json.loads((folder/'report.json').read_text())['parallel'])

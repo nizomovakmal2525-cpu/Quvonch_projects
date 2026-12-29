@@ -191,7 +191,7 @@ def work():
                     with LOCK:
                         items=list(jobs)
                     history=baseline(cfg,items)
-                    if profile not in ('ultra','pro'):
+                    if profile not in ('ultra','pro','rtx'):
                         sig=identity(cfg)
                         test=next((j for j in reversed(items) if j['status']=='tested'
                                    and j['report']['signature']==sig),None)
@@ -199,6 +199,7 @@ def work():
                     def live(row):
                         with LOCK:
                             if 'switch' in row:job.update(stage='legacy',switch=row['switch'])
+                            elif 'piped' in row:job.update(row)
                             else:job['sensors']=row
                     with pro.Monitor(folder,live):
                         video=render(folder,True,job['color'],profile,test and test['report'],
@@ -267,7 +268,7 @@ def command(body):
                 if durations:
                     item['last']=durations[max(durations)]
             items.append(item)
-    return dict(retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
+    return dict(ultraRTX=True,retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
 
 
 class Handler(BaseHTTPRequestHandler):

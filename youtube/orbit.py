@@ -103,9 +103,9 @@ def unpack(raw):
     size=int.from_bytes(raw[4:8],'big')
     if not 0<size<=4096:raise ValueError('Report size')
     data=json.loads(raw[8:8+size])
-    if data['engine'] not in ('legacy','cached','batch','adaptive','eevee') or data['codec'] not in ('x264','nvenc'):
+    if data['engine'] not in ('legacy','cached','batch','adaptive','eevee','sequence') or data['codec'] not in ('x264','nvenc'):
         raise ValueError('Invalid render mode')
-    if data['profile'] not in ('pro','ultra','turbo','balanced'):raise ValueError('Invalid profile')
+    if data['profile'] not in ('pro','ultra','turbo','balanced','rtx'):raise ValueError('Invalid profile')
     if not isinstance(data['peaks'],dict) or not isinstance(data['shots'],list) or len(data['shots'])!=6:
         raise ValueError('Invalid report')
     for n in [data.get('benchmarkSeconds',0),data['seconds'],data['encode'],data['measured'],data['reused'],data.get('switch') or 0,
@@ -121,6 +121,9 @@ def render_message(data):
     lines=['🎬 Gravity Lab · 720/720 · 30 s',f"{label} · {seconds//60} min {seconds%60} s · {data['profile']}",
            f"{data['engine']} / {data['codec']} · Kodlash {data['encode']} s",
            f"GPU maksimum · {peak.get('temp','—')} °C · {peak.get('mhz','—')} MHz · {peak.get('watts','—')} W"]
+    if data['profile']=='rtx':
+        lines[-2]=f"{data['engine']} / {data['codec']} · Renderdan keyin {data['encode']} s"
+        lines.append(f"Jami {round(data['seconds']+data['encode'],1)} s · "+('Parallel MP4' if data.get('parallel') else 'Oddiy MP4'))
     if data.get('benchmarkSeconds'):
         lines.append(f"Avtomatik sinov · {data['benchmarkSeconds']} s")
     if data.get('switch'):lines.append(f"Ultra rejimiga qaytdi · {data['switch']} kadrdan so‘ng")

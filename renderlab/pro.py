@@ -129,5 +129,7 @@ def summary(folder,plan,seconds,encoded):
         reused=plan.get('reused',0),measured=len(times),resumed=plan.get('resumed',False),slow=(folder/'slow').exists(),
         median=round(statistics.median(times.values()),3) if times else None,
         shots=[round(sum(t for k,t in times.items() if s['start']<=k<s['end']),2) for s in plan['shots']])
+    if plan.get('profile')=='rtx':
+        result.update(parallel=plan.get('parallel',False),trial=plan.get('trial','unavailable'))
     (folder/'report.json').write_text(json.dumps(result,indent=2))
     return result
