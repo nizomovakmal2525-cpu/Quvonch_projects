@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=25').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=26').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -75,9 +75,9 @@ function download(button,name,type){
   button.onclick=async e=>{
     e.preventDefault();
     if(button.dataset.busy)return;
-    const launcher=name==='films/Saturn-RTX.exe';
+    const launcher=name==='films/Saturn-Control.exe';
     const original=button.textContent;
-    if(launcher)button.textContent='Saturn-RTX.exe yuklanmoqda…';
+    if(launcher)button.textContent='Saturn-Control.exe yuklanmoqda…';
     button.dataset.busy='1';
     try{
       const reuse=name===selectedFile&&currentUrl;
@@ -87,16 +87,16 @@ function download(button,name,type){
       link.href=url;
       link.download=name.split('/').pop();
       link.click();
-      if(launcher)toast('Saturn-RTX.exe faylini oching. Render D diskda boshlanadi.');
+      if(launcher)toast('Saturn-Control.exe faylini oching. Render D diskda boshlanadi.');
       if(!reuse)setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch{toast('Faylni yuklab bo‘lmadi.');}
     finally{delete button.dataset.busy;if(launcher)button.textContent=original;}
   };
 }
 function saturnLink(){
-  const a=el('a','Saturn 3D · Windows uchun yuklab olish','detailTopic saturnLauncher');
-  a.title='Saturn-RTX.exe faylini oching. D diskka avtomatik chiqariladi va render boshlanadi.';
-  download(a,'films/Saturn-RTX.exe','application/octet-stream');
+  const a=el('a','Saturn 3D · Balanced / Ultra RTX ↓','detailTopic saturnLauncher');
+  a.title='Saturn-Control.exe faylini oching. 1 — Balanced, 2 — Ultra RTX. 10 soniyadan keyin Balanced avtomatik boshlanadi.';
+  download(a,'films/Saturn-Control.exe','application/octet-stream');
   return a;
 }
 const pad = n => String(n).padStart(2,'0');
@@ -1094,7 +1094,7 @@ for(const bar of document.querySelectorAll('.filmBar')){
   render.setAttribute('aria-haspopup','dialog');
   render.onclick=async()=>{
     video.pause();
-    try{(await import('./render-lab.js?v=7')).openLab(viewer,()=>catalog,refresh,saturnLink);}
+    try{(await import('./render-lab.js?v=8')).openLab(viewer,()=>catalog,refresh,saturnLink);}
     catch{toast('Render Studio ochilmadi');}
   };
   bar.append(render);

@@ -3,7 +3,7 @@ import bpy as b
 from math import sin,cos,pi
 from mathutils import Vector
 from pathlib import Path
-import sys,random,json,bisect
+import sys,random,json,bisect,time
 base=Path(sys.argv[sys.argv.index('--')+1])
 proof='--proof' in sys.argv
 clip='--clip' in sys.argv
@@ -32,6 +32,9 @@ if not test:
     if not chosen:raise RuntimeError('RTX 3050 OptiX unavailable')
     print('ULTRA RTX OPTIX',chosen,flush=True)
     s.cycles.device='GPU'
+    if hasattr(s.cycles,'denoising_use_gpu'):
+        s.cycles.denoising_use_gpu=True
+    print('GPU denoise requested:',getattr(s.cycles,'denoising_use_gpu',False),flush=True)
 s.world=b.data.worlds.new('Midnight')
 s.world.color=(.004,.009,.027)
 s.view_settings.view_transform='AgX'
@@ -233,6 +236,21 @@ else:
     s.frame_end=191 if clip else 7199
     s.render.filepath=str(base/'frames'/'####')
     s.render.frame_map_old=s.render.frame_map_new=100
-    def update(scene,*_):pose(scene.frame_current+1)
+    def update(scene,*_):
+        if not test:
+            while True:
+                try:
+                    status=json.loads((base/'temperature.json').read_text())
+                except (OSError,ValueError):
+                    status={}
+                if time.time()-status.get('time',0)>15:
+                    # Blender can swallow exceptions raised by frame handlers.
+                    print('Temperature monitor stopped',flush=True)
+                    import os
+                    os._exit(3)
+                if status.get('state')!='cool':break
+                time.sleep(.5)
+            if status['state']!='normal':time.sleep(.45)
+        pose(scene.frame_current+1)
     b.app.handlers.frame_change_pre.append(update)
     b.ops.render.render(animation=True)

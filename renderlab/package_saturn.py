@@ -40,15 +40,15 @@ def package(src,out):
     cues=json.loads((src/'times').read_text())
     with wave.open(str(src/'voice.wav')) as f:
         assert f.getnframes()==300*f.getframerate()
-    cmd=(ROOT/'Start.cmd').read_text().replace('agent.py pro.py','saturn.py saturn_scene.py words.ass times voice.wav agent.py pro.py')
+    cmd=(ROOT/'Start.cmd').read_text().replace('agent.py pro.py','saturn.py resources.py saturn_scene.py words.ass times voice.wav agent.py pro.py')
     cmd=cmd.replace('Agent ishga tushmoqda. Ulangach bu oynani ochiq qoldiring.','Saturn 3D - 7200 kadr. Oynani ochiq qoldiring.')
-    cmd=cmd.replace('-u agent.py','-u saturn.py').replace('exit /b 0','pause\nexit /b 0')
+    cmd=cmd.replace('4.9.9.5 Ultra RTX','Balanced + Ultra RTX').replace('-u agent.py','-u saturn.py').replace('exit /b 0','pause\nexit /b 0')
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
         z.writestr('Start.cmd',cmd.replace('\n','\r\n'))
         z.writestr('D-drive.txt','D:/QuvonchRender/Saturn')
         z.writestr('words.ass',captions(cues))
         z.writestr('README.txt','D diskka chiqaring. Blender 4.3+ va RTX 3050 talab qilinadi. Start.cmd ni oching. Toxtasa yana oching. D:/QuvonchRender/Renders/Saturn-RTX-v1 katalogiga saqlaydi. Shifrlangan nusxa Long bolimiga yuboriladi. YouTube ga yuborilmaydi.')
-        for file in ['render.py','pro.py','media.pem','agent.py','gravity.py','shots.json','saturn.py','saturn_scene.py']:
+        for file in ['resources.py','render.py','pro.py','media.pem','agent.py','gravity.py','shots.json','saturn.py','saturn_scene.py']:
             z.write(ROOT/file,file)
         for file in ['times','voice.wav']:z.write(src/file,file)
 

@@ -83,3 +83,26 @@ jobs:
           if ($LASTEXITCODE) { throw 'launcher' }
           $path=(Get-Content D:\QuvonchRender\fixture.txt).Trim()
           if (!$path.StartsWith('D:\QuvonchRender\Temp\Saturn-') -or (Test-Path $path)) { throw 'extraction or cleanup failed' }
+  saturn-cpu:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            renderlab
+            tests
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Thermal controller tests
+        run: python tests/test_saturn_limits.py
+      - name: Check Windows job cap and child processes in both profiles
+        working-directory: renderlab
+        shell: pwsh
+        run: |
+          foreach ($mode in @('BALANCED','ULTRA')) {
+            python -c "import resources as r, subprocess, sys; m=r.$mode; how=r.cpu_limit(m); print(m.name,how); assert how=='job' or how.startswith('affinity:'); subprocess.check_call([sys.executable,'-c','print(sum(range(500000)))'])"
+            if ($LASTEXITCODE) { throw 'CPU controller failed' }
+          }

@@ -1,6 +1,7 @@
 """One local, resumable Saturn master. No YouTube dispatch."""
 import json,os,shutil,subprocess,time,uuid
 from pathlib import Path
+from resources import select,cpu_limit,Monitor
 from agent import upload,dispatch,wait_for_import
 from render import BASE,blender,blender_env,ffmpeg,Pipeline,video_args
 N=7200
@@ -37,40 +38,50 @@ def run():
     final=folder/'Saturn-1080p.mp4'
     small=folder/'Saturn-Studio.mp4'
     os.chdir(BASE)
+    mode=select()
+    limiter=cpu_limit(mode)
+    threads=mode.threads()
+    print(mode.name, 'CPU',str(mode.percent)+'%' if limiter=='job' else limiter)
+    print(f'GPU {mode.warm} C: sekinlashadi, {mode.stop} C: pauza, {mode.resume} C: davom etadi')
+    os.environ['OMP_NUM_THREADS']=str(threads)
+    os.environ['QV_THREADS']=str(threads)
     def ff(*args):
-        subprocess.run([ffmpeg(),'-hide_banner','-nostdin','-v','error','-y','-xerror',*map(str,args)],check=True)
+        subprocess.run([ffmpeg(),'-hide_banner','-nostdin','-v','error','-y','-xerror','-filter_threads',str(threads),'-threads',str(threads),*map(str,args)],check=True)
     if not final.exists():
         if not blender():raise RuntimeError('Blender topilmadi')
         ff('-f','lavfi','-i','color=size=320x180:rate=24','-vf','ass=words.ass','-frames:v','1','-f','null','-')
         start=next((i for i in range(N) if not valid(frames/f'{i:04}.jpg')),N)
         if shutil.disk_usage(folder).free < (N-start)*1500000+2200000000:
             raise RuntimeError('D diskda joy yetarli emas')
-        print('Ultra RTX / OptiX / 1920 x 1080 / 24 fps')
+        print(mode.name,'/ OptiX / 1920 x 1080 / 24 fps')
         print('Davom etish',start,'/',N)
         then=time.monotonic()
         pipe=Pipeline(frames,N,lambda _:None)
         pipe.max_bytes=600000000
-        pipe.filters=['-vf','ass=words.ass']
-        pipe.thread.start()
+        pipe.filters=['-threads',str(threads),'-vf','ass=words.ass']
+        monitor=Monitor(folder,mode)
         try:
-            if start<N:
-                with (folder/'render.log').open('ab') as log:
-                    with subprocess.Popen([blender(),'-b','--factory-startup','--python-exit-code','1',
-                         '-P',str(BASE/'saturn_scene.py'),'--',str(folder),str(start)],
-                         env=blender_env(),stdout=log,stderr=log) as proc:
-                        try:
-                            i=start
-                            while proc.poll() is None:
-                                while i<N and valid(frames/f'{i:04}.jpg'):i+=1
-                                print(f'Kadr {i}/{N}   {int(time.monotonic()-then)} s',end='\r',flush=True)
-                                time.sleep(2)
-                        except BaseException:
-                            proc.terminate()
-                            raise
-                        if proc.returncode:raise RuntimeError('OptiX / Blender: '+str(folder/'render.log'))
+            with monitor:
+                pipe.thread.start()
+                if start<N:
+                    with (folder/'render.log').open('ab') as log:
+                        with subprocess.Popen([blender(),'-b','-t',str(threads),'--factory-startup','--python-exit-code','1',
+                             '-P',str(BASE/'saturn_scene.py'),'--',str(folder),str(start)],
+                             env=blender_env(),stdout=log,stderr=log) as proc:
+                            try:
+                                i=start
+                                while proc.poll() is None:
+                                    if monitor.error:raise monitor.error
+                                    while i<N and valid(frames/f'{i:04}.jpg'):i+=1
+                                    print(f'Kadr {i}/{N}   {int(time.monotonic()-then)} s   {monitor.message}   ',end='\r',flush=True)
+                                    time.sleep(2)
+                            except BaseException:
+                                proc.terminate()
+                                raise
+                            if proc.returncode:raise RuntimeError('OptiX / Blender: '+str(folder/'render.log'))
             if not all(valid(frames/f'{i:04}.jpg') for i in range(N)):raise RuntimeError('Kadrlar yetishmayapti')
         except BaseException:
-            pipe.finish(abort=True)
+            if pipe.thread.ident is not None:pipe.finish(abort=True)
             raise
         print('7200/7200')
         parallel=pipe.finish()
@@ -82,13 +93,14 @@ def run():
            '-movflags','+faststart','-t','300',temp)
         ff('-i',temp,'-map','0:v','-map','0:a','-f','null','-')
         temp.replace(final)
-        (folder/'report.json').write_text(json.dumps(dict(frames=N,profile='Ultra RTX',backend='OPTIX',
+        (folder/'report.json').write_text(json.dumps(dict(frames=N,profile=mode.name,backend='OPTIX' if start<N else 'cached',
+            cpuLimit=mode.percent,limiter=limiter,threads=threads,peakGPU=monitor.load,peakTemp=monitor.peak,coolingPauses=monitor.pauses,
             resumedAt=start,elapsed=time.monotonic()-then,parallel=parallel,codec=pipe.codec if parallel else 'x264',
             nvencTrial=pipe.trial),indent=2))
     print('Asl video:',final)
     if not small.exists():
         tmp=folder/'studio.tmp.mp4'
-        ff('-i',final,'-vf','scale=1280:720:flags=lanczos','-c:v','libx264','-preset','fast','-crf','17',
+        ff('-i',final,'-vf','scale=1280:720:flags=lanczos','-c:v','libx264','-threads',str(threads),'-preset','fast','-crf','17',
            '-maxrate','1350k','-bufsize','1900k','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',tmp)
         if tmp.stat().st_size>60000000:raise RuntimeError('Studio fayl hajmi')
         tmp.replace(small)

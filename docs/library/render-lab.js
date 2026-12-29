@@ -69,8 +69,8 @@ export function openLab(guest,catalog,refresh,saturnLink){
   if(saturnLink){
     const launch=document.createElement('div');
     launch.className='saturnCard';
-    launch.append(text('strong','Saturn · Ultra RTX · 5:00'),
-      text('p','Saturn-RTX.exe faylini oching. D diskda render boshlanadi. Tayyor video Long bo‘limiga yuboriladi.'),
+    launch.append(text('strong','Saturn · 1080p · 5:00'),
+      text('p','Saturn-Control.exe faylini oching. 1 — Balanced (CPU 35%), 2 — Ultra RTX (CPU 65%). 10 soniyadan keyin Balanced boshlanadi. Ikkala rejimda ham 1080p, 24 fps. Tayyor video Long bo‘limiga yuboriladi.'),
       saturnLink());
     box.querySelector('section').before(launch);
   }

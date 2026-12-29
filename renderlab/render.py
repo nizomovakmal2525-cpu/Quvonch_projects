@@ -108,12 +108,13 @@ def codec_trial(folder):
             frame=folder/f'{i:04}.jpg'
             shutil.copyfile(frame,source/frame.name)
         results={}
-        for name in ('hq','x264'):
+        reference='stream' if os.getenv('QV_THREADS') else 'x264'
+        for name in ('hq',reference):
             start=time.perf_counter()
             video=encode(source,30,name)
             duration=time.perf_counter()-start
             results[name]=(duration,metric(source,video))
-        nv,ref=results['hq'],results['x264']
+        nv,ref=results['hq'],results[reference]
         return nv[0]<ref[0] and all(a>=b for a,b in zip(nv[1],ref[1]))
 
 
@@ -157,6 +158,8 @@ class Pipeline:
             mode='hq' if self.codec=='nvenc' else 'stream'
             args=[ffmpeg(),'-v','error','-nostdin','-y','-xerror','-progress','pipe:1','-f','image2pipe','-framerate','24',
                   '-c:v','mjpeg','-i','pipe:0',*self.filters,*video_args(mode,self.count,self.output)]
+            if os.getenv('QV_THREADS'):
+                args[1:1]=['-filter_threads','1','-threads','1']
             progress=self.folder/'encode.progress'
             with (self.folder/'encode.log').open('ab') as log,progress.open('wb') as status:
                 self.process=subprocess.Popen(args,stdin=subprocess.PIPE,stderr=log,stdout=status,
