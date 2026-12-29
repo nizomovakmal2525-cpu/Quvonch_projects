@@ -527,12 +527,35 @@ def redraw(store,state,uid):
     print('::notice::Updated library animation with previously saved voice')
 
 
+def chapter_audio(store, uid):
+    """Resume a private long-form narration without queueing a public release."""
+    if not UUID.fullmatch(uid):
+        raise ValueError('Expected chapter project ID')
+    path='chapters/'+uid+'.bin'
+    project=json.loads(store.read(path))
+
+    class Checkpoints:
+        read=store.read
+        write=store.write
+
+        def save(self, data):
+            store.write(path,json.dumps(data).encode())
+
+    os.environ['VIBI_API_KEY']=api_key()
+    v=Vibi()
+    for chapter in project['chapters']:
+        if not chapter.get('cached'):
+            voice(Checkpoints(),project,chapter,v)
+
+
 def main():
     start=time.monotonic()
     auth=json.loads(os.environ.pop('YOUTUBE_OAUTH_JSON'))
     worker=json.loads(SealedBox(recipient(auth['refresh_token'],TRANSPORT)).decrypt(
         Path('youtube/worker.sealed').read_bytes()))
     store=Films(worker['sync'])
+    if os.getenv('MODE')=='chapter-audio':
+        return chapter_audio(store,os.environ['REDRAW_ID'])
     state=store.load()
     if os.getenv('MODE') in ('orbit-import','orbit-cloud'):
         import orbit
