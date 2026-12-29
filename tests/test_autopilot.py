@@ -54,6 +54,22 @@ class Autopilot(unittest.TestCase):
             with self.assertRaises(prod.Hold):
                 prod.validate(dict(s,seconds=60,ratio='9:16'))
 
+    def test_duration_shelves(self):
+        rows=[dict(src=str(i),digest=str(i),seconds=n) for i,n in enumerate([120,120.01,300,50])]
+        self.s['jobs']['manual']=dict(status='queued',settings=dict(seconds=300,publish='auto'))
+        self.c.update(format='long',mode='random')
+        a.recount(self.s,rows,{}, {'2'})
+        self.assertEqual(self.p['stocks'],dict(short=2,long=1))
+        self.assertEqual((self.p['stock'],self.p['pending']),(1,1))
+        a.prioritize(rows,self.p)
+        self.assertEqual([r['src'] for r in rows if r.get('_rank',0) is not None],['1','2'])
+        self.c.update(format='short')
+        a.recount(self.s,rows,{}, {'2'})
+        self.assertEqual((self.p['stock'],self.p['pending']),(2,0))
+        self.c.update(format='mix')
+        a.prioritize(rows,self.p)
+        self.assertTrue(all('_rank' not in r for r in rows))
+
     def test_mixed_formats(self):
         self.c.update(format='mix',count=2)
         self.assertEqual(a.plan(self.s,self.now)['settings']['seconds'],55)

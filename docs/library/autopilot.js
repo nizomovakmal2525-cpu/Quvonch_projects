@@ -28,6 +28,7 @@ export function setup(vault,catalog,uploaded,films){
     body.replaceChildren();
     const metrics=node('div','','pilotMetrics');
     body.append(metrics);
+    if(p.stocks?.short!=null)body.append(node('p','Yuklashga tayyor   ·   Shorts '+p.stocks.short+'   /   Long '+p.stocks.long));
     for(const [label,value] of [['Bugun tayyor',p.created],['YouTube’ga yuborildi',p.uploaded],['Zaxira',p.stock],['Qo‘lda navbatda',p.pending]]){
       const item=node('div',label);
       item.append(node('strong',fmt(value)));
@@ -60,7 +61,7 @@ export function setup(vault,catalog,uploaded,films){
       label.prepend(el);
       box.append(label);
     }
-    const formats={short:'Shorts · ≈55 s',long:'Uzun · ≈180 s',mix:'Navbat bilan · ≈55 s va ≈180 s'};
+    const formats={short:'Shorts · ≈55 s',long:'Long · ≈180 s',mix:'Navbat bilan · ≈55 s va ≈180 s'};
     if(guest){
       production.append(node('p',c.engine==='opAuto'?'Gemini · 77 usul':'Gemini · 5 uslub'));
       production.append(node('p',formats[c.format||'short']));
@@ -96,6 +97,7 @@ export function setup(vault,catalog,uploaded,films){
     calendar.onclick=()=>{dialog.close();document.getElementById('autoOpen').click();};
     queue.append(calendar);
     let manual=[...(c.manual||[])];
+    queue.append(node('p','AI yaratish yoqilganda tasodifiy va Smart AI navbatlari tanlangan formatdan oladi. Aralash rejim ikkala kutubxonadan, qo‘lda tanlash esa siz belgilagan ro‘yxatdan foydalanadi.'));
     if(guest)queue.append(node('p',modes[c.mode]));
     else{
       const select=document.createElement('select');
@@ -117,7 +119,7 @@ export function setup(vault,catalog,uploaded,films){
         list.replaceChildren();
         for(const r of pool){
           const pos=manual.indexOf(r.src);
-          const label=node('label',(pos<0?'':(pos+1)+'. ')+r.title);
+          const label=node('label',(Number(r.seconds)>120?'Long · ':'Shorts · ')+(pos<0?'':(pos+1)+'. ')+r.title);
           const input=Object.assign(document.createElement('input'),{type:'checkbox',checked:pos>=0});
           input.onchange=()=>{if(input.checked)manual.push(r.src);else manual.splice(pos,1);render();explain();};
           label.prepend(input);list.append(label);

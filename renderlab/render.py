@@ -129,6 +129,8 @@ class Pipeline:
         self.ok=False
         self.codec='x264'
         self.trial='unavailable'
+        self.filters=[]
+        self.max_bytes=50_000_000
 
     def read(self,i):
         path=self.folder/f'{i:04}.jpg'
@@ -154,7 +156,7 @@ class Pipeline:
             if self.cancel.is_set():return
             mode='hq' if self.codec=='nvenc' else 'stream'
             args=[ffmpeg(),'-v','error','-nostdin','-y','-xerror','-progress','pipe:1','-f','image2pipe','-framerate','24',
-                  '-c:v','mjpeg','-i','pipe:0',*video_args(mode,self.count,self.output)]
+                  '-c:v','mjpeg','-i','pipe:0',*self.filters,*video_args(mode,self.count,self.output)]
             progress=self.folder/'encode.progress'
             with (self.folder/'encode.log').open('ab') as log,progress.open('wb') as status:
                 self.process=subprocess.Popen(args,stdin=subprocess.PIPE,stderr=log,stdout=status,
@@ -166,7 +168,7 @@ class Pipeline:
                 success=self.process.wait(timeout=90)==0
             counts=re.findall(rb'(?m)^frame=(\d+)',progress.read_bytes())
             self.ok=bool(success and counts and int(counts[-1])==self.count
-                         and 0<self.output.stat().st_size<50_000_000)
+                         and 0<self.output.stat().st_size<self.max_bytes)
         except (OSError,subprocess.SubprocessError,ValueError):
             self.ok=False
         finally:

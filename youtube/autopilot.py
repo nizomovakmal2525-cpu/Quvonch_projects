@@ -59,16 +59,22 @@ def learn(rows,stats,rivals):
     return dict(best=[title for _,title in sorted(best,reverse=True)[:10]],trends=trends,weights=dict(weights))
 
 
+def shelf(row):
+    return 'long' if float(row.get('seconds') or 0)>120 else 'short'
+
+
 def prioritize(rows,pilot):
     cfg=pilot.get('config',DEFAULT)
-    if cfg['mode']=='random':
-        return
+
     order={src:i for i,src in enumerate(cfg['manual'])}
     signals=pilot.get('signals',{})
     for row in rows:
+        row.pop('_rank',None)
         if cfg['mode']=='manual':
             row['_rank']=order.get(row['src'])
-        else:
+        elif cfg.get('enabled') and cfg.get('format','short') not in ('mix',shelf(row)):
+            row['_rank']=None
+        elif cfg['mode']=='smart':
             tokens=words(row['title'])
             related=sum(len(tokens & words(t)) for t in signals.get('best',[])+signals.get('trends',[]))
             row['_rank']=-signals.get('weights',{}).get(category(row),0)-related
@@ -104,10 +110,10 @@ def budget(state,c,amount,day):
     return ''
 
 
-def inventory(rows,ledger,checked):
+def inventory(rows,ledger,checked,kind="mix"):
     taken={r['digest'] for r in ledger.values()}
     taken.update(r['digest'] for r in rows if r['src'] in checked)
-    return len({r['digest'] for r in rows if r['src'] not in ledger and r['digest'] not in taken})
+    return len({r['digest'] for r in rows if kind in ('mix',shelf(r)) and r['src'] not in ledger and r['digest'] not in taken})
 
 
 def reason(state,now):
@@ -172,6 +178,17 @@ def style_stats(rows,ledger,stats):
     return totals
 
 
+def recount(state,rows,ledger,checked):
+    p=state['pilot']
+    c=p['config']
+    mode=c.get('format','short')
+    p['stocks']={k:inventory(rows,ledger,checked,k) for k in ('short','long')}
+    p['stock']=inventory(rows,ledger,checked,mode)
+    p['pending']=sum(j['status'] in ('working','queued','review','paused')
+                     and not j.get('pilotDay') and j['settings'].get('publish')=='auto'
+                     and mode in ('mix',shelf(j['settings'])) for j in state['jobs'].values())
+
+
 def snapshot(store,state,rows,ledger,checked):
     p=state.setdefault('pilot',{})
     c=settings(store.sync)
@@ -181,9 +198,7 @@ def snapshot(store,state,rows,ledger,checked):
     if (c.get('changed',0),c.get('version',''))<(old.get('changed',0),old.get('version','')):
         raise ValueError('stale')
     p['config']=c
-    p['stock']=inventory(rows,ledger.state,checked)
-    p['pending']=sum(j['status'] in ('working','queued','review','paused') and j['settings']['publish']=='auto'
-                     and not j.get('pilotDay') for j in state['jobs'].values())
+    recount(state,rows,ledger.state,checked)
     try:
         raw=base64.b64decode(ledger.request('?ref=youtube-state',file='analytics.bin')['content'])
         key=hashlib.sha256(('youtube-analytics:'+store.sync).encode()).digest()
@@ -219,6 +234,7 @@ def report(state,ledger,now):
 
 def public(p):
     return {**{k:p[k] for k in ('stock','pending','created','uploaded','updated','day','best')},
+        'stocks':p.get('stocks',{}),
         'config':{**{k:p['config'].get(k,'short') for k in ('enabled','count','start','target','mode','format')},
                   'engine':p['config'].get('engine','auto')},
         'history':{d:{k:v[k] for k in ('stock','created','uploaded')} for d,v in p['history'].items()}}

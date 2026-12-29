@@ -554,6 +554,9 @@ def main():
     worker=json.loads(SealedBox(recipient(auth['refresh_token'],TRANSPORT)).decrypt(
         Path('youtube/worker.sealed').read_bytes()))
     store=Films(worker['sync'])
+    if os.getenv('MODE')=='saturn-import':
+        import saturn_import
+        return saturn_import.finish(store,worker,os.environ['REDRAW_ID'])
     if os.getenv('MODE')=='chapter-audio':
         return chapter_audio(store,os.environ['REDRAW_ID'])
     state=store.load()
@@ -645,9 +648,7 @@ def main():
                 store.save(state)
     if active:
         # Recount eligible rows after manual work. Only one automatic order in flight.
-        p['stock']=pilot.inventory(library.rows+[r for r in state['rows'] if r.get('eligible')],ledger.state,checked)
-        p['pending']=sum(j['status'] in ('working','queued','review','paused') and j['settings']['publish']=='auto'
-                         and not j.get('pilotDay') for j in state['jobs'].values())
+        pilot.recount(state,library.rows+[r for r in state['rows'] if r.get('eligible')],ledger.state,checked)
         while p['config']['enabled'] and time.monotonic()-start<2700 and len(seen)<20:
             now=datetime.now(pilot.TZ)
             j=next((j for j in state['jobs'].values() if j.get('pilotDay') and j['status'] not in STOP),None)
@@ -665,7 +666,7 @@ def main():
                     break
                 process(store,state,j,j['command'],v,[r['title'] for r in library.rows])
                 if j['status']=='ready':
-                    p['stock']+=1
+                    pilot.recount(state,library.rows+[r for r in state['rows'] if r.get('eligible')],ledger.state,checked)
             except Exception as exc:
                 if j['status']=='ready':
                     raise

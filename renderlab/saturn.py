@@ -1,0 +1,98 @@
+"""One local, resumable Saturn master. No YouTube dispatch."""
+import json,os,shutil,subprocess,time,uuid
+from pathlib import Path
+from agent import upload,dispatch,wait_for_import
+from render import BASE,blender,blender_env,ffmpeg,Pipeline,video_args
+N=7200
+
+def valid(path):
+    if not path.exists() or path.stat().st_size<1024:return False
+    with path.open('rb') as fp:
+        fp.seek(-2,2)
+        return fp.read()==bytes([255,217])
+
+def sync(folder,video):
+    ticket=folder/'upload.json'
+    job=json.loads(ticket.read_text()) if ticket.exists() else {}
+    if job.get('ready'):
+        print('Kutubxonaga yuklangan',job['id'])
+        return
+    if not job:
+        uid=str(uuid.uuid4())
+        upload(uid,video)
+        job={'id':uid}
+        ticket.write_text(json.dumps(job))
+    dispatch(job['id'],'saturn-import','mint')
+    print('GitHub Actions orqali Long kutubxonasiga yuborildi',job['id'])
+    wait_for_import(job['id'])
+    job['ready']=True
+    ticket.write_text(json.dumps(job))
+    print('Tayyor. Long kutubxonasini yangilang.')
+
+def run():
+    folder=Path(os.environ['QV_ROOT'])/'Renders'/'Saturn-RTX-v1'
+    frames=folder/'frames'
+    frames.mkdir(exist_ok=True,parents=True)
+    shutil.copyfile(BASE/'times',folder/'times')
+    final=folder/'Saturn-1080p.mp4'
+    small=folder/'Saturn-Studio.mp4'
+    os.chdir(BASE)
+    def ff(*args):
+        subprocess.run([ffmpeg(),'-hide_banner','-nostdin','-v','error','-y','-xerror',*map(str,args)],check=True)
+    if not final.exists():
+        if not blender():raise RuntimeError('Blender topilmadi')
+        ff('-f','lavfi','-i','color=size=320x180:rate=24','-vf','ass=words.ass','-frames:v','1','-f','null','-')
+        start=next((i for i in range(N) if not valid(frames/f'{i:04}.jpg')),N)
+        if shutil.disk_usage(folder).free < (N-start)*1500000+2200000000:
+            raise RuntimeError('D diskda joy yetarli emas')
+        print('Ultra RTX / OptiX / 1920 x 1080 / 24 fps')
+        print('Davom etish',start,'/',N)
+        then=time.monotonic()
+        pipe=Pipeline(frames,N,lambda _:None)
+        pipe.max_bytes=600000000
+        pipe.filters=['-vf','ass=words.ass']
+        pipe.thread.start()
+        try:
+            if start<N:
+                with (folder/'render.log').open('ab') as log:
+                    with subprocess.Popen([blender(),'-b','--factory-startup','--python-exit-code','1',
+                         '-P',str(BASE/'saturn_scene.py'),'--',str(folder),str(start)],
+                         env=blender_env(),stdout=log,stderr=log) as proc:
+                        try:
+                            i=start
+                            while proc.poll() is None:
+                                while i<N and valid(frames/f'{i:04}.jpg'):i+=1
+                                print(f'Kadr {i}/{N}   {int(time.monotonic()-then)} s',end='\r',flush=True)
+                                time.sleep(2)
+                        except BaseException:
+                            proc.terminate()
+                            raise
+                        if proc.returncode:raise RuntimeError('OptiX / Blender: '+str(folder/'render.log'))
+            if not all(valid(frames/f'{i:04}.jpg') for i in range(N)):raise RuntimeError('Kadrlar yetishmayapti')
+        except BaseException:
+            pipe.finish(abort=True)
+            raise
+        print('7200/7200')
+        parallel=pipe.finish()
+        if not parallel:
+            print('MP4 qayta kodlanmoqda')
+            ff('-framerate','24','-i',frames/'%04d.jpg',*pipe.filters,*video_args('stream',N,pipe.output))
+        temp=folder/'master.tmp.mp4'
+        ff('-i',pipe.output,'-i',BASE/'voice.wav','-c:v','copy','-c:a','aac','-b:a','128k','-ar','44100',
+           '-movflags','+faststart','-t','300',temp)
+        ff('-i',temp,'-map','0:v','-map','0:a','-f','null','-')
+        temp.replace(final)
+        (folder/'report.json').write_text(json.dumps(dict(frames=N,profile='Ultra RTX',backend='OPTIX',
+            resumedAt=start,elapsed=time.monotonic()-then,parallel=parallel,codec=pipe.codec if parallel else 'x264',
+            nvencTrial=pipe.trial),indent=2))
+    print('Asl video:',final)
+    if not small.exists():
+        tmp=folder/'studio.tmp.mp4'
+        ff('-i',final,'-vf','scale=1280:720:flags=lanczos','-c:v','libx264','-preset','fast','-crf','17',
+           '-maxrate','1350k','-bufsize','1900k','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',tmp)
+        if tmp.stat().st_size>60000000:raise RuntimeError('Studio fayl hajmi')
+        tmp.replace(small)
+    sync(folder,small)
+
+if __name__=='__main__':
+    run()

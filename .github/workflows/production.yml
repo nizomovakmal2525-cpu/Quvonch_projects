@@ -1,5 +1,5 @@
 name: Studio video production
-run-name: ${{ (inputs.mode == 'orbit-import' || inputs.mode == 'orbit-cloud') && format('Gravity Lab {0}', inputs.redraw_id) || 'Studio video production' }}
+run-name: ${{ (inputs.mode == 'saturn-import' || inputs.mode == 'orbit-import' || inputs.mode == 'orbit-cloud') && format('Gravity Lab {0}', inputs.redraw_id) || 'Studio video production' }}
 on:
   schedule:
     - cron: '7,17,27,37,47,57 * * * *'
@@ -28,7 +28,7 @@ on:
       mode:
         description: Check connections or process owner orders
         type: choice
-        options: [check, queue, sample-audio, samples, news-samples, book-samples, watercolor-samples, impasto-samples, urban-samples, sync-samples, caption-samples, camera-sample, acting-sample, sound-sample, quality-sample, story-check, style-check, scene-check, orbit-plan, orbit-import, orbit-cloud, redraw, chapter-audio]
+        options: [check, queue, sample-audio, samples, news-samples, book-samples, watercolor-samples, impasto-samples, urban-samples, sync-samples, caption-samples, camera-sample, acting-sample, sound-sample, quality-sample, story-check, style-check, scene-check, orbit-plan, orbit-import, orbit-cloud, redraw, chapter-audio, saturn-import]
         default: check
 permissions:
   contents: write

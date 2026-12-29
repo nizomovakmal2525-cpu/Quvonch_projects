@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video kutubxonasi · Quvonch Studio</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <link rel="stylesheet" href="production.css?v=13">
 <link rel="stylesheet" href="autopilot.css?v=1">
 <link rel="stylesheet" href="rivals.css?v=1">
@@ -29,12 +29,15 @@
     <div class="line"><h1>Kutubxona <small id="count"></small></h1><button hidden id="statsOpen" aria-haspopup="dialog" aria-controls="stats"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16M6 16V9m6 7V4m6 12v-5"/></svg>Statistika</button><button class="square" id="refresh" title="Yangilash" aria-label="Yangilash"><i data-icon="rotate-cw"></i></button></div>
     <div hidden class="filmBar"><button class="filmOpen" aria-haspopup="dialog">▷ Video yaratish</button><button class="filmTen" hidden>+ 10 ta video</button><button class="methodsOpen" aria-haspopup="dialog" hidden>Usullar · 77</button></div>
     <div class="research"><button class="ideaOpen" aria-haspopup="dialog" aria-controls="ideas"><span>✦</span> AI G‘oyalar <span>↗</span></button><button class="rivalOpen" aria-haspopup="dialog">Raqobatchilar ↗</button><button class="pilotOpen" aria-haspopup="dialog">✦ AI Autopilot</button></div>
+    <div class="shelves" role="group" aria-label="Kutubxona davomiyligi">
+      <button id="shortShelf" aria-pressed="true">Shorts <small></small></button>
+      <button id="longShelf" aria-pressed="false">Long <small></small></button>
+    </div>
     <button id="chooseTopic" class="topicButton" aria-haspopup="dialog" aria-controls="topics">Kategoriyalar</button>
     <div class="search"><i data-icon="search"></i><input type="search" id="query" aria-label="Video qidirish" placeholder="Video qidirish…"><button id="filter" aria-expanded="false" aria-controls="filters" title="Filtrlar" aria-label="Filtrlar"><i data-icon="sliders-horizontal"></i></button></div>
     <div id="filters" hidden>
       <label>To‘plam<select id="pack"><option value="">Barchasi</option></select></label>
       <label>Video tili<select id="lang"><option value="">Barchasi</option><option value="en">Inglizcha</option><option value="uz">O‘zbekcha</option><option value="ru">Ruscha</option></select></label>
-      <label>Tur<select id="durationKind"><option value="">Barchasi</option><option value="short">Shorts</option><option value="long">Uzun video</option></select></label>
       <label>Uslub<select id="styleKind"><option value="">Barchasi</option></select></label>
       <button id="reset">Filtrlarni tozalash</button>
     </div>
@@ -152,5 +155,5 @@
   </div>
   <div id="statsContent" aria-live="polite"></div>
 </dialog>
-<script src="app.js?v=44" defer></script>
+<script src="app.js?v=45" defer></script>
 </body></html>
