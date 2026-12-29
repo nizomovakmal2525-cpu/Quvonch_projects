@@ -12,7 +12,7 @@ def valid(path):
         fp.seek(-2,2)
         return fp.read()==bytes([255,217])
 
-def sync(folder,video):
+def sync(folder,video,episode=None):
     ticket=folder/'upload.json'
     job=json.loads(ticket.read_text()) if ticket.exists() else {}
     if job.get('ready'):
@@ -20,7 +20,7 @@ def sync(folder,video):
         return
     if not job:
         uid=str(uuid.uuid4())
-        upload(uid,video)
+        upload(uid,video,{'expedition':episode} if episode else None)
         job={'id':uid}
         ticket.write_text(json.dumps(job))
     dispatch(job['id'],'saturn-import','mint')
@@ -30,16 +30,22 @@ def sync(folder,video):
     ticket.write_text(json.dumps(job))
     print('Tayyor. Long kutubxonasini yangilang.')
 
-def run():
-    folder=Path(os.environ['QV_ROOT'])/'Renders'/'Saturn-RTX-v1'
+def run(name='Saturn',episode=None,settings=None):
+    folder=Path(os.environ['QV_ROOT'])/'Renders'/f'{name}-RTX-v1'
     frames=folder/'frames'
     frames.mkdir(exist_ok=True,parents=True)
+    if episode:
+        (folder/'episode').write_text(str(episode))
+        for asset in ['times','words.ass','voice.wav']:
+            shutil.copyfile(BASE/f'{episode}-{asset}',BASE/asset)
     shutil.copyfile(BASE/'times',folder/'times')
-    final=folder/'Saturn-1080p.mp4'
-    small=folder/'Saturn-Studio.mp4'
+    final=folder/f'{name}-1080p.mp4'
+    small=folder/f'{name}-Studio.mp4'
     os.chdir(BASE)
-    mode=select()
-    limiter=cpu_limit(mode)
+    if settings:mode,limiter=settings
+    else:
+        mode=select()
+        limiter=cpu_limit(mode)
     threads=mode.threads()
     print(mode.name, 'CPU',str(mode.percent)+'%' if limiter=='job' else limiter)
     print(f'GPU {mode.warm} C: sekinlashadi, {mode.stop} C: pauza, {mode.resume} C: davom etadi')
@@ -104,7 +110,10 @@ def run():
            '-maxrate','1350k','-bufsize','1900k','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',tmp)
         if tmp.stat().st_size>60000000:raise RuntimeError('Studio fayl hajmi')
         tmp.replace(small)
-    sync(folder,small)
+    if episode:
+        # Release only generated intermediate JPEGs once both MP4 files exist.
+        for i in range(N):(frames/f'{i:04}.jpg').unlink(missing_ok=True)
+    sync(folder,small,episode)
 
 if __name__=='__main__':
     run()

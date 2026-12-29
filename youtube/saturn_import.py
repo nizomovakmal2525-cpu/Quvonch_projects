@@ -6,12 +6,23 @@ from orbit import read_upload
 
 SOURCE='c82c3c6c-a4a1-4490-b7bc-7b69a985323b'
 
+def split_source(data):
+    # Legacy Saturn uses the MP4 directly. Only accept the five fixed narration IDs.
+    if not data.startswith(b'QVP2'):
+        return SOURCE,data
+    import json
+    size=int.from_bytes(data[4:8],'big')
+    if not 0<size<=128:raise ValueError('Invalid render header')
+    number=json.loads(data[8:8+size])['expedition']
+    if type(number)!=int or not 1<=number<=5:raise ValueError('Unknown expedition')
+    return str(uuid.uuid5(uuid.NAMESPACE_URL,f'quvonchstudio/expeditions/2026/v1/{number}')),data[8+size:]
+
 def finish(store,worker,uid):
     if str(uuid.UUID(uid))!=uid:raise ValueError('Invalid ID')
     state=store.load()
     if uid in state['jobs'] or any(r['id']==uid for r in state['rows']):return
-    src=next(r for r in state['rows'] if r['id']==SOURCE)
-    data=read_upload(store,worker,uid)
+    source,data=split_source(read_upload(store,worker,uid))
+    src=next(r for r in state['rows'] if r['id']==source)
     if len(data)>60000000:raise ValueError('Size')
     with tempfile.TemporaryDirectory() as d:
         video=Path(d)/'video.mp4'
@@ -19,7 +30,7 @@ def finish(store,worker,uid):
         info=film.probe(video)
         v,a=info['streams']
         if (v['codec_name'],v['width'],v['height'],v['avg_frame_rate'],int(v['nb_frames']),a['codec_name'])!=('h264',1280,720,'24/1',7200,'aac') or any(abs(float(x['duration'])-300)>.1 for x in (v,a)):
-            raise ValueError('Expected a complete Saturn master')
+            raise ValueError('Expected a complete 3D master')
         subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-i',str(video),'-f','null','-'],check=True)
         poster=subprocess.check_output(['ffmpeg','-v','error','-ss','1','-i',str(video),'-frames:v','1','-f','image2pipe','-c:v','mjpeg','-'])
         for prefix,content in [('',data),('view/',previews.render(video))]:

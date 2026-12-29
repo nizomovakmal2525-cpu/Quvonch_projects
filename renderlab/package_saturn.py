@@ -15,9 +15,9 @@ def stamp(t):
     n=round(t*100)
     return f'0:{n//6000:02}:{n//100%60:02}.{n%100:02}'
 
-def captions(cues):
+def captions(cues,labels=LABELS):
     T,C=cues
-    assert len(T)==37 and T[-1]==300
+    assert len(T)==len(labels)+1 and T[-1]==300
     ass="""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1920
@@ -32,7 +32,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     for a,b,line in C:
         ass+=f'Dialogue: 0,{stamp(a)},{stamp(b)},Speech,,0,0,0,,{line}\n'
-    for i,label in enumerate(LABELS):
+    for i,label in enumerate(labels):
         ass+=f'Dialogue: 1,{stamp(T[i])},{stamp(T[i+1])},Lab,,0,0,0,,{{\\fad(160,200)}}{i+1:02}     /     {label}\n'
     return ass
 
