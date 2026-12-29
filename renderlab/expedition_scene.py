@@ -42,6 +42,11 @@ for name in ('orb','box','ring','rod','gem','puck'):
     if name in ('orb','ring'):b.ops.object.shade_smooth()
     o.data.materials.append(snow);shapes[name]=o.data;b.data.objects.remove(o,do_unlink=True)
 pool={};count={}
+# Linked meshes share the original Cycles geometry. Only dirty changed transforms.
+fast=False
+transforms={}
+skipped=0
+identity=Matrix.Identity(4)
 def tr(x=0,y=0,z=0,k=1,a=0,beta=0,roll=0):
     return Matrix.Translation((x,y,z))@Matrix.Rotation(a,4,'Y')@Matrix.Rotation(beta,4,'Z')@Matrix.Rotation(roll,4,'X')@Matrix.Scale(k,4)
 def put(shape,m,x,y,z,w,d=None,h=None,rot=None):
@@ -50,8 +55,18 @@ def put(shape,m,x,y,z,w,d=None,h=None,rot=None):
     if j==len(arr):
         ob=b.data.objects.new(m.name,shapes[shape]);s.collection.objects.link(ob)
         ob.material_slots[0].link='OBJECT';ob.material_slots[0].material=m;arr.append(ob)
-    ob=arr[j];ob.hide_render=False
-    ob.matrix_world=A@Matrix.Translation((x,y,z))@(rot if rot is not None else Matrix.Identity(4))@Matrix.Diagonal((w,d or w,h or w,1))
+    global skipped
+    ob=arr[j]
+    if not fast or ob.hide_render:ob.hide_render=False
+    matrix=A@Matrix.Translation((x,y,z))@(rot if rot is not None else identity)@Matrix.Diagonal((w,d or w,h or w,1))
+    if fast:
+        # Blender Matrix.__eq__ is approximate. Keep all subpixel motion.
+        key=tuple(v for row in matrix for v in row)
+        if transforms.get(ob)==key:
+            skipped+=1
+            return
+        transforms[ob]=key
+    ob.matrix_world=matrix
 def ball(*a):put('orb',*a)
 def box(*a):put('box',*a)
 def ring(m,x,y,z,r,tilt=pi/2):put('ring',m,x,y,z,r,r,r,tr(roll=tilt))
@@ -199,7 +214,8 @@ def pose(f):
     cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
     [None,air,shadow,flight,sea,station][episode](i,p)
     for k,lst in pool.items():
-        for ob in lst[count.get(k,0):]:ob.hide_render=True
+        for ob in lst[count.get(k,0):]:
+            if not fast or not ob.hide_render:ob.hide_render=True
 def clock(x,z,k,speed,m):
     global A
     old=A;A=A@tr(x,0,z,k)

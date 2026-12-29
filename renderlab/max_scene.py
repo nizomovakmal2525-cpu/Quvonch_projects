@@ -1,0 +1,104 @@
+# Appended to the fixed expedition scene by make_exp. No external scene inputs.
+import os, tempfile
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from max_frames import image_bytes, inventory, gaps, choose, summary, save, jpeg
+frames=base/'frames'
+limit=7200
+if clip:limit=36
+ready=inventory(frames,limit)
+todo=list(gaps(ready,limit))
+s.render.use_overwrite=False
+s.render.use_placeholder=False
+s.render.frame_map_old=s.render.frame_map_new=100
+for k in range(len(order)):pose(int((T[k]+T[k+1])*12))
+initial_bvh=getattr(s.cycles,'debug_bvh_type',None)
+metrics=[]
+status={}
+profile=base/'max-profile.jsonl'
+def temperature():
+    if clip:return dict(state='normal')
+    while True:
+        try:info=json.loads((base/'temperature.json').read_text())
+        except (OSError,ValueError):info={}
+        if time.time()-info.get('time',0)>15:raise RuntimeError('Temperature monitor stopped')
+        if info['state']!='cool':break
+        time.sleep(.5)
+    if info['state']!='normal':time.sleep(.45)
+    return info
+
+def guarded(fn):
+    # Blender handlers normally swallow exceptions and continue with a stale pose.
+    def handle(scene,*args):
+        try:fn(scene)
+        except BaseException:
+            import traceback
+            traceback.print_exc()
+            sys.stderr.flush()
+            os._exit(3)
+    return handle
+
+@guarded
+def update(scene):
+    global skipped
+    info=temperature()
+    t0=time.perf_counter()
+    skipped=0
+    pose(scene.frame_current)
+    status.update(info,frame=scene.frame_current,start=t0,poseMs=round((time.perf_counter()-t0)*1000,3),
+                  cachedTransforms=skipped)
+
+@guarded
+def written(scene):
+    row=dict(status,seconds=round(time.perf_counter()-status['start'],6))
+    row.pop('start')
+    metrics.append(row)
+    with profile.open('a') as fp:fp.write(json.dumps(row)+'\n')
+
+b.app.handlers.frame_change_pre.append(update)
+b.app.handlers.render_write.append(written)
+
+def batch(folder,first,last,mode,phase):
+    global fast
+    fast=mode!='original'
+    transforms.clear()
+    if initial_bvh:
+        s.cycles.debug_bvh_type='STATIC_BVH' if mode=='static' else initial_bvh
+    s.render.use_compositing=not fast
+    s.render.use_sequencer=not fast
+    s.frame_start=first
+    s.frame_end=last
+    s.render.filepath=str(folder/'####')
+    metrics.clear()
+    status.clear()
+    status.update(mode=mode,phase=phase)
+    if 'FINISHED' not in b.ops.render.render(animation=True):raise RuntimeError('Blender stopped')
+    if len(metrics)!=last-first+1 or not all(jpeg(folder/f'{i:04}.jpg') for i in range(first,last+1)):
+        raise RuntimeError('Incomplete frame batch')
+    return list(metrics)
+
+selected='original'
+# Generate the control as real production frames. Challengers never touch them.
+trial=next(((a,a+9) for a,z in todo if z-a>=9),None)
+if trial and (limit-len(ready)>=720 or clip):
+    first,last=trial
+    results=[]
+    modes=['original','cache']
+    if initial_bvh=='DYNAMIC_BVH':modes.append('static')
+    for mode in modes:
+        print('Max benchmark',mode,flush=True)
+        with tempfile.TemporaryDirectory(dir=base) as tmp:
+            dest=frames if mode=='original' else Path(tmp)
+            rows=batch(dest,first,last,mode,'trial')
+            same=all(image_bytes(dest/f'{i:04}.jpg')==image_bytes(frames/f'{i:04}.jpg')
+                     for i in range(first,last+1))
+            results.append(summary(mode,rows,same))
+    selected=choose(results)
+    ready.update(range(first,last+1))
+    todo=list(gaps(ready,limit))
+    report=dict(selected=selected,trials=results,first=first,last=last,
+                samples=s.cycles.samples,persistent=s.render.use_persistent_data,
+                gpuDenoiseRequested=getattr(s.cycles,'denoising_use_gpu',False))
+    save(base/'max-benchmark.json',report)
+    print('Max result',report,flush=True)
+(base/'max-encode.ready').write_text(selected)
+for first,last in todo:batch(frames,first,last,selected,'render')

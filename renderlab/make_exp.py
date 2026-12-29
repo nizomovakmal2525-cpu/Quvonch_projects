@@ -1,13 +1,13 @@
 """Build with private numbered .cue and .wav pairs. Python make_exp.py SOURCE OUTPUT"""
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
-import json,sys,wave
+import json,sys,wave,textwrap
 import package_saturn
 def scene():
     prefix,rest=Path('saturn_scene.py').read_text().split('def group(')
     suffix='\nif proof:\n'+rest.split('\nif proof:\n')[-1]
-    suffix=suffix.replace('range(36)','range(len(order))').replace('pose(scene.frame_current+1)','pose(scene.frame_current)')
-    suffix=suffix.replace('    b.app.handlers.frame_change_pre.append(update)','    for k in range(len(order)):pose(int((T[k]+T[k+1])*12))\n    b.app.handlers.frame_change_pre.append(update)')
+    suffix=suffix.split('\nelse:\n')[0].replace('range(36)','range(len(order))')
+    suffix+='\nelse:\n'+textwrap.indent(Path('max_scene.py').read_text(),'    ')
     return prefix+Path('expedition_scene.py').read_text()+suffix
 labels=[
 'FLOATING CITY|ONE HOUR|ARRIVAL|SURFACE|CLOUD DECK|PRESSURE|50 KM|DOCKING|LIFT|CARBON DIOXIDE|DENSITY|BREATHABLE AIR|PAYLOAD|WINDOWS|ACID CLOUDS|THE TILT|LEAK DETECTED|OUTSIDE AIR|ISOLATION|BALLAST|REPAIR DRONE|LIFT RESTORED|WINDS|NEW ADDRESS|DROP TEST|GRAVITY|PENDULUM|OFF CENTER',
@@ -16,13 +16,13 @@ labels=[
 '02:17|POWER LOSS|BEACON|HYDROPHONE|LISTEN|DIRECTION|INTENSITY|SYNC|STOPWATCH|1,500 M/S|3,000 M|RANGE|SPHERE|1,800 M|2,400 M|SECOND BOAT|TWO POSITIONS|NORTH|EMPTY SEABED|TWO PEAKS|ECHO|150 M|TARGET|REPLY|CLOCK ERROR|TEST PULSE',
 'THE DROP|INVERTED|SPIN CITY|THE LIFT|1 KM|0.95 RPM|INERTIA|INWARD FORCE|EXPERIMENT|RIM|TANGENT|ASCENT|0.50 g|JUMP|DRIFT|CORIOLIS|NEAR ZERO|AXIS|DOCKING|CARGO|EMERGENCY STOP|99 M/S|HOME|PERSPECTIVE|SIDE FORCE|RELEASE']
 def build(src,out):
-    cmd=Path('Start.cmd').read_text().replace('agent.py pro.py','agent.py saturn.py saturn_scene.py resources.py expeditions.py pro.py')
-    cmd=cmd.replace('-u agent.py','-u expeditions.py').replace('exit /b 0','pause\nexit /b 0').replace('Agent ishga tushmoqda. Ulangach bu oynani ochiq qoldiring.','5 x 7200 kadr. Ultra RTX. Oynani ochiq qoldiring.')
+    cmd=Path('Start.cmd').read_text().replace('4.9.9.5 Ultra RTX','4.9.9.6 Ultra RTX Max').replace('agent.py pro.py','agent.py saturn.py saturn_scene.py resources.py expeditions.py pro.py')
+    cmd=cmd.replace('-u agent.py','-u expeditions.py').replace('exit /b 0','pause\nexit /b 0').replace('Agent ishga tushmoqda. Ulangach bu oynani ochiq qoldiring.','5 x 7200 kadr. Ultra RTX Max. Oynani ochiq qoldiring.')
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
         z.writestr('Start.cmd',cmd.replace('\n','\r\n'))
         z.writestr('D-drive.txt','D:/QuvonchRender/Renders')
         z.writestr('saturn_scene.py',scene())
-        for file in ['resources.py','render.py','pro.py','media.pem','agent.py','gravity.py','shots.json','saturn.py','expeditions.py']:
+        for file in ['max_frames.py','resources.py','render.py','pro.py','media.pem','agent.py','gravity.py','shots.json','saturn.py','expeditions.py']:
             z.write(file)
         for j in range(1,6):
             T,C,order=json.loads((src/f'{j}.cue').read_text())
@@ -32,7 +32,6 @@ def build(src,out):
             z.write(src/f'{j}.wav',f'{j}-voice.wav')
             z.write(src/f'{j}.cue',f'{j}-times')
             z.writestr(f'{j}-words.ass',package_saturn.captions((T,C),[names[k] for k in order]))
-if __name__=='__main__':build(Path(sys.argv[1]),sys.argv[2])
 
 def windows_launcher(package,exe):
     """Reuse Saturn's hash-checked single-instance Windows launcher for five WAVs."""
@@ -42,7 +41,7 @@ def windows_launcher(package,exe):
         d=Path(tmp)
         copyfile(package,d/'saturn.zip')
         for f in Path('launcher').glob('*.go'):
-            code=f.read_text().replace('32 << 20','96 << 20').replace('Studio / Saturn','Studio / Five Expeditions').replace('Saturn oynasi','Render oynasi')
+            code=f.read_text().replace('32 << 20','96 << 20').replace('Studio / Saturn','Studio / Five Expeditions Max').replace('Saturn oynasi','Render oynasi')
             if f.name=='main_test.go':
                 code=code.replace('"voice.wav"','"1-voice.wav"').replace('"times"','"5-times"').replace('"words.ass"','"4-words.ass"')
             (d/f.name).write_text(code)
@@ -51,4 +50,6 @@ def windows_launcher(package,exe):
         subprocess.run(['go','test'],cwd=d,env=env,check=True)
         subprocess.run(['go','build','-trimpath','-ldflags=-s -w -X main.digest='+digest,'-o',str(exe.resolve()),'.'],cwd=d,env=dict(env,GOOS='windows',GOARCH='amd64'),check=True)
 
-if __name__=='__main__' and len(sys.argv)>3:windows_launcher(Path(sys.argv[2]),Path(sys.argv[3]))
+if __name__=='__main__':
+    build(Path(sys.argv[1]),Path(sys.argv[2]))
+    if len(sys.argv)>3:windows_launcher(Path(sys.argv[2]),Path(sys.argv[3]))

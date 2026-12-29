@@ -1,14 +1,16 @@
 """One owner-only queue. Retry sync on relaunch without re-rendering completed videos."""
 from resources import ULTRA,cpu_limit
+from dataclasses import replace
 from saturn import run
 from pathlib import Path
 import os,traceback
 names=['Venus','Eclipse','Twins','Ocean','Spin']
 if __name__=='__main__':
-    limits=(ULTRA,cpu_limit(ULTRA))
+    mode=replace(ULTRA,name='Ultra RTX Max')
+    limits=(mode,cpu_limit(mode))
     failed=[]
     for n,name in enumerate(names,1):
-        print(f'[{n}/5] {name} / Ultra RTX')
+        print(f'[{n}/5] {name} / Ultra RTX Max')
         try:
             run(name,n,limits)
         except Exception:

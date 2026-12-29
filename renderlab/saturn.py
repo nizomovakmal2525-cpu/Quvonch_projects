@@ -35,6 +35,11 @@ def run(name='Saturn',episode=None,settings=None):
     frames=folder/'frames'
     frames.mkdir(exist_ok=True,parents=True)
     if episode:
+        from max_frames import inventory
+        if (folder/'episode').exists() and (folder/'episode').read_text()!=str(episode):
+            raise RuntimeError('Boshqa film papkasi. Kadrlar saqlandi.')
+        if (folder/'times').exists() and (folder/'times').read_bytes()!=(BASE/f'{episode}-times').read_bytes():
+            raise RuntimeError('Eski vaqtlar mos kelmadi. Kadrlar saqlandi.')
         (folder/'episode').write_text(str(episode))
         for asset in ['times','words.ass','voice.wav']:
             shutil.copyfile(BASE/f'{episode}-{asset}',BASE/asset)
@@ -56,19 +61,27 @@ def run(name='Saturn',episode=None,settings=None):
     if not final.exists():
         if not blender():raise RuntimeError('Blender topilmadi')
         ff('-f','lavfi','-i','color=size=320x180:rate=24','-vf','ass=words.ass','-frames:v','1','-f','null','-')
-        start=next((i for i in range(N) if not valid(frames/f'{i:04}.jpg')),N)
-        if shutil.disk_usage(folder).free < (N-start)*1500000+2200000000:
+        if episode:
+            existing=inventory(frames,N)
+            start=next((i for i in range(N) if i not in existing),N)
+            (folder/'max-encode.ready').unlink(missing_ok=True)
+            print(f'Saqlangan {len(existing)} / {N}. Yangi kadrlar {N-len(existing)}.')
+        else:
+            start=next((i for i in range(N) if not valid(frames/f'{i:04}.jpg')),N)
+            existing=set(range(start))
+        if shutil.disk_usage(folder).free < (N-len(existing))*1500000+2200000000:
             raise RuntimeError('D diskda joy yetarli emas')
         print(mode.name,'/ OptiX / 1920 x 1080 / 24 fps')
         print('Davom etish',start,'/',N)
         then=time.monotonic()
-        pipe=Pipeline(frames,N,lambda _:None)
+        encoding={}
+        pipe=Pipeline(frames,N,encoding.update)
         pipe.max_bytes=600000000
         pipe.filters=['-threads',str(threads),'-vf','ass=words.ass']
         monitor=Monitor(folder,mode)
         try:
             with monitor:
-                pipe.thread.start()
+                if not episode or start==N:pipe.thread.start()
                 if start<N:
                     with (folder/'render.log').open('ab') as log:
                         with subprocess.Popen([blender(),'-b','-t',str(threads),'--factory-startup','--python-exit-code','1',
@@ -76,15 +89,39 @@ def run(name='Saturn',episode=None,settings=None):
                              env=blender_env(),stdout=log,stderr=log) as proc:
                             try:
                                 i=start
+                                began=None
+                                initial=0
+                                selected='sinov'
+                                next_live=time.monotonic()
                                 while proc.poll() is None:
                                     if monitor.error:raise monitor.error
                                     while i<N and valid(frames/f'{i:04}.jpg'):i+=1
-                                    print(f'Kadr {i}/{N}   {int(time.monotonic()-then)} s   {monitor.message}   ',end='\r',flush=True)
+                                    if episode and pipe.thread.ident is None and (folder/'max-encode.ready').exists():
+                                        selected=(folder/'max-encode.ready').read_text()
+                                        print('\nMax tanlovi:',selected)
+                                        pipe.thread.start()
+                                        began=time.monotonic()
+                                        initial=i
+                                    if episode and began and i>initial:
+                                        now=time.monotonic()
+                                        new=i-initial-sum(initial<=old<i for old in existing)
+                                        speed=(now-began)/max(new,1)
+                                        left=N-i-sum(old>=i for old in existing)
+                                        eta=round(speed*left/60)
+                                        print(f'Kadr {N-left}/{N}  {speed:.2f} s/kadr  ~{eta} min  {monitor.message}  ',end='\r',flush=True)
+                                        if now>=next_live:
+                                            next_live=now+10
+                                            with (folder/'max-live.jsonl').open('a') as trace:
+                                                trace.write(json.dumps(dict(time=time.time(),mode=selected,complete=N-left,remainingMinutes=eta,
+                                                    secondsPerFrame=speed,gpu=monitor.message,encoding=encoding.copy()))+'\n')
+                                    else:
+                                        print(f'Kadr {i}/{N}   {int(time.monotonic()-then)} s   {monitor.message}   ',end='\r',flush=True)
                                     time.sleep(2)
                             except BaseException:
                                 proc.terminate()
                                 raise
                             if proc.returncode:raise RuntimeError('OptiX / Blender: '+str(folder/'render.log'))
+            if pipe.thread.ident is None:pipe.thread.start()
             if not all(valid(frames/f'{i:04}.jpg') for i in range(N)):raise RuntimeError('Kadrlar yetishmayapti')
         except BaseException:
             if pipe.thread.ident is not None:pipe.finish(abort=True)
@@ -101,7 +138,7 @@ def run(name='Saturn',episode=None,settings=None):
         temp.replace(final)
         (folder/'report.json').write_text(json.dumps(dict(frames=N,profile=mode.name,backend='OPTIX' if start<N else 'cached',
             cpuLimit=mode.percent,limiter=limiter,threads=threads,peakGPU=monitor.load,peakTemp=monitor.peak,coolingPauses=monitor.pauses,
-            resumedAt=start,elapsed=time.monotonic()-then,parallel=parallel,codec=pipe.codec if parallel else 'x264',
+            resumedAt=start,retained=len(existing),elapsed=time.monotonic()-then,parallel=parallel,codec=pipe.codec if parallel else 'x264',
             nvencTrial=pipe.trial),indent=2))
     print('Asl video:',final)
     if not small.exists():
@@ -110,9 +147,6 @@ def run(name='Saturn',episode=None,settings=None):
            '-maxrate','1350k','-bufsize','1900k','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',tmp)
         if tmp.stat().st_size>60000000:raise RuntimeError('Studio fayl hajmi')
         tmp.replace(small)
-    if episode:
-        # Release only generated intermediate JPEGs once both MP4 files exist.
-        for i in range(N):(frames/f'{i:04}.jpg').unlink(missing_ok=True)
     sync(folder,small,episode)
 
 if __name__=='__main__':
