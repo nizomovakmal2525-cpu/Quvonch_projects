@@ -445,3 +445,24 @@ header{gap:14px}
 .renderLab .saturnCard p{font-size:14px;color:#40395c;margin:0}
 .renderLab .saturnCard .saturnLauncher,#info .saturnLauncher{background:#5139d7;color:white;border-radius:10px;text-decoration:none;padding:10px 13px;white-space:normal;text-align:center;font-weight:700}
 .saturnLauncher[data-busy]{cursor:progress;opacity:.75}
+
+nav:has(#testOpen){min-width:0;overflow-x:auto;flex-shrink:1;gap:4px}
+nav:has(#testOpen) button{flex-shrink:0;padding-inline:7px}
+nav #testOpen{color:var(--accent);font-size:13px}
+@media(max-width:620px){
+ nav:has(#testOpen){justify-content:safe space-around;gap:0}
+ nav:has(#testOpen) button{padding-inline:3px;font-size:clamp(10px,2.8vw,13px)}
+}
+#testDownloads{width:min(510px,94vw);max-height:88dvh;color:var(--ink);padding:22px;border-radius:22px}
+#testDownloads::backdrop{background:#15112e88}
+#testDownloads h2{font-size:24px;margin:0}
+#testDownloads h3{font-size:18px;margin:5px 0}
+#testDownloads p{line-height:1.45;margin:6px 0 12px;color:#535970}
+#testDownloads article{padding:16px;border:1px solid var(--border);border-radius:16px;margin-top:12px}
+#testDownloads article:first-of-type{background:#f6f4ff;border-color:#cfc4ff}
+#testDownloads small{display:block;color:#565a76;overflow-wrap:anywhere;font-size:12px}
+#testDownloads small:first-child{font-weight:800;color:var(--accent)}
+#testDownloads button{padding:10px 14px;border-radius:10px;background:var(--pale);color:var(--accent)}
+#testDownloads article button{float:none;background:var(--accent);color:white;margin-top:12px}
+#testDownloads button:disabled{opacity:.55}
+#testDownloads [role=status]:not(:empty){margin-top:8px}

@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=28').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=29').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -1099,3 +1099,16 @@ for(const bar of document.querySelectorAll('.filmBar')){
   };
   bar.append(render);
 }
+
+const testOpen=el('button','Test');
+testOpen.id='testOpen';
+testOpen.setAttribute('aria-haspopup','dialog');
+testOpen.onclick=async()=>{
+  testOpen.disabled=true;
+  video.pause();
+  try{(await import('./test-downloads.js?v=1')).openTests(vault,filmPanel);}
+  catch{toast('Test bo‘limi ochilmadi. Sahifani yangilang.');}
+  finally{testOpen.disabled=false;}
+};
+document.querySelector('header nav').append(testOpen);
+if(new URLSearchParams(location.search).get('test')==='1')testOpen.click();
