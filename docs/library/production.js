@@ -1,7 +1,7 @@
 import {ideaStore} from './idea-sync.js?v=3';
 import {generate,categories} from './idea-engine.js';
 import {loadStats} from './analytics.js?v=2';
-import {media} from './film-media.js?v=8';
+import {media} from './film-media.js?v=9';
 const looks={scale:['Kosmik masshtab','Sayyoralar va orbitalar'],stick:['Qahramon','Astra bilan sayohat'],micro:['Mikroskop','Hujayralar va mikroolam'],blueprint:['Texnik chizma','Mexanizm va energiya'],wave:['To‘lqinlar','Tovush va fizika']};
 const emotions={curious:'Qiziqish',surprised:'Hayrat',afraid:'Qo‘rquv',sad:'G‘amginlik',determined:'Qat’iyat',happy:'Quvonch',relieved:'Yengillik',calm:'Xotirjamlik'};
 const arcs={

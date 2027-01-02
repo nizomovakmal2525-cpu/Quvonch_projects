@@ -2,6 +2,24 @@
 import os, tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from max_frames import image_bytes, inventory, gaps, choose, summary, save, jpeg
+eevee='--eevee' in sys.argv
+engine_test='--engine-test' in sys.argv
+control=base.parent.parent if engine_test else base
+if eevee:
+    s.render.engine='BLENDER_EEVEE_NEXT' if b.app.version<(5,0,0) else 'BLENDER_EEVEE'
+    e=s.eevee
+    e.taa_render_samples=4 if clip else 64
+    e.use_shadows=True
+    e.shadow_ray_count=2
+    e.shadow_step_count=8
+    e.use_raytracing=True
+    e.ray_tracing_method='SCREEN'
+    e.ray_tracing_options.resolution_scale='1'
+    e.ray_tracing_options.screen_trace_quality=1
+    for light in b.data.lights:
+        light.use_shadow=True
+        if hasattr(light,'use_shadow_jitter'):light.use_shadow_jitter=True
+    print('EEVEE',s.render.engine,e.taa_render_samples,flush=True)
 frames=base/'frames'
 limit=globals().get('stage_count',7200)
 if clip:limit=36
@@ -40,7 +58,7 @@ def guarded(fn):
 @guarded
 def update(scene):
     global skipped
-    while (base/'web.pause').exists():time.sleep(.5)
+    while (control/'web.pause').exists():time.sleep(.5)
     info=temperature()
     t0=time.perf_counter()
     skipped=0
@@ -53,6 +71,8 @@ def written(scene):
     row=dict(status,seconds=round(time.perf_counter()-status['start'],6))
     row.pop('start')
     metrics.append(row)
+    if engine_test:
+        save(control/'web-live.json',dict(total=60,frames=len(metrics)+(30 if eevee else 0)))
     if '--compare' in sys.argv:
         save(base/'web-live.json',dict(total=60,frames=len(metrics)+(0 if row['mode']=='web' else 30)))
     with profile.open('a') as fp:fp.write(json.dumps(row)+'\n')
@@ -79,6 +99,14 @@ def batch(folder,first,last,mode,phase):
         raise RuntimeError('Incomplete frame batch')
     return list(metrics)
 
+if engine_test:
+    import statistics
+    started=time.perf_counter()
+    rows=batch(frames,361,390,'cache','engines')
+    save(base/'timing.json',dict(engine=s.render.engine,seconds=round(time.perf_counter()-started,3),
+        warm=round(statistics.median(r['seconds'] for r in rows[5:]),4),
+        normal=all(r['state']=='normal' for r in rows),version=b.app.version_string))
+    todo=[]
 if '--compare' in sys.argv:
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         old=Path(tmp)/'web'
@@ -92,10 +120,10 @@ if '--compare' in sys.argv:
         save(base/'comparison.json',dict(web=totals[0],max=totals[1],same=same,
             normal=all(r['state']=='normal' for r in web+enhanced)))
     todo=[]
-selected='original'
+selected='cache' if eevee else 'original'
 # Generate the control as real production frames. Challengers never touch them.
 trial=next(((a,a+9) for a,z in todo if z-a>=9),None)
-if trial and (limit-len(ready)>=720 or clip):
+if not eevee and trial and (limit-len(ready)>=720 or clip):
     first,last=trial
     results=[]
     modes=['original','cache']

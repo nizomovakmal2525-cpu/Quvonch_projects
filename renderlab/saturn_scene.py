@@ -23,7 +23,7 @@ s.cycles.max_bounces=2
 s.cycles.use_denoising=not test
 s.cycles.use_adaptive_sampling=False
 if hasattr(s.cycles,'use_auto_tile'):s.cycles.use_auto_tile=False
-if not test:
+if not test and '--eevee' not in sys.argv:
     prefs=b.context.preferences.addons['cycles'].preferences
     prefs.compute_device_type='OPTIX'
     prefs.refresh_devices()

@@ -1,4 +1,4 @@
-import {proPanel} from './web-pro.js?v=1';
+import {proPanel} from './web-pro.js?v=2';
 const repo='nizomovakmal2525-cpu/Quvonch_projects';
 const workflow='https://github.com/'+repo+'/actions/workflows/production.yml';
 const download='https://raw.githubusercontent.com/'+repo+'/main/renderlab/Quvonch-Render-D.zip';

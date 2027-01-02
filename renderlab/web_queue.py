@@ -9,7 +9,7 @@ TITLES=('Venera','Quyosh tutilishi','Egizaklar','Okean','Kosmik stansiya')
 KEY=None
 ACTIVE={'queued','starting','rendering','paused','processing','vram'}
 def directory(root,j):
-    return root/(NAMES[j['episode']-1]+'-RTX-v1' if j['web']=='film' else j['id'])
+    return root/(NAMES[j['episode']-1]+('-EEVEE-v1' if j.get('engine')=='eevee' else '-RTX-v1') if j['web']=='film' else j['id'])
 
 def read(path):
     try:return json.loads(path.read_text())
@@ -22,12 +22,14 @@ def enqueue(root,jobs,body,source=None):
     if len(key)!=32:raise ValueError()
     KEY=key
     if kind=='monitor':return
-    if kind not in ('film','compare','stage'):raise ValueError()
+    if kind not in ('film','compare','engines','stage'):raise ValueError()
+    engine=body.get('engine','cycles') if kind in ('film','stage') else 'cycles'
+    if engine not in ('cycles','eevee'):raise ValueError()
     episodes=body.get('episodes') if kind=='film' else [1]
     if not isinstance(episodes,list) or not 1<=len(episodes)<=5 or any(type(i)!=int or not 1<=i<=5 for i in episodes):raise ValueError()
     if kind=='stage' and (not source or source[4:8]!=b'ftyp'):raise ValueError()
     for i in episodes:
-        existing=next((j for j in reversed(jobs) if j.get('web')==kind and j['episode']==i and kind!='stage'),None)
+        existing=next((j for j in reversed(jobs) if j.get('web')==kind and j['episode']==i and j.get('engine','cycles')==engine and kind!='stage'),None)
         if existing and (existing['status'] in ACTIVE or existing['status']=='sent'):continue
         if existing and existing['status']!='tested':
             existing.update(status='queued',reason='')
@@ -41,7 +43,7 @@ def enqueue(root,jobs,body,source=None):
             d=root/uid
             d.mkdir()
             (d/'source.mp4').write_bytes(source)
-        jobs.append(dict(web=kind,episode=i,status='queued',id=uid,title=title,total=60 if kind=='compare' else 7200 if kind=='film' else 0))
+        jobs.append(dict(web=kind,engine=engine,episode=i,status='queued',id=uid,title=title,total=60 if kind in ('compare','engines') else 7200 if kind=='film' else 0))
 
 def control(root,j,action):
     d=directory(root,j)
@@ -64,8 +66,8 @@ def snapshot(root,jobs):
         if item['status'] in ('rendering','paused','processing','error'):
             item.update(read(d/'web-live.json'))
             if item['status']=='rendering' and (d/'web.sync').exists():item['status']='processing'
-        if j['web']=='compare':item['result']=read(d/'comparison.json')
-        if item['status']=='sent':item['frames']=item['total']
+        if j['web'] in ('compare','engines'):item['result']=read(d/'comparison.json')
+        if item['status'] in ('sent','tested'):item['frames']=item['total']
         result.append(item)
     return result[-20:]
 
@@ -75,7 +77,7 @@ def run(root,j,update):
     for name in ('web.pause','web.sync','web-live.json'):(d/name).unlink(missing_ok=True)
     if j['web']=='stage':(d/'title.json').write_text(json.dumps(j['title']))
     update(j,'rendering')
-    args=[sys.executable,'-u',str(BASE/'web_worker.py'),j['web'],str(j['episode']),str(d)]
+    args=[sys.executable,'-u',str(BASE/'web_worker.py'),j['web'],str(j['episode']),str(d),j.get('engine','cycles')]
     proc=subprocess.run(args,cwd=BASE)
     if proc.returncode:
         j['reason']='Render jurnalini tekshiring. '+d.name
@@ -83,7 +85,7 @@ def run(root,j,update):
     else:
         data=read(d/'web-live.json')
         j['total']=data.get('total') or j['total']
-        update(j,'tested' if j['web']=='compare' else 'sent')
+        update(j,'tested' if j['web'] in ('compare','engines') else 'sent')
 
 def publish(gh,repo,root,jobs,lock):
     path='repos/'+repo+'/contents/films-v2/web-status.bin'

@@ -23,11 +23,14 @@ def prepare(d):
     (d/'times').write_text('[[0,1]]')
     return int((d/'count').read_text())
 
-def main(kind,episode,d):
+def main(kind,episode,d,engine='cycles'):
     mode=replace(ULTRA,name='Web Pro Max')
     settings=mode,cpu_limit(mode)
-    if kind=='film':
-        saturn.run(NAMES[episode-1],episode,settings,web=True)
+    if kind=='engines':
+        import engine_test
+        engine_test.run(d,mode)
+    elif kind=='film':
+        saturn.run(NAMES[episode-1],episode,settings,web=True,engine=engine)
     elif kind=='compare':
         shutil.copyfile(BASE/'1-times',d/'times')
         (d/'episode').write_text('1')
@@ -37,6 +40,6 @@ def main(kind,episode,d):
                             str(BASE/'saturn_scene.py'),'--',str(d),'0','--compare'],env=blender_env(),stdout=log,stderr=log,check=True)
         if not (d/'comparison.json').is_file():raise RuntimeError('Test failed')
     else:
-        saturn.run('Studio',settings=settings,web=True,stage=d,count=prepare(d))
+        saturn.run('Studio',settings=settings,web=True,engine=engine,stage=d,count=prepare(d))
 
-if __name__=='__main__':main(sys.argv[1],int(sys.argv[2]),Path(sys.argv[3]))
+if __name__=='__main__':main(sys.argv[1],int(sys.argv[2]),Path(sys.argv[3]),*sys.argv[4:])

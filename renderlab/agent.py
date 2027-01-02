@@ -233,7 +233,7 @@ def work():
 def command(body,source=None):
     with LOCK:
         action=body.get('action')
-        if WEB and action in ('film','compare','stage','monitor'):
+        if WEB and action in ('film','compare','engines','stage','monitor'):
             web_queue.enqueue(ROOT,jobs,body,source)
             save()
         elif action in ('add','benchmark'):
@@ -281,7 +281,7 @@ def command(body,source=None):
                     item['last']=durations[max(durations)]
             items.append(item)
         web=web_queue.snapshot(ROOT,jobs) if WEB else None
-    return dict(web=web,ultraRTX=True,retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
+    return dict(web=web,eeveePro=WEB,ultraRTX=True,retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
 
 
 class Handler(BaseHTTPRequestHandler):

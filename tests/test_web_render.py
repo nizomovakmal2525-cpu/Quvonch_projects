@@ -33,6 +33,17 @@ class WebRenderTests(unittest.TestCase):
         q.control(self.root,j,'resume')
         self.assertFalse((d/'web.pause').exists())
         self.assertEqual(frame.read_bytes(),b'original')
+    def test_engines(self):
+        self.add('film',episodes=[1])
+        self.jobs[0].pop('engine',None)  # migrated queue
+        self.add('film',episodes=[1],engine='eevee')
+        self.add('film',episodes=[1],engine='cycles')
+        self.add('engines')
+        self.assertEqual(len(self.jobs),3)
+        self.assertEqual([q.directory(self.root,j).name for j in self.jobs[:2]],['Venus-RTX-v1','Venus-EEVEE-v1'])
+        self.assertEqual(self.jobs[2]['total'],60)
+        self.assertNotIn(q.directory(self.root,self.jobs[2]),[q.directory(self.root,j) for j in self.jobs[:2]])
+        with self.assertRaises(ValueError):self.add('film',episodes=[2],engine='bad')
     def test_bad(self):
         for n in [0,6,False,'foo']:
             with self.assertRaises(ValueError):self.add('film',episodes=[n])

@@ -32,9 +32,11 @@ def sync(folder,video,episode=None,stage=False):
     ticket.write_text(json.dumps(job))
     print('Tayyor. Long kutubxonasini yangilang.')
 
-def run(name='Saturn',episode=None,settings=None,web=False,stage=None,count=N):
+def run(name='Saturn',episode=None,settings=None,web=False,stage=None,count=N,engine='cycles'):
+    assert engine in ('cycles','eevee')
+    backend='EEVEE' if engine=='eevee' else 'OPTIX'
     N=count
-    folder=stage or Path(os.environ['QV_ROOT'])/'Renders'/f'{name}-RTX-v1'
+    folder=stage or Path(os.environ['QV_ROOT'])/'Renders'/(name+('-EEVEE-v1' if engine=='eevee' else '-RTX-v1'))
     frames=folder/'frames'
     frames.mkdir(exist_ok=True,parents=True)
     if episode:
@@ -75,7 +77,7 @@ def run(name='Saturn',episode=None,settings=None,web=False,stage=None,count=N):
             existing=set(range(start))
         if shutil.disk_usage(folder).free < (N-len(existing))*1500000+2200000000:
             raise RuntimeError('D diskda joy yetarli emas')
-        print(mode.name,'/ OptiX / 1920 x 1080 / 24 fps')
+        print(mode.name,'/',backend,'/ 1920 x 1080 / 24 fps')
         print('Davom etish',start,'/',N)
         if web:save(folder/'web-live.json',dict(total=N,frames=len(existing)))
         then=time.monotonic()
@@ -90,7 +92,7 @@ def run(name='Saturn',episode=None,settings=None,web=False,stage=None,count=N):
                 if start<N:
                     with (folder/'render.log').open('ab') as log:
                         with subprocess.Popen([blender(),'-b','-t',str(threads),'--factory-startup','--python-exit-code','1',
-                             '-P',str(BASE/('stage_scene.py' if stage else 'saturn_scene.py')),'--',str(folder),str(start)],
+                             '-P',str(BASE/('stage_scene.py' if stage else 'saturn_scene.py')),'--',str(folder),str(start)]+(['--eevee'] if engine=='eevee' else []),
                              env=blender_env(),stdout=log,stderr=log) as proc:
                             try:
                                 i=start
@@ -127,7 +129,7 @@ def run(name='Saturn',episode=None,settings=None,web=False,stage=None,count=N):
                             except BaseException:
                                 proc.terminate()
                                 raise
-                            if proc.returncode:raise RuntimeError('OptiX / Blender: '+str(folder/'render.log'))
+                            if proc.returncode:raise RuntimeError(backend+' / Blender: '+str(folder/'render.log'))
             if pipe.thread.ident is None:pipe.thread.start()
             if not all(valid(frames/f'{i:04}.jpg') for i in range(N)):raise RuntimeError('Kadrlar yetishmayapti')
         except BaseException:
@@ -143,7 +145,7 @@ def run(name='Saturn',episode=None,settings=None,web=False,stage=None,count=N):
            '-movflags','+faststart','-af','apad','-t',str(N/24),temp)
         ff('-i',temp,'-map','0:v','-map','0:a','-f','null','-')
         temp.replace(final)
-        (folder/'report.json').write_text(json.dumps(dict(frames=N,profile=mode.name,backend='OPTIX' if start<N else 'cached',
+        (folder/'report.json').write_text(json.dumps(dict(frames=N,profile=mode.name,backend=backend if start<N else 'cached',
             cpuLimit=mode.percent,limiter=limiter,threads=threads,peakGPU=monitor.load,peakTemp=monitor.peak,coolingPauses=monitor.pauses,
             resumedAt=start,retained=len(existing),elapsed=time.monotonic()-then,parallel=parallel,codec=pipe.codec if parallel else 'x264',
             nvencTrial=pipe.trial),indent=2))

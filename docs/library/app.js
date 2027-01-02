@@ -29,7 +29,7 @@ import('./methods.js?v=52').then(m=>m.methods).then(rows=>{
     $('styleKind').add(new Option((num?'#'+num+' ':'')+uz,id));
   }
 }).catch(()=>{});
-const filmPanel=import('./production.js?v=27').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
+const filmPanel=import('./production.js?v=28').then(m=>m.setup(vault,()=>catalog,()=>refresh(true)))
   .catch(()=>{document.querySelectorAll('.filmBar').forEach(b=>b.hidden=true);});
 const prefix=viewer?'quvonch.viewer.':'quvonch.';
 if(viewer){
@@ -1094,7 +1094,7 @@ for(const bar of document.querySelectorAll('.filmBar')){
   render.setAttribute('aria-haspopup','dialog');
   render.onclick=async()=>{
     video.pause();
-    try{(await import('./render-lab.js?v=9')).openLab(viewer,()=>catalog,refresh,saturnLink,selectedFile);}
+    try{(await import('./render-lab.js?v=10')).openLab(viewer,()=>catalog,refresh,saturnLink,selectedFile);}
     catch{toast('Render Studio ochilmadi');}
   };
   bar.append(render);

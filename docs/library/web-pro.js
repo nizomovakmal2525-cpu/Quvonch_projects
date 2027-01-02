@@ -12,23 +12,32 @@ export function proPanel(box,catalog,active,call){
   const vault=window.studio,guest=!!vault.reader,secret=key(vault);
   const panel=document.createElement('div');
   panel.className='webPro';
-  panel.innerHTML='<section><small>WEB RENDER STUDIO PRO</small><h3>Blender · Ultra RTX Max</h3><p>RTX 3050 · 1080p · 24 fps</p></section><div data-pro-controls></div><strong>Render navbati</strong><small data-when>Holat tekshirilmoqda…</small><div data-pro-list></div>';
+  panel.innerHTML='<section><small>WEB RENDER STUDIO PRO</small><h3>Blender · Cycles va EEVEE Pro</h3><p>RTX 3050 · 1080p · 24 fps</p></section><div data-pro-controls></div><strong>Render navbati</strong><small data-when>Holat tekshirilmoqda…</small><div data-pro-list></div>';
   const q=s=>panel.querySelector(s),when=q('[data-when]'),list=q('[data-pro-list]');
   let local=false,connecting=false;
   function draw(rows){
     list.replaceChildren();
     for(const j of rows.slice().reverse()){
       const card=el('article','');
-      card.append(el('strong',j.title),el('small',labels[j.status]||j.status));
+      card.append(el('strong',j.title+(j.web==='engines'?' · Cycles / EEVEE':j.web==='compare'?' · Web / Max':j.engine==='eevee'?' · EEVEE':' · Cycles')),el('small',labels[j.status]||j.status));
       if(j.total){
         const n=j.frames||0;
         const bar=Object.assign(document.createElement('progress'),{max:j.total,value:n});
         bar.setAttribute('aria-label',j.title);
-        card.append(bar,el('small',n+' / '+j.total+(j.web==='compare'?' · 2 × 30 sinov':' kadr')+(j.seconds?' · '+j.seconds+' s/kadr · ~'+j.eta+' min':'')));
+        card.append(bar,el('small',n+' / '+j.total+(['engines','compare'].includes(j.web)?' · 2 × 30 sinov':' kadr')+(j.seconds?' · '+j.seconds+' s/kadr · ~'+j.eta+' min':'')));
       }
       if(j.result?.web){
         const r=j.result;
         card.append(el('small','Eski usul '+r.web+' s · Max '+r.max+' s · Bir xil '+r.same+'/30'+(r.normal?'':' · Harorat ta’sir qilgan')));
+      }
+      if(j.result?.eevee){
+        const {cycles:c,eevee:e,mean,minimum,worst}=j.result;
+        for(const [name,r] of [['Cycles',c],['EEVEE',e]]){
+          card.append(el('small',name+' · '+r.seconds+' s · '+r.warm+' s/kadr (mediana) · '+r.peak+' °C · '+(r.gpu||'GPU tasdiqlanmadi')));
+        }
+        const valid=c.normal&&e.normal&&c.gpu&&e.gpu;
+        card.append(el('strong',valid?(c.seconds===e.seconds?'Vaqt teng':(c.seconds>e.seconds?'EEVEE':'Cycles')+' '+(Math.max(c.seconds,e.seconds)/Math.min(c.seconds,e.seconds)).toFixed(2)+'× tezroq'):'GPU, pauza yoki harorat sababli sinovni qaytaring.'));
+        card.append(el('small','SSIM · o‘rtacha '+mean+' · eng past '+minimum+' ('+worst+'-kadr). Yorug‘lik va akslarni Cycles-EEVEE.mp4 faylida tekshiring.'));
       }
       if(j.reason)card.append(el('small',j.reason));
       if(local&&!guest){
@@ -62,8 +71,8 @@ export function proPanel(box,catalog,active,call){
   remote();
   if(guest)return;
   const controls=q('[data-pro-controls]');
-  controls.innerHTML='<button data-kit>Windows agentini yuklab olish ↓</button><small>Bir marta yuklang. D diskli kompyuterda agentni oching va kodni kiriting. Telefon orqali holatni kuzatish mumkin.</small><div data-pair></div><fieldset disabled><div class="labRow"><button data-check>30 kadrni solishtirish</button><button data-all>5 ta filmni qo‘shish</button></div><small>Venera · Quyosh tutilishi · Egizaklar · Okean · Kosmik stansiya</small><label>Videoni tanlang<select aria-label="3D uchun video" data-pick style="width:100%"></select></label><small data-note></small><button data-run style="background:#513bc0;color:white;width:100%">3D navbatiga qo‘shish</button></fieldset><small role="status" data-hint-pro></small>';
-  const pick=q('select'),note=q('[data-note]'),hint=q('[data-hint-pro]'),kit=q('[data-kit]');
+  controls.innerHTML='<button data-kit>EEVEE Pro · Windows agentini yuklab olish ↓</button><small>Bir marta yuklang. D diskli kompyuterda agentni oching va kodni kiriting. Telefon orqali holatni kuzatish mumkin.</small><div data-pair></div><fieldset disabled><button data-engines style="width:100%;background:#513bc0;color:white">Cycles va EEVEE · 30 kadrni solishtirish</button><small>Venera · 361–390 · har birida 30 kadr. Sinov filmni boshlamaydi.</small><label>Film uchun dvigatel<select data-engine style="width:100%"><option value="cycles">Cycles · OptiX</option><option value="eevee">EEVEE Pro</option></select></label><small>Har bir dvigatel o‘z papkasida davom etadi. Boshqasiga o‘tsangiz, uning kadrlari alohida yaratiladi.</small><div class="labRow"><button data-check>Web va Max · 30 kadr</button><button data-all>5 ta filmni qo‘shish</button></div><small>Venera · Quyosh tutilishi · Egizaklar · Okean · Kosmik stansiya</small><label>Videoni tanlang<select aria-label="3D uchun video" data-pick style="width:100%"></select></label><small data-note></small><button data-run style="background:#513bc0;color:white;width:100%">3D navbatiga qo‘shish</button></fieldset><small role="status" data-hint-pro></small>';
+  const pick=q('[data-pick]'),note=q('[data-note]'),hint=q('[data-hint-pro]'),kit=q('[data-kit]');
   const rows=catalog();
   for(const [i,v] of rows.entries())pick.add(new Option(v.title,i,false,v.src===active));
   const episode=()=>ids.indexOf(rows[pick.value]?.src?.split('/').pop().replace('.mp4',''))+1;
@@ -77,11 +86,12 @@ export function proPanel(box,catalog,active,call){
       const monitor=btoa(String.fromCharCode(...await secret));
       const data=src?await vault.read(src):null;
       if(data?.byteLength>=200*1024*1024)throw Error('Fayl 200 MB dan katta.');
-      const ok=await call(action,{...extra,monitor},data);
+      const ok=await call(action,{...extra,engine:q('[data-engine]').value,monitor},data);
       hint.textContent=ok?'Navbat yangilandi.':'Agent holatini tekshiring va qayta urining.';
     }catch(e){hint.textContent=e.message||'Video ochilmadi.';}
     finally{connecting=false;}
   }
+  q('[data-engines]').onclick=()=>send('engines');
   q('[data-check]').onclick=()=>send('compare');
   q('[data-all]').onclick=()=>send('film',{episodes:[1,2,3,4,5]});
   q('[data-run]').onclick=()=>{
@@ -91,9 +101,9 @@ export function proPanel(box,catalog,active,call){
   kit.onclick=async()=>{
     kit.disabled=true;hint.textContent='Agent yuklanmoqda…';
     try{
-      const name='Web-Render-Studio-Pro.exe',data=await vault.read('films/'+name);
+      const name='Web-Render-EEVEE-Pro.exe',data=await vault.read('films/'+name);
       const digest=Array.from(await hash(data),b=>b.toString(16).padStart(2,'0')).join('');
-      if(digest!=='fafd4f180920840bafa2bf62c902c09bac24947e3e69cb29dc31d08d9c2a8442')throw Error();
+      if(digest!=='4fe7ce5c97e44308c2bc9ea60409165a546ed76969e51c4ed911f8977ada94eb')throw Error();
       const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([data])),download:name});
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);hint.textContent='Agentni oching va terminaldagi kodni kiriting.';
     }catch{hint.textContent='Agentni yuklab bo‘lmadi. Internetni tekshiring.';}
@@ -102,9 +112,12 @@ export function proPanel(box,catalog,active,call){
   return {pair:q('[data-pair]'),update(state){
     local=Array.isArray(state?.web);
     q('fieldset').disabled=!local||!state?.blender||!state?.gpu?.name?.includes('RTX 3050');
+    q('[data-engines]').disabled=q('[data-engine]').disabled=!state?.eeveePro;
+    if(!state?.eeveePro)q('[data-engine]').value='cycles';
     if(local){
       when.textContent='Mahalliy · '+new Date().toLocaleTimeString('uz-UZ');
       draw(state.web);
+      if(!state.eeveePro)hint.textContent='EEVEE uchun yangi Windows agentini yuklang.';
       if(q('fieldset').disabled)hint.textContent='Blender va RTX 3050 ulanishini tekshiring.';
     }else if(state)when.textContent='Web Pro uchun yangi agentni yuklang.';
     else {list.replaceChildren();remote();}
