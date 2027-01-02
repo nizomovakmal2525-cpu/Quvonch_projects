@@ -1,0 +1,65 @@
+name: Quvonch Local Bridge
+run-name: QV1/${{ inputs.session }}/${{ inputs.operation }}/${{ inputs.target }}/${{ inputs.engine }}
+on:
+  workflow_dispatch:
+    inputs:
+      session:
+        description: Bridge session ID (not the agent pairing code)
+        required: true
+        type: string
+      operation:
+        type: choice
+        options: [ping, engines, film, pause, resume, tested, sent, error]
+        description: engines = 30 frames per engine. Last three options only send notifications
+      target:
+        description: 1 for test, 1-5 for film, job UUID for pause or resume
+        type: string
+        default: '1'
+      engine:
+        type: choice
+        options: [cycles, eevee]
+        description: Select only for film, otherwise leave cycles
+permissions: {}
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main' && github.actor_id == '278768397' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate the fixed request
+        env:
+          SESSION: ${{ inputs.session }}
+          OP: ${{ inputs.operation }}
+          TARGET: ${{ inputs.target }}
+          ENGINE: ${{ inputs.engine }}
+        run: |
+          python3 - <<'PY'
+          import os,re
+          s,a,t,e=[os.environ[k] for k in ('SESSION','OP','TARGET','ENGINE')]
+          ok=re.fullmatch('[a-f0-9]{16}',s) and e in ('cycles','eevee')
+          if a in ('pause','resume'):
+              ok=ok and e=='cycles' and re.fullmatch('[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}',t)
+          elif a in ('ping','engines'):ok=ok and t=='1' and e=='cycles'
+          else:ok=ok and a in ('tested','sent','error','film') and re.fullmatch('[1-5]',t)
+          if not ok:raise SystemExit('Invalid render request')
+          PY
+      - name: Notify the owner
+        if: inputs.operation == 'tested' || inputs.operation == 'sent' || inputs.operation == 'error'
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          OP: ${{ inputs.operation }}
+          TARGET: ${{ inputs.target }}
+          ENGINE: ${{ inputs.engine }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          t=os.environ
+          title=['Venera','Quyosh tutilishi','Egizaklar','Okean','Kosmik stansiya'][int(t['TARGET'])-1]
+          state={'tested':'Cycles va EEVEE sinovi tugadi','sent':t['ENGINE']+' · Kutubxonaga saqlandi','error':'Xato. Render Studio jurnalini tekshiring.'}[t['OP']]
+          body=json.dumps(dict(chat_id=t['CHAT'],text='Quvonch Studio · '+title+'\n'+state)).encode()
+          try:
+              req=urllib.request.Request('https://api.telegram.org/bot'+t['TOKEN']+'/sendMessage',body,{'Content-Type':'application/json'})
+              if not json.load(urllib.request.urlopen(req,timeout=20))['ok']:raise ValueError()
+          except Exception:raise SystemExit('Telegram delivery failed') from None
+          PY

@@ -1,5 +1,8 @@
 // Newest first. Each file is stored encrypted in films-v2 under a unique name.
 export const installers=[
+  {name:'Quvonch-Local-Bridge.exe',title:'Local Agent · Cloud & Local Bridge',version:'4.9.9.9',size:59648000,
+   note:'Bir marta yuklab oling. Agentni oching, Render Studio’da ulaning va Bridge’ni yoqing. Har yangi seansda masofaviy boshqaruv o‘chiq boshlanadi.',
+   sha:'ee6f256017b1ada4b764464d1f98a77f5e781bf4b6dbbc920ab287eea37b20b8'},
   {name:'Web-Render-EEVEE-Pro.exe',title:'Blender EEVEE Pro',version:'4.9.9.8',size:59645440,
    note:'Venera sahnasining 30 kadrini Cycles va EEVEE’da solishtiring. Render Studio orqali boshqariladi.',
    sha:'4fe7ce5c97e44308c2bc9ea60409165a546ed76969e51c4ed911f8977ada94eb'},

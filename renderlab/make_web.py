@@ -15,10 +15,10 @@ def package(src,path):
             for file in z.namelist():
                 data=z.read(file)
                 if file=='Start.cmd':
-                    data=data.replace(b'4.9.9.6 Ultra RTX Max',b'4.9.9.8 Blender EEVEE Pro').replace(b'-u expeditions.py',b'-u agent.py').replace(b'5 x 7200 kadr. Ultra RTX Max.',b'Web Pro agent.')
+                    data=data.replace(b'4.9.9.6 Ultra RTX Max',b'4.9.9.9 Cloud + Local Bridge').replace(b'-u expeditions.py',b'-u agent.py').replace(b'5 x 7200 kadr. Ultra RTX Max.',b'Web Pro agent.')
                 out.writestr(file,data)
             out.writestr('stage_scene.py',stage())
-            for file in ('web_queue.py','web_worker.py','engine_test.py'):out.write(file)
+            for file in ('web_queue.py','web_worker.py','engine_test.py','bridge.py'):out.write(file)
 if __name__=='__main__':
     src,path,exe=map(Path,sys.argv[1:])
     package(src,path)

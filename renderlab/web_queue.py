@@ -2,7 +2,8 @@
 import base64,json,os,subprocess,sys,time,uuid,threading
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from render import BASE
+from render import BASE,stats
+changed=threading.Event()
 
 NAMES=('Venus','Eclipse','Twins','Ocean','Spin')
 TITLES=('Venera','Quyosh tutilishi','Egizaklar','Okean','Kosmik stansiya')
@@ -87,19 +88,23 @@ def run(root,j,update):
         j['total']=data.get('total') or j['total']
         update(j,'tested' if j['web'] in ('compare','engines') else 'sent')
 
-def publish(gh,repo,root,jobs,lock):
+def publish(gh,repo,root,jobs,lock,bridge=None):
     path='repos/'+repo+'/contents/films-v2/web-status.bin'
     previous=None
     while True:
-        time.sleep(5)
+        changed.wait(5)
+        changed.clear()
         if not KEY:continue
-        with lock:items=snapshot(root,jobs)
-        if not items:continue
+        with lock:
+            items=snapshot(root,jobs)
+            state=bridge.state() if bridge else {}
+        online=bool(state.get('session'))
+        if not items and not online and previous is None:continue
         now=int(time.time())
-        raw=json.dumps(items)
-        if previous==raw and not any(j['status'] in ACTIVE for j in items):continue
+        raw=json.dumps([items,state])
+        if not online and previous==raw and not any(j['status'] in ACTIVE for j in items):continue
         iv=os.urandom(12)
-        sealed=iv+AESGCM(KEY).encrypt(iv,json.dumps(dict(time=now,items=items)).encode(),b'web-pro')
+        sealed=iv+AESGCM(KEY).encrypt(iv,json.dumps(dict(time=now,items=items,bridge=state,gpu=stats() if online else None)).encode(),b'web-pro')
         body=dict(branch='youtube-state',message='Update encrypted render progress',content=base64.b64encode(sealed).decode())
         try:
             try:body['sha']=gh('api',path+'?ref=youtube-state','--jq','.sha').decode().strip()
@@ -108,4 +113,4 @@ def publish(gh,repo,root,jobs,lock):
             gh('api','-X','PUT',path,'--input','-',data=json.dumps(body).encode())
             previous=raw
         except (OSError,subprocess.SubprocessError):print('Telefon uchun holat yuborilmadi. Qayta uriniladi.',flush=True)
-        time.sleep(115)
+        changed.wait(85 if online else 115)

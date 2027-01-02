@@ -12,9 +12,18 @@ export function proPanel(box,catalog,active,call){
   const vault=window.studio,guest=!!vault.reader,secret=key(vault);
   const panel=document.createElement('div');
   panel.className='webPro';
-  panel.innerHTML='<section><small>WEB RENDER STUDIO PRO</small><h3>Blender · Cycles va EEVEE Pro</h3><p>RTX 3050 · 1080p · 24 fps</p></section><div data-pro-controls></div><strong>Render navbati</strong><small data-when>Holat tekshirilmoqda…</small><div data-pro-list></div>';
+  panel.innerHTML='<section><small>4.9.9.9 · CLOUD &amp; LOCAL BRIDGE</small><h3>Blender · Cycles va EEVEE Pro</h3><p>RTX 3050 · 1080p · 24 fps</p></section><small data-bridge-report style="overflow-wrap:anywhere"></small><div data-pro-controls></div><strong>Render navbati</strong><small data-when>Holat tekshirilmoqda…</small><div data-pro-list></div>';
   const q=s=>panel.querySelector(s),when=q('[data-when]'),list=q('[data-pro-list]');
   let local=false,connecting=false;
+  function report(state,gpu,stale=false){
+    const node=q('[data-bridge-report]');
+    if(!state?.session){node.textContent='';return;}
+    const fresh=state.poll&&Date.now()/1000-state.poll<180&&!stale;
+    node.textContent=[fresh?'Bridge · GitHub ulangan':state.poll?'Bridge · aloqa tasdiqlanmadi':'Bridge · GitHub tekshirilmoqda…',
+      !guest?'Seans '+state.session:'',
+      gpu?gpu.name+' · '+gpu.temp+' °C · '+gpu.usage+'% · '+gpu.free+' MiB bo‘sh':'',
+      state.message].filter(Boolean).join(' · ');
+  }
   function draw(rows){
     list.replaceChildren();
     for(const j of rows.slice().reverse()){
@@ -39,6 +48,9 @@ export function proPanel(box,catalog,active,call){
         card.append(el('strong',valid?(c.seconds===e.seconds?'Vaqt teng':(c.seconds>e.seconds?'EEVEE':'Cycles')+' '+(Math.max(c.seconds,e.seconds)/Math.min(c.seconds,e.seconds)).toFixed(2)+'× tezroq'):'GPU, pauza yoki harorat sababli sinovni qaytaring.'));
         card.append(el('small','SSIM · o‘rtacha '+mean+' · eng past '+minimum+' ('+worst+'-kadr). Yorug‘lik va akslarni Cycles-EEVEE.mp4 faylida tekshiring.'));
       }
+      if(!guest&&['film','engines'].includes(j.web)&&['rendering','paused','error'].includes(j.status)){
+        const id=el('small','Vazifa ID · '+j.id);id.style.overflowWrap='anywhere';card.append(id);
+      }
       if(j.reason)card.append(el('small',j.reason));
       if(local&&!guest){
         const action={queued:'stop',rendering:'pause',paused:'resume',error:'resume'}[j.status];
@@ -62,8 +74,8 @@ export function proPanel(box,catalog,active,call){
       const data=JSON.parse(new TextDecoder().decode(d));
       if(local)return;
       when.textContent='Oxirgi hisobot · '+new Date(data.time*1000).toLocaleString('uz-UZ')+(Date.now()/1000-data.time>300?' · Eski ma’lumot':'');
-      draw(data.items);
-    }catch{if(!local)when.textContent='Masofaviy hisobot hali yo‘q yoki aloqa uzilgan.';}
+      report(data.bridge,data.gpu,Date.now()/1000-data.time>240);draw(data.items);
+    }catch{if(!local)report(null);if(!local)when.textContent='Masofaviy hisobot hali yo‘q yoki aloqa uzilgan.';}
   }
   box.querySelector('section').before(panel);
   const timer=setInterval(remote,60000);
@@ -71,7 +83,7 @@ export function proPanel(box,catalog,active,call){
   remote();
   if(guest)return;
   const controls=q('[data-pro-controls]');
-  controls.innerHTML='<button data-kit>EEVEE Pro · Windows agentini yuklab olish ↓</button><small>Bir marta yuklang. D diskli kompyuterda agentni oching va kodni kiriting. Telefon orqali holatni kuzatish mumkin.</small><div data-pair></div><fieldset disabled><button data-engines style="width:100%;background:#513bc0;color:white">Cycles va EEVEE · 30 kadrni solishtirish</button><small>Venera · 361–390 · har birida 30 kadr. Sinov filmni boshlamaydi.</small><label>Film uchun dvigatel<select data-engine style="width:100%"><option value="cycles">Cycles · OptiX</option><option value="eevee">EEVEE Pro</option></select></label><small>Har bir dvigatel o‘z papkasida davom etadi. Boshqasiga o‘tsangiz, uning kadrlari alohida yaratiladi.</small><div class="labRow"><button data-check>Web va Max · 30 kadr</button><button data-all>5 ta filmni qo‘shish</button></div><small>Venera · Quyosh tutilishi · Egizaklar · Okean · Kosmik stansiya</small><label>Videoni tanlang<select aria-label="3D uchun video" data-pick style="width:100%"></select></label><small data-note></small><button data-run style="background:#513bc0;color:white;width:100%">3D navbatiga qo‘shish</button></fieldset><small role="status" data-hint-pro></small>';
+  controls.innerHTML='<button data-kit>Local Agent · Test bo‘limini ochish ↓</button><small>Bir marta yuklang. D diskli kompyuterda agentni oching va kodni kiriting. Telefon orqali holatni kuzatish mumkin.</small><div data-pair></div><div data-bridge hidden><label><input type="checkbox" data-telegram> Telegram · natija va xatolar</label><button data-toggle style="width:100%">Bridge’ni yoqish</button><small>GitHub egasi 5 film va 30 kadrli sinovni boshlashi, pauza qilishi yoki davom ettirishi mumkin. O‘chirish yangi so‘rovlarni to‘xtatadi. Navbatdagi ishlar saqlanadi.</small><a href="https://github.com/nizomovakmal2525-cpu/Quvonch_projects/actions/workflows/render-bridge.yml" target="_blank" rel="noopener">GitHub Actions · Bridge</a></div><fieldset disabled><button data-engines style="width:100%;background:#513bc0;color:white">Cycles va EEVEE · 30 kadrni solishtirish</button><small>Venera · 361–390 · har birida 30 kadr. Sinov filmni boshlamaydi.</small><label>Film uchun dvigatel<select data-engine style="width:100%"><option value="cycles">Cycles · OptiX</option><option value="eevee">EEVEE Pro</option></select></label><small>Har bir dvigatel o‘z papkasida davom etadi. Boshqasiga o‘tsangiz, uning kadrlari alohida yaratiladi.</small><div class="labRow"><button data-check>Web va Max · 30 kadr</button><button data-all>5 ta filmni qo‘shish</button></div><small>Venera · Quyosh tutilishi · Egizaklar · Okean · Kosmik stansiya</small><label>Videoni tanlang<select aria-label="3D uchun video" data-pick style="width:100%"></select></label><small data-note></small><button data-run style="background:#513bc0;color:white;width:100%">3D navbatiga qo‘shish</button></fieldset><small role="status" data-hint-pro></small>';
   const pick=q('[data-pick]'),note=q('[data-note]'),hint=q('[data-hint-pro]'),kit=q('[data-kit]');
   const rows=catalog();
   for(const [i,v] of rows.entries())pick.add(new Option(v.title,i,false,v.src===active));
@@ -87,7 +99,7 @@ export function proPanel(box,catalog,active,call){
       const data=src?await vault.read(src):null;
       if(data?.byteLength>=200*1024*1024)throw Error('Fayl 200 MB dan katta.');
       const ok=await call(action,{...extra,engine:q('[data-engine]').value,monitor},data);
-      hint.textContent=ok?'Navbat yangilandi.':'Agent holatini tekshiring va qayta urining.';
+      hint.textContent=ok?(action==='bridge'?'Bridge sozlamasi saqlandi.':'Navbat yangilandi.'):'Agent holatini tekshiring va qayta urining.';
     }catch(e){hint.textContent=e.message||'Video ochilmadi.';}
     finally{connecting=false;}
   }
@@ -99,18 +111,22 @@ export function proPanel(box,catalog,active,call){
     if(v)episode()?send('film',{episodes:[episode()]}):send('stage',{title:v.title.slice(0,100)},v.src);
   };
   kit.onclick=async()=>{
-    kit.disabled=true;hint.textContent='Agent yuklanmoqda…';
-    try{
-      const name='Web-Render-EEVEE-Pro.exe',data=await vault.read('films/'+name);
-      const digest=Array.from(await hash(data),b=>b.toString(16).padStart(2,'0')).join('');
-      if(digest!=='4fe7ce5c97e44308c2bc9ea60409165a546ed76969e51c4ed911f8977ada94eb')throw Error();
-      const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([data])),download:name});
-      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);hint.textContent='Agentni oching va terminaldagi kodni kiriting.';
-    }catch{hint.textContent='Agentni yuklab bo‘lmadi. Internetni tekshiring.';}
-    finally{kit.disabled=false;}
+    const {openTests}=await import('./test-downloads.js?v=4');
+    openTests(vault);
   };
+  const toggle=q('[data-toggle]'),notify=q('[data-telegram]');
+  let enabled=false;
+  toggle.onclick=()=>send('bridge',{enabled:!enabled,telegram:notify.checked});
   return {pair:q('[data-pair]'),update(state){
     local=Array.isArray(state?.web);
+    q('[data-bridge]').hidden=!local||!state.bridge;
+    enabled=!!state?.bridge?.session;
+    notify.disabled=enabled;
+    if(enabled)notify.checked=state.bridge.telegram;
+    toggle.textContent=enabled?'Bridge’ni o‘chirish':'Bridge’ni yoqish';
+    if(local)report(state.bridge,null);
+    else report(null);
+    if(local&&!state.bridge)hint.textContent='Bridge uchun Test bo‘limidan 4.9.9.9 agentini oling.';
     q('fieldset').disabled=!local||!state?.blender||!state?.gpu?.name?.includes('RTX 3050');
     q('[data-engines]').disabled=q('[data-engine]').disabled=!state?.eeveePro;
     if(!state?.eeveePro)q('[data-engine]').value='cycles';

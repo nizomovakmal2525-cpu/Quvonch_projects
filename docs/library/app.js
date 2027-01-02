@@ -1094,7 +1094,7 @@ for(const bar of document.querySelectorAll('.filmBar')){
   render.setAttribute('aria-haspopup','dialog');
   render.onclick=async()=>{
     video.pause();
-    try{(await import('./render-lab.js?v=10')).openLab(viewer,()=>catalog,refresh,saturnLink,selectedFile);}
+    try{(await import('./render-lab.js?v=11')).openLab(viewer,()=>catalog,refresh,saturnLink,selectedFile);}
     catch{toast('Render Studio ochilmadi');}
   };
   bar.append(render);
@@ -1106,7 +1106,7 @@ testOpen.setAttribute('aria-haspopup','dialog');
 testOpen.onclick=async()=>{
   testOpen.disabled=true;
   video.pause();
-  try{(await import('./test-downloads.js?v=3')).openTests(vault);}
+  try{(await import('./test-downloads.js?v=4')).openTests(vault);}
   catch{toast('Test bo‘limi ochilmadi. Sahifani yangilang.');}
   finally{testOpen.disabled=false;}
 };

@@ -22,7 +22,12 @@ HOST='127.0.0.1:4899'
 ROOT=Path(os.environ['QV_ROOT'])/'Renders' if os.getenv('QV_ROOT') else Path.home()/'QuvonchRender'
 CODE=secrets.token_urlsafe(20)
 WEB=(BASE/'web_worker.py').exists() and (BASE/'1-times').exists()
-if WEB:import web_queue
+BRIDGE=None
+if WEB:
+    import web_queue
+    if (BASE/'bridge.py').exists():
+        from bridge import Bridge
+        BRIDGE=Bridge()
 LOCK=threading.RLock()
 jobs=[]
 
@@ -126,6 +131,7 @@ def update(job,status):
     with LOCK:
         job.update(status=status)
         save()
+        if BRIDGE:BRIDGE.event(job,status)
 
 
 def baseline(cfg,items):
@@ -233,7 +239,12 @@ def work():
 def command(body,source=None):
     with LOCK:
         action=body.get('action')
-        if WEB and action in ('film','compare','engines','stage','monitor'):
+        if BRIDGE and action=='bridge':
+            if body.get('enabled') is True:
+                web_queue.enqueue(ROOT,jobs,dict(action='monitor',monitor=body['monitor']))
+            BRIDGE.toggle(body['enabled'],body.get('telegram',False))
+            web_queue.changed.set()
+        elif WEB and action in ('film','compare','engines','stage','monitor'):
             web_queue.enqueue(ROOT,jobs,body,source)
             save()
         elif action in ('add','benchmark'):
@@ -281,7 +292,7 @@ def command(body,source=None):
                     item['last']=durations[max(durations)]
             items.append(item)
         web=web_queue.snapshot(ROOT,jobs) if WEB else None
-    return dict(web=web,eeveePro=WEB,ultraRTX=True,retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
+    return dict(web=web,bridge=BRIDGE.state() if BRIDGE else None,eeveePro=WEB,ultraRTX=True,retryUpload=True,autoTest=True,pro=True,turbo=True,gpu=stats(),blender=bool(blender()),items=items)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -353,6 +364,8 @@ if __name__=='__main__':
             import webbrowser
             print('3D - Render Studio tugmasini bosing. Sayt manzili:',ORIGIN+'/Quvonch_projects/library/')
             threading.Thread(target=webbrowser.open,args=(ORIGIN+'/Quvonch_projects/library/',),daemon=True).start()
-        if WEB:threading.Thread(target=web_queue.publish,args=(gh,REPO,ROOT,jobs,LOCK),daemon=True).start()
+        if BRIDGE:
+            threading.Thread(target=BRIDGE.listen,args=(gh,REPO,ROOT,jobs,LOCK,save),daemon=True).start()
+        if WEB:threading.Thread(target=web_queue.publish,args=(gh,REPO,ROOT,jobs,LOCK,BRIDGE),daemon=True).start()
         threading.Thread(target=work,daemon=True).start()
         server.serve_forever()
