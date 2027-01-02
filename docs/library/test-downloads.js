@@ -11,7 +11,77 @@ export const installers=[
    sha:'1c871bda523f05726b5a7d503329f739392ba38b6181f68ede8e7e5c1f28bdd7'}
 ];
 
-export function openTests(vault,ready){
+const base='https://raw.githubusercontent.com/nizomovakmal2525-cpu/Quvonch_projects/youtube-state/films-v2/';
+const encode=text=>new TextEncoder().encode(text);
+function decode(text){
+  return Uint8Array.fromBase64?Uint8Array.fromBase64(text):Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+}
+
+// Each range ends on a base64 quartet. Retry only the missing range.
+export async function fetchInstaller(vault,item,progress,signal){
+  if(vault.reader||!installers.includes(item)||!vault.sync)throw Error('Hisobga qayta kiring.');
+  const length=4*Math.ceil((item.size+28)/3),step=4*1024*1024;
+  const raw=new Uint8Array(item.size+28);
+  let next=0,done=0;
+  async function worker(){
+    while(next<length){
+      const start=next;
+      next+=step;
+      const end=Math.min(start+step,length);
+      for(let attempt=0;attempt<3;attempt++){
+        signal.throwIfAborted();
+        try{
+          const res=await fetch(base+item.name+'?part='+start+'&rev='+item.sha.slice(0,8)+'&try='+attempt,{
+            headers:{Range:'bytes='+start+'-'+(end-1)},signal:AbortSignal.any([signal,AbortSignal.timeout(45000)])});
+          if(res.status!==206){
+            await res.body?.cancel();
+            if(res.status===200)throw Error('range');
+            throw Error('HTTP '+res.status);
+          }
+          const text=await res.text();
+          if(text.length!==end-start)throw Error('incomplete');
+          raw.set(decode(text),start/4*3);
+          done+=text.length;
+          progress(Math.floor(done*100/length)+'% · '+(done*.75/1e6).toFixed(1)+' MB');
+          break;
+        }catch(err){
+          if(signal.aborted||err.message==='range'||attempt===2)throw err;
+          progress('Qism qayta yuklanmoqda…');
+        }
+      }
+    }
+  }
+  try{
+    await workerPool();
+  }catch{
+    signal.throwIfAborted();
+    progress('Muqobil usulda yuklanmoqda…');
+    try{
+      const res=await fetch(base+item.name+'?v=0',{signal:AbortSignal.any([signal,AbortSignal.timeout(300000)])});
+      if(!res.ok)throw Error();
+      const text=await res.text();
+      if(text.length!==length)throw Error();
+      raw.set(decode(text));
+    }catch{throw Error('GitHub’dan fayl kelmadi. Ulanishni tekshirib, qayta urining.');}
+  }
+  async function workerPool(){
+    const result=await Promise.allSettled([worker(),worker(),worker()]);
+    if(result.some(x=>x.status==='rejected'))throw Error('range');
+  }
+  progress('Fayl tekshirilmoqda…');
+  try{
+    const hash=await crypto.subtle.digest('SHA-256',encode('film-v1:'+vault.sync));
+    const key=await crypto.subtle.importKey('raw',hash,'AES-GCM',false,['decrypt']);
+    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12),additionalData:encode(item.name)},key,raw.subarray(12));
+    const digest=await crypto.subtle.digest('SHA-256',data);
+    if(data.byteLength!==item.size||Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')!==item.sha)throw Error();
+    return data;
+  }catch{throw Error('Fayl tasdiqlanmadi. Sahifani yangilab qayta urining.');}
+}
+
+export function openTests(vault){
+  const controller=new AbortController();
+  const urls=[];
   const box=document.createElement('dialog');
   box.id='testDownloads';
   box.setAttribute('aria-labelledby','testTitle');
@@ -38,20 +108,27 @@ export function openTests(vault,ready){
       button.disabled=true;
       status.textContent='Yuklanmoqda…';
       try{
-        if(!await ready)throw Error('media');
-        const data=await vault.read('films/'+item.name);
+        const data=await fetchInstaller(vault,item,t=>status.textContent=t,controller.signal);
         if(!box.open)return;
         const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
-        const link=Object.assign(document.createElement('a'),{href:url,download:item.name});
+        urls.push(url);
+        const link=add('a','↓ Faylni saqlash',card);
+        link.href=url;
+        link.download=item.name;
+        link.style.cssText='display:inline-block;padding:12px 0;font-weight:800;color:#513bc0';
+        button.remove();
+        status.textContent='Fayl tekshirildi. Yuklash boshlanmasa, quyidagi havolani bosing. Yuklamalarni Ctrl + J orqali ko‘ring.';
         link.click();
-        setTimeout(()=>URL.revokeObjectURL(url),60000);
-        status.textContent='Fayl tekshirildi. Brauzer yuklamalarini ko‘ring.';
-      }catch{
-        status.textContent='Faylni olish yoki tekshirish imkoni bo‘lmadi. Qayta urining.';
+      }catch(err){
+        status.textContent=err.message;
       }finally{button.disabled=false;}
     };
   }
-  box.onclose=()=>box.remove();
+  box.onclose=()=>{
+    controller.abort();
+    box.remove();
+    setTimeout(()=>urls.forEach(url=>URL.revokeObjectURL(url)),60000);
+  };
   document.body.append(box);
   box.showModal();
 }
