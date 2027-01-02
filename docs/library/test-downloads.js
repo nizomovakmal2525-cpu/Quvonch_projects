@@ -85,14 +85,49 @@ export function openTests(vault){
   const box=document.createElement('dialog');
   box.id='testDownloads';
   box.setAttribute('aria-labelledby','testTitle');
-  box.innerHTML='<form method="dialog"><button aria-label="Yopish">×</button></form><h2 id="testTitle">Test</h2><p>Windows · 64 bit · D disk</p>';
+  box.innerHTML='<form method="dialog"><button aria-label="Yopish">×</button></form><h2 id="testTitle">Test</h2>';
   const add=(tag,text,parent=box)=>{
     const node=document.createElement(tag);
     node.textContent=text;
     parent.append(node);
     return node;
   };
-  add('p',vault.reader?'Domenus · Faqat ko‘rish':'Yangi agentni ochishdan oldin eski agentni yoping. Ulanish kodini faqat Render Studio’da kiriting.');
+  const guide=add('article','');
+  add('small','HUJJAT · 4.9.9.8',guide);
+  add('h3','Quvonch Studio · Codex Local',guide);
+  add('p','Local chatga shu faylni biriktiring. Unda loyiha holati va Veneraning 30 kadrini Blender’da solishtirish tartibi bor.',guide);
+  const filename='Quvonch-Studio-Local.md';
+  add('small',filename+' · 16,7 KB',guide);
+  if(!vault.reader){
+    const save=add('button','↓ Hujjatni yuklab olish (.md)',guide);
+    const notice=add('small','',guide);
+    notice.setAttribute('role','status');
+    save.onclick=async()=>{
+      save.disabled=true;
+      notice.textContent='Hujjat tekshirilmoqda…';
+      try{
+        const data=await vault.read(filename);
+        const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+        if(Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')!=='5ce0e0ec37a6fc307d691e42d81bc8b1d87b652dab16865c1169f4d6d2bac488')throw Error();
+        if(!box.open)return;
+        const url=URL.createObjectURL(new Blob([data],{type:'text/markdown;charset=utf-8'}));
+        urls.push(url);
+        const link=add('a','Faylni saqlash',guide);
+        link.href=url;
+        link.download=filename;
+        link.style.cssText='display:inline-block;padding:12px 0;font-weight:800;color:#513bc0';
+        save.remove();
+        notice.textContent='Yuklash boshlanmasa, havolani bosing.';
+        link.click();
+      }catch{
+        notice.textContent='Hujjat ochilmadi. Sahifani yangilab qayta urining.';
+        save.disabled=false;
+      }
+    };
+  }else add('small','Domenus · Faqat ko‘rish',guide);
+  add('h3','Windows dasturlari');
+  add('p','Windows · 64 bit · D disk');
+  if(!vault.reader)add('p','Yangi agentni ochishdan oldin eski agentni yoping. Ulanish kodini faqat Render Studio’da kiriting.');
   for(const [i,item] of installers.entries()){
     const card=add('article','');
     add('small',(i===0?'Eng yangi · ':'')+item.version,card);

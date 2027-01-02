@@ -1106,7 +1106,7 @@ testOpen.setAttribute('aria-haspopup','dialog');
 testOpen.onclick=async()=>{
   testOpen.disabled=true;
   video.pause();
-  try{(await import('./test-downloads.js?v=2')).openTests(vault);}
+  try{(await import('./test-downloads.js?v=3')).openTests(vault);}
   catch{toast('Test bo‘limi ochilmadi. Sahifani yangilang.');}
   finally{testOpen.disabled=false;}
 };
